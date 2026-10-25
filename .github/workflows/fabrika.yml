@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       FAL_KEY: ${{ secrets.FAL_KEY }}
       FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - run: sudo apt-get install -y ffmpeg && pip install -r requirements.txt
+      - run: sudo apt-get install -y ffmpeg && pip install -r requirements.txt && npm install -g @anthropic-ai/claude-code
       - name: Adım seç ve çalıştır
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
