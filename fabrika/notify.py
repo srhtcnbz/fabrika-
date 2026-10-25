@@ -9,12 +9,14 @@ def info(text):
     requests.post(f"{API}/sendMessage", json={"chat_id": CHAT, "text": text})
 
 
-def send_for_review(item, video_url):
+def send_for_review(item, video_path):
+    """Videoyu doğrudan Telegram'a yükler (≤50 MB); ✅/❌ butonları altında çıkar."""
     kb = {"inline_keyboard": [[{"text": "✅ Onayla", "callback_data": f"ok:{item['id']}"},
                                {"text": "❌ Reddet", "callback_data": f"no:{item['id']}"}]]}
-    requests.post(f"{API}/sendMessage", json={
-        "chat_id": CHAT, "reply_markup": kb,
-        "text": f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}\n\n{video_url}"})
+    cap = f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
+    with open(video_path, "rb") as f:
+        requests.post(f"{API}/sendVideo", data={"chat_id": CHAT, "caption": cap, "reply_markup": json.dumps(kb)},
+                      files={"video": f}, timeout=300).raise_for_status()
 
 
 def poll_decisions():

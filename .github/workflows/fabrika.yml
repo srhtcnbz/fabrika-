@@ -7,6 +7,8 @@ on:
       step: { description: "generate | review | publish", default: "generate" }
 
 concurrency: fabrika
+permissions:
+  contents: write
 
 jobs:
   run:
@@ -16,10 +18,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       FAL_KEY: ${{ secrets.FAL_KEY }}
       FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
-      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-      R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
-      R2_SECRET: ${{ secrets.R2_SECRET }}
-      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TG_TOKEN: ${{ secrets.TG_TOKEN }}
       TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}

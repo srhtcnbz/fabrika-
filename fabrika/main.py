@@ -27,7 +27,7 @@ def generate():
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
-            notify.send_for_review(item, storage.presigned_url(key))
+            notify.send_for_review(item, clip)
     storage.save_queue(q)
 
 
@@ -38,6 +38,8 @@ def review():
         for it in q:
             if it["id"] == item_id and it["status"] == "pending":
                 it["status"] = "approved" if decision == "ok" else "rejected"
+                if it["status"] == "rejected":
+                    storage.delete_file(it["video_key"])
     storage.save_queue(q)
 
 
@@ -57,6 +59,7 @@ def publish():
         if "tiktok" in ch["platforms"]:
             results["tiktok"] = publish_tt.upload(ch["platforms"]["tiktok"]["account"], path, it)
         it["status"], it["results"] = "published", results
+        storage.delete_file(it["video_key"])      # depolamayı şişirme
         notify.info(f"Yayınlandı: {it['title']} -> {results}")
     storage.save_queue(q)
 

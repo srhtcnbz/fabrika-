@@ -1,35 +1,52 @@
-"""Cloudflare R2 (S3 uyumlu): videolar + kuyruk durumu. PC'ye hiç bağlı değil."""
-import os, json, tempfile, boto3
-from botocore.exceptions import ClientError
+"""GitHub Releases ile depolama (ek hesap/kart yok). Videolar 'videos' release'inde,
+kuyruk durumu 'state' release'inde queue.json olarak tutulur. Actions içinde `gh` hazır gelir."""
+import os, json, shutil, subprocess, tempfile
 
-s3 = boto3.client("s3", endpoint_url=os.environ["R2_ENDPOINT"],
-                  aws_access_key_id=os.environ["R2_KEY_ID"],
-                  aws_secret_access_key=os.environ["R2_SECRET"])
-BUCKET = os.environ["R2_BUCKET"]
-QKEY = "state/queue.json"
+REPO = os.environ["GITHUB_REPOSITORY"]          # Actions otomatik tanımlar
+VIDEOS, STATE = "videos", "state"
+
+
+def _gh(*args, check=True):
+    return subprocess.run(["gh", *args, "-R", REPO], check=check, capture_output=True, text=True)
+
+
+def _ensure(tag):
+    if _gh("release", "view", tag, check=False).returncode != 0:
+        _gh("release", "create", tag, "--title", tag, "--notes", "Fabrika depolama (otomatik)")
+
+
+def _asset(key):
+    return key.replace("/", "__")
 
 
 def load_queue():
-    try:
-        return json.loads(s3.get_object(Bucket=BUCKET, Key=QKEY)["Body"].read())
-    except ClientError:
-        return []
+    _ensure(STATE)
+    d = tempfile.mkdtemp()
+    r = _gh("release", "download", STATE, "-p", "queue.json", "-D", d, "--clobber", check=False)
+    p = os.path.join(d, "queue.json")
+    return json.load(open(p, encoding="utf-8")) if r.returncode == 0 and os.path.exists(p) else []
 
 
 def save_queue(q):
-    s3.put_object(Bucket=BUCKET, Key=QKEY, Body=json.dumps(q, ensure_ascii=False, indent=1).encode())
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "queue.json")
+    json.dump(q, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    _gh("release", "upload", STATE, p, "--clobber")
 
 
 def put_file(path, key):
-    s3.upload_file(path, BUCKET, key)
+    _ensure(VIDEOS)
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, _asset(key))
+    shutil.copy(path, p)
+    _gh("release", "upload", VIDEOS, p, "--clobber")
 
 
 def get_file(key):
-    p = tempfile.mktemp(suffix=".mp4")
-    s3.download_file(BUCKET, key, p)
-    return p
+    d = tempfile.mkdtemp()
+    _gh("release", "download", VIDEOS, "-p", _asset(key), "-D", d, "--clobber")
+    return os.path.join(d, _asset(key))
 
 
-def presigned_url(key, hours=48):
-    return s3.generate_presigned_url("get_object", Params={"Bucket": BUCKET, "Key": key},
-                                     ExpiresIn=hours * 3600)
+def delete_file(key):
+    _gh("release", "delete-asset", VIDEOS, _asset(key), "-y", check=False)
