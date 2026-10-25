@@ -1,0 +1,26 @@
+# Her kanal = bir hesap seti. Yeni hesap eklemek için buraya blok eklemek yeterli.
+channels:
+  - id: demiryolu_tr
+    niche: "demiryolu, tren, raylı sistemler ilginç bilgiler"
+    language: tr
+    tone: "merak uyandıran, kısa, güçlü ilk cümle (hook)"
+    videos_per_day: 1
+    generate_hour: 13            # TR saati: bu saatten sonra günlük video üretilir (onay için vakit kalsın)
+    publish_hours: [19]          # TR saati, onay sonrası bu saatte yayınlanır
+    platforms:
+      tiktok:  { account: "demiryolu_tiktok" }
+      youtube: { account: "demiryolu_yt" }
+    video:
+      duration_sec: 20
+      aspect: "9:16"
+      style: "sinematik tren, gerçekçi, doğal ışık"
+
+  # - id: ikinci_kanal
+  #   niche: "..."
+  #   language: en
+  #   videos_per_day: 2
+  #   generate_hour: 10
+  #   publish_hours: [12, 20]
+  #   platforms:
+  #     youtube: { account: "kanal2_yt" }
+  #   video: { duration_sec: 25, aspect: "9:16", style: "..." }

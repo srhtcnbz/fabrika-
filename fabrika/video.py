@@ -1,0 +1,29 @@
+"""AI video sağlayıcısı: değiştirilebilir adaptör. Varsayılan: fal.ai (REST).
+Başka sağlayıcıya geçmek için sadece _provider_generate fonksiyonunu değiştir."""
+import os, subprocess, tempfile, requests
+
+FAL_KEY = os.environ.get("FAL_KEY")
+FAL_MODEL = os.environ.get("FAL_VIDEO_MODEL")   # örn. kullanmak istediğin text-to-video model yolu
+
+
+def _provider_generate(prompt, seconds, aspect, out_path):
+    if not (FAL_KEY and FAL_MODEL):
+        raise RuntimeError("FAL_KEY ve FAL_VIDEO_MODEL secret olarak tanımlanmalı")
+    r = requests.post(f"https://fal.run/{FAL_MODEL}",
+                      headers={"Authorization": f"Key {FAL_KEY}"},
+                      json={"prompt": prompt, "duration": seconds, "aspect_ratio": aspect},
+                      timeout=900)
+    r.raise_for_status()
+    url = r.json()["video"]["url"]
+    open(out_path, "wb").write(requests.get(url, timeout=300).content)
+
+
+def render(ch, idea):
+    d = tempfile.mkdtemp()
+    raw, out = f"{d}/raw.mp4", f"{d}/final.mp4"
+    _provider_generate(idea["visual_prompt"], ch["video"]["duration_sec"], ch["video"]["aspect"], raw)
+    # Seslendirme: TTS sağlayıcısı eklenince burada ses dosyası üretilip birleştirilir.
+    # Şimdilik ffmpeg ile videoyu yeniden kodla (platform uyumu).
+    subprocess.run(["ffmpeg", "-y", "-i", raw, "-c:v", "libx264", "-preset", "veryfast",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], check=True)
+    return out

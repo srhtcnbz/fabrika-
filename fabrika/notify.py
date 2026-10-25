@@ -1,0 +1,32 @@
+"""Telegram bot: onay kuyruğu. Her video için ✅/❌ butonu gönderilir."""
+import os, json, requests
+
+TOKEN, CHAT = os.environ["TG_TOKEN"], os.environ["TG_CHAT_ID"]
+API = f"https://api.telegram.org/bot{TOKEN}"
+
+
+def info(text):
+    requests.post(f"{API}/sendMessage", json={"chat_id": CHAT, "text": text})
+
+
+def send_for_review(item, video_url):
+    kb = {"inline_keyboard": [[{"text": "✅ Onayla", "callback_data": f"ok:{item['id']}"},
+                               {"text": "❌ Reddet", "callback_data": f"no:{item['id']}"}]]}
+    requests.post(f"{API}/sendMessage", json={
+        "chat_id": CHAT, "reply_markup": kb,
+        "text": f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}\n\n{video_url}"})
+
+
+def poll_decisions():
+    r = requests.get(f"{API}/getUpdates", params={"timeout": 0}).json().get("result", [])
+    out, last = [], None
+    for u in r:
+        last = u["update_id"]
+        cb = u.get("callback_query")
+        if cb:
+            d, i = cb["data"].split(":")
+            out.append((i, d))
+            requests.post(f"{API}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": "Kaydedildi"})
+    if last:
+        requests.get(f"{API}/getUpdates", params={"offset": last + 1})
+    return out

@@ -1,0 +1,44 @@
+name: fabrika
+on:
+  schedule:
+    - cron: "*/15 * * * *"     # 15 dk'da bir: (saati geldiyse) üret + onay oku + yayınla
+  workflow_dispatch:
+    inputs:
+      step: { description: "generate | review | publish", default: "generate" }
+
+concurrency: fabrika
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      FAL_KEY: ${{ secrets.FAL_KEY }}
+      FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
+      R2_SECRET: ${{ secrets.R2_SECRET }}
+      R2_BUCKET: ${{ vars.R2_BUCKET }}
+      TG_TOKEN: ${{ secrets.TG_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_DEMIRYOLU_YT: ${{ secrets.YT_REFRESH_DEMIRYOLU_YT }}
+      TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+      TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+      TT_REFRESH_DEMIRYOLU_TIKTOK: ${{ secrets.TT_REFRESH_DEMIRYOLU_TIKTOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: sudo apt-get install -y ffmpeg && pip install -r requirements.txt
+      - name: Adım seç ve çalıştır
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m fabrika.main "${{ inputs.step }}"
+          else
+            python -m fabrika.main generate   # kanalın generate_hour'u geldiyse ve günlük kota eksikse üretir
+            python -m fabrika.main review
+            python -m fabrika.main publish
+          fi
