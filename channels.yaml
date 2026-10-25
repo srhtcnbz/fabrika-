@@ -11,7 +11,7 @@ channels:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     video:
-      duration_sec: 20
+      duration_sec: 10
       aspect: "9:16"
       style: "sinematik tren, gerçekçi, doğal ışık"
 
