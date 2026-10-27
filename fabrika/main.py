@@ -1,5 +1,5 @@
 """Fabrika: tek pipeline, çok kanal. Komutlar: generate | review | publish"""
-import sys, yaml, json, uuid, datetime as dt
+import os, sys, yaml, json, uuid, datetime as dt
 from . import ideas, video, storage, notify, publish_yt, publish_tt
 
 TR = dt.timezone(dt.timedelta(hours=3))
@@ -7,6 +7,17 @@ TR = dt.timezone(dt.timedelta(hours=3))
 
 def load_channels():
     return yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]
+
+
+def missing_settings():
+    miss = []
+    if not (os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")):
+        miss.append("CLAUDE_CODE_OAUTH_TOKEN (Secrets) veya ANTHROPIC_API_KEY")
+    if not os.environ.get("FAL_KEY"):
+        miss.append("FAL_KEY (Secrets)")
+    if not os.environ.get("FAL_VIDEO_MODEL"):
+        miss.append("FAL_VIDEO_MODEL (Variables)")
+    return miss
 
 
 MAX_FAILS_PER_DAY = 2     # kanal başına günlük başarısız deneme sınırı (fal bakiyesini korur)
@@ -19,6 +30,17 @@ def generate():
     meta = storage.load_meta()
     now = dt.datetime.now(TR)
     today = now.date().isoformat()
+    due = [c for c in load_channels() if now.hour >= c.get("generate_hour", 15)
+           and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"]]
+    missing = missing_settings()
+    if due and missing:
+        print("Eksik ayar:", ", ".join(missing))
+        if meta.get("missing_notice") != today:          # günde bir kez telefona haber ver
+            notify.info("⚠️ Fabrika video üretemiyor, GitHub'da şu ayarlar eksik:\n- " + "\n- ".join(missing)
+                        + "\nEkleyince otomatik devam eder.")
+            meta["missing_notice"] = today
+            storage.save_meta(meta)
+        return
     for ch in load_channels():
         if now.hour < ch.get("generate_hour", 15):
             continue
@@ -34,9 +56,9 @@ def generate():
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
                 print(f"[{ch['id']}] bugün {MAX_FAILS_PER_DAY} başarısız deneme oldu, durduruldu")
                 break
+            idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:])
             try:
-                idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:])
-                clip = video.render(ch, idea)                  # -> yerel mp4 yolu
+                clip = video.render(ch, idea)                  # ücretli adım: yalnızca bunun hatalarını say
             except Exception:
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
                 storage.save_meta(meta)
@@ -66,23 +88,40 @@ def review():
 
 
 def publish():
-    """Onaylı ve saati gelmiş videoları ilgili platformlara yayınla."""
+    """Onaylı ve saati gelmiş videoları yayınla. Platform başına ilerler; kimlik bilgisi eksik
+    platform atlanır (video onaylı kalır, bilgi eklenince yayınlanır), hata diğer platformu durdurmaz."""
     q = storage.load_queue()
     chans = {c["id"]: c for c in load_channels()}
     hour = dt.datetime.now(TR).hour
+    plats = (("youtube", publish_yt, "YT_REFRESH_"), ("tiktok", publish_tt, "TT_REFRESH_"))
     for it in q:
         ch = chans[it["channel"]]
         if it["status"] != "approved" or hour < min(ch["publish_hours"]):
             continue
-        path = storage.get_file(it["video_key"])
-        results = {}
-        if "youtube" in ch["platforms"]:
-            results["youtube"] = publish_yt.upload(ch["platforms"]["youtube"]["account"], path, it)
-        if "tiktok" in ch["platforms"]:
-            results["tiktok"] = publish_tt.upload(ch["platforms"]["tiktok"]["account"], path, it)
-        it["status"], it["results"] = "published", results
-        storage.delete_file(it["video_key"])      # depolamayı şişirme
-        notify.info(f"Yayınlandı: {it['title']} -> {results}")
+        results = it.setdefault("results", {})
+        path, skipped = None, []
+        for name, mod, prefix in plats:
+            if name not in ch["platforms"] or name in results:
+                continue
+            acct = ch["platforms"][name]["account"]
+            if not os.environ.get(prefix + acct.upper()):
+                skipped.append(f"{name} ({prefix}{acct.upper()})")
+                continue
+            try:
+                path = path or storage.get_file(it["video_key"])
+                results[name] = mod.upload(acct, path, it)
+                notify.info(f"Yayınlandı [{name}]: {it['title']} -> {results[name]}")
+            except Exception as e:
+                notify.info(f"⚠️ {name} yüklemesi başarısız ({it['title']}): {type(e).__name__}")
+                print(f"{name} hata: {e!r}")
+        if skipped and not it.get("skip_notified"):
+            notify.info(f"ℹ️ '{it['title']}' onaylandı ama şu platformlar için kimlik bilgisi eksik, atlandı: "
+                        + ", ".join(skipped))
+            it["skip_notified"] = True
+        if all(n in results for n, _, _ in plats if n in ch["platforms"]):
+            it["status"] = "published"
+            storage.delete_file(it["video_key"])          # depolamayı şişirme
+        storage.save_queue(q)
     storage.save_queue(q)
 
 
