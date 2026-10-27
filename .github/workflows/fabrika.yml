@@ -13,7 +13,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 25
     env:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       FAL_KEY: ${{ secrets.FAL_KEY }}
@@ -34,6 +34,8 @@ jobs:
       - run: sudo apt-get install -y ffmpeg && pip install -r requirements.txt && npm install -g @anthropic-ai/claude-code
       - name: Adım seç ve çalıştır
         run: |
+          set -o pipefail
+          {
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python -m fabrika.main "${{ inputs.step }}"
           else
@@ -41,3 +43,10 @@ jobs:
             python -m fabrika.main review
             python -m fabrika.main publish
           fi
+          } 2>&1 | tee run.log
+      - name: Hata özetini kaydet (gizli değerler silinir)
+        if: failure()
+        run: |
+          python -m fabrika.redact 80 < run.log > last-error.log || true
+          gh release view logs -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create logs -R "$GITHUB_REPOSITORY" --title logs --notes "son hata özeti"
+          gh release upload logs last-error.log -R "$GITHUB_REPOSITORY" --clobber

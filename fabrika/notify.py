@@ -6,7 +6,7 @@ API = f"https://api.telegram.org/bot{TOKEN}"
 
 
 def info(text):
-    requests.post(f"{API}/sendMessage", json={"chat_id": CHAT, "text": text})
+    requests.post(f"{API}/sendMessage", json={"chat_id": CHAT, "text": text}, timeout=60)
 
 
 def send_for_review(item, video_path):
@@ -20,7 +20,7 @@ def send_for_review(item, video_path):
 
 
 def poll_decisions():
-    r = requests.get(f"{API}/getUpdates", params={"timeout": 0}).json().get("result", [])
+    r = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json().get("result", [])
     out, last = [], None
     for u in r:
         last = u["update_id"]
@@ -28,7 +28,7 @@ def poll_decisions():
         if cb:
             d, i = cb["data"].split(":")
             out.append((i, d))
-            requests.post(f"{API}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": "Kaydedildi"})
+            requests.post(f"{API}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": "Kaydedildi"}, timeout=60)
     if last:
-        requests.get(f"{API}/getUpdates", params={"offset": last + 1})
+        requests.get(f"{API}/getUpdates", params={"offset": last + 1}, timeout=60)
     return out

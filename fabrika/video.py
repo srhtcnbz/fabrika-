@@ -12,7 +12,7 @@ def _provider_generate(prompt, seconds, aspect, out_path):
     r = requests.post(f"https://fal.run/{FAL_MODEL}",
                       headers={"Authorization": f"Key {FAL_KEY}"},
                       json={"prompt": prompt, "duration": seconds, "aspect_ratio": aspect},
-                      timeout=900)
+                      timeout=600)
     r.raise_for_status()
     url = r.json()["video"]["url"]
     open(out_path, "wb").write(requests.get(url, timeout=300).content)
