@@ -1,6 +1,7 @@
 """AI video sağlayıcısı: değiştirilebilir adaptör. Varsayılan: fal.ai (REST).
 Başka sağlayıcıya geçmek için sadece _provider_generate fonksiyonunu değiştir."""
 import os, subprocess, tempfile, requests
+import imageio_ffmpeg                      # pip ile gelen hazır ffmpeg (apt gerekmez)
 
 FAL_KEY = os.environ.get("FAL_KEY")
 FAL_MODEL = os.environ.get("FAL_VIDEO_MODEL")   # örn. kullanmak istediğin text-to-video model yolu
@@ -24,6 +25,6 @@ def render(ch, idea):
     _provider_generate(idea["visual_prompt"], ch["video"]["duration_sec"], ch["video"]["aspect"], raw)
     # Seslendirme: TTS sağlayıcısı eklenince burada ses dosyası üretilip birleştirilir.
     # Şimdilik ffmpeg ile videoyu yeniden kodla (platform uyumu).
-    subprocess.run(["ffmpeg", "-y", "-i", raw, "-c:v", "libx264", "-preset", "veryfast",
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-i", raw, "-c:v", "libx264", "-preset", "veryfast",
                     "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], check=True)
     return out
