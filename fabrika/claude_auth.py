@@ -64,7 +64,11 @@ def main():
         notify.info("⌛ Kod gelmedi, süre doldu. claude-auth iş akışını yeniden çalıştır.")
         os.kill(pid, signal.SIGTERM)
         sys.exit(1)
-    os.write(fd, code.encode() + b"\r")
+    code = re.sub(r"\s+", "", code)
+    print(f"kod alındı: {len(code)} karakter, '#' içeriyor: {'#' in code}")
+    os.write(fd, code.encode())
+    _read(fd, 2)
+    os.write(fd, b"\r")
     out2 = _read(fd, 150, until=lambda s: re.search(r"sk-ant-oat\w*-[\w-]{20,}", re.sub(r"\s+", "", s)) is not None)
     os.kill(pid, signal.SIGTERM)
     tok = re.search(r"sk-ant-oat\w*-[\w-]{20,}", re.sub(r"\s+", "", out2))
@@ -74,7 +78,8 @@ def main():
         clean = re.sub(r"[ \t]{3,}", " ", clean)
         print("CLAUDE ÇIKTISI:", clean[-3000:])
         tail = clean.strip()[-700:]
-        notify.info("❌ Anahtar oluşturulamadı. Claude'un cevabı:\n" + (tail or "(boş)"))
+        notify.info(f"❌ Anahtar oluşturulamadı. Gönderdiğin kod {len(code)} karakterdi ('#' {'var' if '#' in code else 'yok'}).\n"
+                    "Claude'un cevabı:\n" + (tail or "(boş)"))
         print(tail)
         sys.exit(1)
     notify.info("✅ Anahtar hazır. GitHub → Settings → Secrets → Actions → New repository secret\n"
