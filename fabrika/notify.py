@@ -35,7 +35,14 @@ def set_commands(cmds):
 
 def poll():
     """Telegram güncellemeleri: (onay/red kararları, komutlar). Komutlar yalnızca TG_CHAT_ID sohbetinden kabul edilir."""
-    r = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json().get("result", [])
+    j = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json()
+    if not j.get("ok") and j.get("error_code") == 409:   # eski bir sistemin bıraktığı webhook okumayı engelliyor
+        print("Telegram webhook kaldırılıyor (eski sistemden kalmış)")
+        requests.post(f"{API}/deleteWebhook", timeout=60)
+        j = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json()
+    if not j.get("ok"):
+        print("Telegram getUpdates hata:", j.get("error_code"), j.get("description"))
+    r = j.get("result", [])
     out, cmds, last = [], [], None
     for u in r:
         last = u["update_id"]
