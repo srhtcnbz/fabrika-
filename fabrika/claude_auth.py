@@ -69,8 +69,9 @@ def main():
     os.kill(pid, signal.SIGTERM)
     tok = re.search(r"sk-ant-oat\w*-[\w-]{20,}", re.sub(r"\s+", "", out2))
     if not tok:
-        notify.info("❌ Anahtar oluşturulamadı (kod yanlış ya da süresi dolmuş olabilir). claude-auth iş akışını yeniden çalıştır.")
-        print(re.sub(r"sk-ant-\S+", "***", out2)[-1500:])
+        tail = re.sub(r"sk-ant-\S+", "***", out2).strip()[-600:]
+        notify.info("❌ Anahtar oluşturulamadı. Claude'un cevabı:\n" + (tail or "(boş)"))
+        print(tail)
         sys.exit(1)
     notify.info("✅ Anahtar hazır. GitHub → Settings → Secrets → Actions → New repository secret\n"
                 "Ad: CLAUDE_CODE_OAUTH_TOKEN\nDeğer: aşağıdaki mesajın tamamı. Yapıştırdıktan sonra o mesajı SİL.\n"

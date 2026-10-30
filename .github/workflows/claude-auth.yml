@@ -17,4 +17,12 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install requests
       - run: npm install -g @anthropic-ai/claude-code
-      - run: python -m fabrika.claude_auth
+      - run: |
+          set -o pipefail
+          python -u -m fabrika.claude_auth 2>&1 | sed -E 's/sk-ant-[A-Za-z0-9_-]+/***/g' | tee auth.log
+      - name: Hata özetini kaydet
+        if: failure()
+        run: |
+          touch auth.log; tail -c 4000 auth.log > claude-auth-error.log
+          gh release view logs -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create logs -R "$GITHUB_REPOSITORY" --title logs --notes "son hata özeti"
+          gh release upload logs claude-auth-error.log -R "$GITHUB_REPOSITORY" --clobber
