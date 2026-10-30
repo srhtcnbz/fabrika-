@@ -124,12 +124,80 @@ function elBox(el) { const pad = el.k === 'label' ? 120 : el.k === 'arrow' || el
   if (el.k === 'rect' || el.k === 'circle' || el.k === 'poly') { const b = bbox(el); return [b.x - pad, b.y - (el.label ? 60 : pad), b.x + b.w + pad, b.y + b.h + pad] }
   if (el.k === 'label' || el.k === 'dot') return [el.x - pad, el.y - 40, el.x + pad, el.y + 40];
   return [Math.min(el.x1, el.x2) - pad, Math.min(el.y1, el.y2) - pad, Math.max(el.x1, el.x2) + pad, Math.max(el.y1, el.y2) + pad] }
+// ---- 3D çizim: 2D kesit -> derinliği olan prizmalar, perspektif kamera, ışık, ressam sıralaması
+function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
+function mixc(a, b, f) { return a.map((v, i) => v + (b[i] - v) * f) }
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+function ring(el) { if (el.k === 'rect') return [[el.x, el.y], [el.x + el.w, el.y], [el.x + el.w, el.y + el.h], [el.x, el.y + el.h]];
+  if (el.k === 'circle') return Array.from({ length: 28 }, (_, i) => [el.x + el.r * Math.cos(i / 28 * 6.2832), el.y + el.r * Math.sin(i / 28 * 6.2832)]); return el.pts }
+function inPoly(x, y, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c }
+function cam3(sc, u) { const k = eo(seg(u, 0, 1.8)), yaw = lerp(-.05, -.62, k) - .1 * (u / sc.dur), pitch = lerp(.04, .36, k) + .03 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2400 } }
+function proj(c, X, Y, Z) { const xr = X * c.cy + Z * c.sy, zr = -X * c.sy + Z * c.cy, yr = Y * c.cp - zr * c.sp, z2 = Y * c.sp + zr * c.cp, d = c.dist - z2, f = c.dist / d; return [xr * f, -yr * f, d] }
+function rotN(c, n) { const xr = n[0] * c.cy + n[2] * c.sy, zr = -n[0] * c.sy + n[2] * c.cy, yr = n[1] * c.cp - zr * c.sp, z2 = n[1] * c.sp + zr * c.cp; return [xr, yr, z2] }
+const LIGHT = (() => { const l = [-.45, .75, .55], m = Math.hypot(...l); return l.map(v => v / m) })();
+function prep3(sc) {
+  if (sc._3d) return sc._3d;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const el of sc.elements) { const b = elBox(el); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]) }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, D = Math.max(260, Math.min(520, (x1 - x0) * .5)), solids = [], R = rng(7);
+  let floorY = -1e9; sc.elements.forEach((el, i) => { if (el.k === 'rect' || el.k === 'circle' || (el.k === 'poly' && !el.open)) {
+    const pts = ring(el).map(([x, y]) => [x - cx, cy - y]); let A = 0; for (let j = 0; j < pts.length; j++) { const a = pts[j], b = pts[(j + 1) % pts.length]; A += a[0] * b[1] - b[0] * a[1] }
+    const rocks = []; if (el.fill === 'stones') { const bb = bbox(el), rg = ring(el), step = 26; for (let y = bb.y + 6; y < bb.y + bb.h; y += step * .85) for (let x = bb.x + 4; x < bb.x + bb.w; x += step) for (let z = -D / 2 + 12; z < D / 2; z += step) {
+      const jx = x + (R() - .5) * 12, jy = y + (R() - .5) * 10; if (!inPoly(jx, jy, rg)) continue;
+      const surf = z > D / 2 - 30 || !inPoly(jx, jy - 30, rg) || !inPoly(jx - 24, jy - 16, rg) || !inPoly(jx + 24, jy - 16, rg); if (!surf) continue;   // yalnızca görünen yüzeydeki taşlar
+      const r = 13 + R() * 8, sx = r * (.8 + R() * .5), sy = r * (.6 + R() * .4), sz = r * (.8 + R() * .5), ry = R() * 6.28, rx = (R() - .5) * .8;
+      const verts = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([a, b, c2]) => { let X = a * sx * (.7 + R() * .5), Y = b * sy * (.7 + R() * .5), Z = c2 * sz * (.7 + R() * .5);
+        const X2 = X * Math.cos(ry) + Z * Math.sin(ry), Z2 = -X * Math.sin(ry) + Z * Math.cos(ry), Y2 = Y * Math.cos(rx) - Z2 * Math.sin(rx), Z3 = Y * Math.sin(rx) + Z2 * Math.cos(rx); return [X2, Y2, Z3] });
+      rocks.push({ c: [jx - cx, cy - jy, z + (R() - .5) * 8], v: verts, t: R() }) } }
+    solids.push({ el, i, pts, ccw: A > 0, rocks }); floorY = Math.max(floorY, y1) } });
+  return sc._3d = { cx, cy, D, solids, floor: -(y1 - cy) };
+}
+function faces3(sc, c, u) {
+  const g = prep3(sc), F = [];
+  for (const s of g.solids) { const el = s.el, at = el.at ?? s.i * .35, p = eo(seg(u, at, at + (el.dur || .7) + .5)); if (p <= 0) continue;
+    const dep = g.D * eo(seg(p, .25, 1)), zf = g.D / 2, zb = zf - Math.max(dep, 1), col = hex2rgb(P[el.c || 'cyan'] || P.cyan), a = seg(p, 0, .3);
+    let base = el.fill === 'solid' ? mixc(col, [230, 240, 250], .15) : el.fill === 'hatch' ? mixc(col, [150, 162, 175], .7) : el.fill === 'earth' || el.fill === 'dots' ? mixc(col, [70, 92, 120], .65) : el.fill === 'stones' ? mixc(col, [40, 60, 90], .75) : null;
+    const metal = el.fill === 'solid', wire = !base;
+    const add = (poly, n, kind) => { const pr = poly.map(q => proj(c, ...q)); F.push({ pr, d: pr.reduce((m, q) => m + q[2], 0) / pr.length, n, kind, base, col, a, metal, wire, el, s }) };
+    const P2 = s.pts; add(P2.map(q => [q[0], q[1], zf]), [0, 0, 1], 'front'); add(P2.slice().reverse().map(q => [q[0], q[1], zb]), [0, 0, -1], 'back');
+    for (let j = 0; j < P2.length; j++) { const a2 = P2[j], b2 = P2[(j + 1) % P2.length], ex = b2[0] - a2[0], ey = b2[1] - a2[1], L = Math.hypot(ex, ey) || 1, n = s.ccw ? [ey / L, -ex / L, 0] : [-ey / L, ex / L, 0];
+      add([[a2[0], a2[1], zf], [b2[0], b2[1], zf], [b2[0], b2[1], zb], [a2[0], a2[1], zb]], n, 'side') }
+    for (const r of s.rocks) { const rz = r.c[2]; if (rz < zb) continue; const rp = seg(p, .3 + r.t * .4, .6 + r.t * .4); if (rp <= 0) continue; const V = r.v.map(v => [r.c[0] + v[0] * rp, r.c[1] + v[1] * rp, r.c[2] + v[2] * rp]);
+      for (const [i0, i1, i2] of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]]) { const A = V[i0], B = V[i1], C = V[i2], u1 = B.map((v, k) => v - A[k]), u2 = C.map((v, k) => v - A[k]);
+        let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; const m = Math.hypot(...n) || 1; n = n.map(v => v / m);
+        const pr = [A, B, C].map(q => proj(c, ...q)); F.push({ pr, d: (pr[0][2] + pr[1][2] + pr[2][2]) / 3, n, kind: 'rock', base: mixc([150, 175, 205], col, .25 + r.t * .2), a: 1, rock: true }) } } }
+  return F;
+}
+function shade(f, c) { const n = rotN(c, f.n), vis = n[2] > 0.0; const lit = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]); return { vis, k: .32 + .68 * lit, spec: Math.pow(Math.max(0, n[1] * .6 + n[2] * .8), 18) } }
 function sDiagram(sc, u) {
-  if (!sc._fit) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const el of sc.elements) { const b = elBox(el); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]) }
-    const AW = 940, AH = 1160, s = Math.min(AW / (x1 - x0), AH / (y1 - y0), 1.7); sc._fit = { s, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 } }
-  const f = sc._fit, z = f.s * (1 + .045 * eo(u / sc.dur)), drift = Math.sin(u * .5) * 6;   // yavaş yaklaşma + hafif salınım
-  ctx.save(); ctx.translate(W / 2 + drift, 230 + 1160 / 2); ctx.scale(z, z); ctx.translate(-f.cx, -f.cy);
-  sc.elements.forEach((el, i) => drawEl(el, i, u)); ctx.restore(); if (sc.caption) caption(sc.caption, u) }
+  const c = cam3(sc, u), g = prep3(sc);
+  if (!sc._fit3) { const cf = cam3(sc, sc.dur), F = faces3(sc, cf, 99); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const f of F) for (const q of f.pr) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) }
+    for (const el of sc.elements) { const b = elBox(el); for (const [x, y] of [[b[0], b[1]], [b[2], b[3]]]) { const q = proj(cf, x - g.cx, g.cy - y, g.D / 2); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) } }
+    sc._fit3 = { s: Math.min(940 / (x1 - x0), 1100 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
+  const ft = sc._fit3, z = ft.s * (1 + .04 * eo(u / sc.dur)), SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 230 + 560 + (q[1] + ft.oy) * z;
+  // zemin ızgarası (perspektif) + yumuşak gölge
+  ctx.save(); ctx.globalAlpha = .9 * eo(seg(u, 0, .8)); const fy = g.floor - 4, E = 1400;
+  for (let k = -7; k <= 7; k++) { const t2 = k / 7 * E; for (const [a, b] of [[[t2, fy, -E], [t2, fy, E]], [[-E, fy, t2], [E, fy, t2]]]) { const pa = proj(c, ...a), pb = proj(c, ...b), gr = ctx.createLinearGradient(SX(pa), SY(pa), SX(pb), SY(pb));
+    gr.addColorStop(0, 'rgba(92,214,255,0)'); gr.addColorStop(.5, 'rgba(92,214,255,.16)'); gr.addColorStop(1, 'rgba(92,214,255,0)'); ctx.strokeStyle = gr; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(SX(pa), SY(pa)); ctx.lineTo(SX(pb), SY(pb)); ctx.stroke() } }
+  const sh = proj(c, 0, fy, 0), shg = ctx.createRadialGradient(SX(sh), SY(sh), 0, SX(sh), SY(sh), 520 * z); shg.addColorStop(0, 'rgba(0,0,0,.45)'); shg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = shg; ctx.beginPath(); ctx.ellipse(SX(sh), SY(sh), 520 * z, 150 * z, 0, 0, 7); ctx.fill(); ctx.restore();
+  const F = faces3(sc, c, u).sort((a, b) => b.d - a.d);
+  for (const f of F) { const s = shade(f, c); if (!f.rock && !s.vis && !f.wire) continue; ctx.save(); ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath(); ctx.lineJoin = 'round';
+    if (f.rock) { if (!s.vis) { ctx.restore(); continue } ctx.fillStyle = rgba(f.base.map(v => v * s.k), 1); ctx.fill(); ctx.strokeStyle = 'rgba(10,25,45,.55)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); continue }
+    if (f.wire) { ctx.globalAlpha = f.a * (s.vis ? .9 : .35); ctx.strokeStyle = rgba(f.col, 1); ctx.lineWidth = 3; if (!s.vis) ctx.setLineDash([10, 10]); ctx.stroke(); ctx.restore(); continue }
+    const kk = f.metal ? s.k * .85 + s.spec * .9 : s.k, cc = f.base.map(v => Math.min(255, v * kk + (f.metal ? s.spec * 120 : 0)));
+    ctx.globalAlpha = f.a * (f.el.fill === 'stones' ? .35 : 1); ctx.fillStyle = rgba(cc, 1); ctx.fill();
+    if (f.kind === 'front' && f.el.fill === 'hatch') { ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; const xs = f.pr.map(SX), ys = f.pr.map(SY), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx, bh = Math.max(...ys) - by; ctx.beginPath(); for (let k2 = bx - bh; k2 < bx + bw; k2 += 16) { ctx.moveTo(k2, by + bh); ctx.lineTo(k2 + bh, by) } ctx.stroke() }
+    ctx.globalAlpha = f.a * .75; ctx.strokeStyle = rgba(mixc(f.col, [255, 255, 255], .35), 1); ctx.lineWidth = f.kind === 'front' ? 2.5 : 1.5; ctx.stroke(); ctx.restore() }
+  // üst katman: oklar, ölçüler, etiketler, noktalar ön yüz düzleminde
+  const Q = (x, y) => { const q = proj(c, x - g.cx, g.cy - y, g.D / 2 + 6); return [SX(q), SY(q)] };
+  sc.elements.forEach((el, i) => { let e2 = null;
+    if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') { const [a1, b1] = Q(el.x1, el.y1), [a2, b2] = Q(el.x2, el.y2); e2 = { ...el, x1: a1, y1: b1, x2: a2, y2: b2 } }
+    else if (el.k === 'label' || el.k === 'dot') { const [a1, b1] = Q(el.x, el.y); e2 = { ...el, x: a1, y: b1 } }
+    else if (el.k === 'poly' && el.open) { e2 = { ...el, pts: el.pts.map(q => Q(q[0], q[1])) } }
+    else if (el.label) { const b = bbox(el); const [a1, b1] = Q(b.x + b.w / 2, b.y - 34); e2 = { k: 'label', x: a1, y: b1, text: el.label, a: 'c', c: el.lc || 'white', at: (el.at ?? i * .35) + .4, dur: .5 } }
+    if (e2) drawEl(e2, i, u) });
+  if (sc.caption) caption(sc.caption, u);
+}
 function sCompare(sc, u) {
   [sc.left, sc.right].forEach((col, side) => {
     const x = 90 + side * 480, a = eo(seg(u, side * .25, .5 + side * .25)), good = col.tone === 'good', tc = good ? P.green : P.red;
