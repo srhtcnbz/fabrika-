@@ -1,0 +1,20 @@
+name: claude-auth
+on: workflow_dispatch
+concurrency: fabrika          # fabrika çalışmalarıyla aynı anda Telegram'ı okumasın
+permissions:
+  contents: write
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TG_TOKEN: ${{ secrets.TG_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: python -m fabrika.claude_auth
