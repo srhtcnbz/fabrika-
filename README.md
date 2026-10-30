@@ -24,7 +24,16 @@ Her 15 dk → generate: kanalın `generate_hour` saati geldiyse günlük kotayı
 
 ## Telegram komutları (kontrol paneli)
 /durum (eksik anahtarlar, kuyruk, son hata) · /uret (şimdi 1 video) · /anahtarlar (GitHub secret bağlantısı + liste) · /yardim
-Bot TR 13:00-20:59 arası 15 dk'da bir, ayrıca 08:00, 10:00, 22:00'de bakar (ücretsiz Actions kotası için).
+Bot, dış zamanlayıcının tetiklediği saatlerde bakar (aşağıda).
+
+## Zamanlayıcı (cron-job.org, ücretsiz)
+GitHub'ın kendi cron'u saatlerce gecikebiliyor; asıl tetik cron-job.org:
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate: Repository access *Only select* `fabrika-`, Permissions → **Actions: Read and write**. Başka izin verme.
+2. cron-job.org → Create cronjob: URL `https://api.github.com/repos/srhtcnbz/fabrika-/actions/workflows/fabrika.yml/dispatches`,
+   zaman dilimi Europe/Istanbul, her 15 dk, saat 13-20 (+ istersen 08, 10, 22).
+   Advanced: method **POST**, headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `Content-Type: application/json`,
+   body `{"ref":"main","inputs":{"step":"auto"}}`. Başarılı yanıt: **204**.
+Kota: ~35 çalışma/gün × ~1 dk ≈ 1.100 dk/ay (özel repo ücretsiz kota 2.000 dk).
 
 ## Marka ve stil
 `brands/hat_atolyesi.json` (isim, renkler, font) + `fabrika/engine.html` (çizim motoru). Varsayılan motor `blueprint`: Claude sahne spec'ini (hook / diagram / compare / steps / fact / outro) yazar,

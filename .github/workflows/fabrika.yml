@@ -1,13 +1,12 @@
 name: fabrika
 on:
   schedule:
-    # Ücretsiz kota (özel repo: 2000 dk/ay) için yalnızca gereken saatlerde: TR 13:00-20:59 arası 15 dk'da bir,
-    # ayrıca TR 08:00, 10:00 ve 22:00'de birer kez (gece gelen onay/komutlar için). Saatler UTC.
-    - cron: "*/15 10-17 * * *"
-    - cron: "0 5,7,19 * * *"
+    # Asıl tetikleyici dış zamanlayıcı (cron-job.org -> workflow_dispatch, step=auto; README).
+    # GitHub'ın kendi zamanlayıcısı saatlerce gecikebildiği için yalnızca yedek: TR 09:30, 13:30, 19:30, 22:30 (UTC).
+    - cron: "30 6,10,16,19 * * *"
   workflow_dispatch:
     inputs:
-      step: { description: "generate | review | publish", default: "generate" }
+      step: { description: "auto (review+generate+publish) | generate | review | publish", default: "auto" }
 
 concurrency: fabrika
 permissions:
@@ -52,7 +51,7 @@ jobs:
         run: |
           set -o pipefail
           {
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.step }}" != "auto" ]; then
             python -m fabrika.main "${{ inputs.step }}"
           else
             python -m fabrika.main review     # önce onaylar ve Telegram komutları (/durum, /uret ...)
