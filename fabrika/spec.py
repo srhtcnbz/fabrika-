@@ -4,7 +4,7 @@ bozuk/taşan/uzun bir şey gelirse SpecError fırlatılır, ideas.py bir kez dü
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro"}
 KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
-FILLS = {"none", "solid", "hatch", "stones", "dots"}
+FILLS = {"none", "solid", "hatch", "stones", "dots", "earth"}
 LO, HI = -60, 960            # çizim alanı (900x1000) + küçük taşma payı
 
 

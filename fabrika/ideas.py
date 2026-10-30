@@ -53,7 +53,7 @@ DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-7, "say" = o sahnen
 DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst orijin; "at" = sahnede kaçıncı saniyede çizilmeye başlar, "dur" çizim süresi):
  rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
  line/arrow/dim {x1,y1,x2,y2,dash}  (dim = ölçü çizgisi, "text" alabilir)  label {x,y,text,a:"l|c|r",box}  dot {x,y,r}
- fill: none|solid|hatch|dots|stones   renk "c": cyan|amber|white|muted|red|green|blue
+ fill: none|solid|hatch|dots|stones|earth(toprak)   renk "c": cyan|amber|white|muted|red|green|blue
 KURALLAR: ilk sahne hook, son sahne outro, en az 1 diagram sahnesi, toplam süre hedefe yakın (en çok 45 sn).
 Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin."""
 
