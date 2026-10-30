@@ -169,8 +169,6 @@ def _scene(sc, idx):
     elif t == "outro":
         if sc.get("text"):
             out["text"] = _text(sc["text"], 80, f"{w}.text")
-        if sc.get("cta"):
-            out["cta"] = _text(sc["cta"], 16, f"{w}.cta")
     return out
 
 
@@ -214,10 +212,10 @@ def fallback_spec(idea, brand_id="hat_atolyesi"):
         lines.append(cur)
     lines = [l[:18] for l in lines[:4]] or ["Bilgi"]
     pts = [p.strip()[:80] for p in idea.get("points", []) if isinstance(p, str) and p.strip()][:4]
-    scenes = [{"type": "hook", "dur": 3.2, "lines": lines, "sub": "HAT ATÖLYESİ", "say": str(idea.get("title", ""))[:200]}]
+    scenes = [{"type": "hook", "dur": 3.2, "lines": lines, "say": str(idea.get("title", ""))[:200]}]
     if len(pts) >= 2:
         scenes.append({"type": "steps", "dur": round(2.0 + 1.6 * len(pts), 1), "title": "Kısaca", "items": pts, "say": " ".join(pts)[:200]})
     else:
         scenes.append({"type": "fact", "dur": 4.0, "big": ["Peki neden?"], "text": (pts[0] if pts else str(idea.get("title", "")))[:120]})
-    scenes.append({"type": "outro", "dur": 3.2, "text": "Sıradaki konu için takip et.", "say": "Sıradaki konu için takip et."})
+    scenes.append({"type": "outro", "dur": 3.2, "text": str(idea.get("title", ""))[:80]})
     return {"brand_id": brand_id, "scenes": scenes}

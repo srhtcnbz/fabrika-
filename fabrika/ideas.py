@@ -49,7 +49,7 @@ DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-7, "say" = o sahnen
 - compare: {"type":"compare","dur":5,"left":{"title":"≤24","tone":"bad","items":["≤30 (en çok 3)"]},"right":{"title":"..","tone":"good","items":[".."]},"caption":[".."],"say":"..."}
 - steps:   {"type":"steps","dur":6,"title":"≤30","items":["2-4 madde, her biri ≤80"],"say":"..."}
 - fact:    {"type":"fact","dur":4,"big":["≤14 karakter, 1-2 satır"],"text":"≤120","say":"..."}
-- outro:   {"type":"outro","dur":3,"text":"≤80","cta":"≤16","say":"..."}
+- outro:   {"type":"outro","dur":3,"text":"≤80 karakter: konunun akılda kalan tek cümlelik özeti, *vurgu* olabilir","say":"..."}
 DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst orijin; "at" = sahnede kaçıncı saniyede çizilmeye başlar, "dur" çizim süresi):
  rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
  line/arrow/dim {x1,y1,x2,y2,dash}  (dim = ölçü çizgisi, "text" alabilir)  label {x,y,text,a:"l|c|r",box}  dot {x,y,r}
@@ -67,7 +67,8 @@ Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 def _blueprint_prompt(ch, history, err=None):
     ex = EXAMPLE.read_text(encoding="utf-8")
-    p = f"""Sen "HAT ATÖLYESİ" kanalının senaristisin: mühendislik çizimi (blueprint) tarzında, çizerek anlatan kısa dikey videolar.
+    p = f"""Sen bir demiryolu mühendisliği kanalının senaristisin: mühendislik çizimi (blueprint) tarzında, çizerek anlatan kısa dikey videolar.
+Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
 Niş: {ch['niche']}
 Dil: {ch['language']}   Ton: {ch['tone']}
 Hedef süre: yaklaşık {ch['video']['duration_sec']} sn, 5-7 sahne.

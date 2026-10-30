@@ -1,7 +1,7 @@
 {
   "id": "hat_atolyesi",
-  "name": "HAT ATÖLYESİ",
-  "tagline": "Rayın arkasındaki mühendislik",
+  "name": "",
+  "tagline": "",
   "colors": {
     "bg": "#0A1F3C",
     "grid": "#78BEFF",
@@ -16,5 +16,7 @@
   "fonts": {
     "display": "assets/fonts/Inter-ExtraBold.otf",
     "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
-  }
+  },
+  "cta": "",
+  "_not": "name/cta boşsa videoda kanal adı ve takip çağrısı yazmaz. Kanal adını görmek istersen name'e yaz."
 }
