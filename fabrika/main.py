@@ -118,10 +118,10 @@ def review():
     q = storage.load_queue()
     decisions, cmds = notify.poll()
     meta0 = storage.load_meta()
-    if not meta0.get("commands_v1"):                      # Telegram'da "/" menüsünü bir kez kur
+    if not meta0.get("commands_v2"):                      # Telegram'da "/" menüsünü bir kez kur
         notify.set_commands([("durum", "Eksik ayarlar, kuyruk, son hata"), ("uret", "Şimdi 1 video üret"),
                              ("anahtarlar", "Anahtarlar nereye girilir"), ("yardim", "Komut listesi")])
-        meta0["commands_v1"] = True
+        meta0["commands_v2"] = True
         storage.save_meta(meta0)
     for item_id, decision in decisions:
         for it in q:
