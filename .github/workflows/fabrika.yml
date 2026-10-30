@@ -1,7 +1,10 @@
 name: fabrika
 on:
   schedule:
-    - cron: "*/15 * * * *"     # 15 dk'da bir: (saati geldiyse) üret + onay oku + yayınla
+    # Ücretsiz kota (özel repo: 2000 dk/ay) için yalnızca gereken saatlerde: TR 13:00-20:59 arası 15 dk'da bir,
+    # ayrıca TR 08:00, 10:00 ve 22:00'de birer kez (gece gelen onay/komutlar için). Saatler UTC.
+    - cron: "*/15 10-17 * * *"
+    - cron: "0 5,7,19 * * *"
   workflow_dispatch:
     inputs:
       step: { description: "generate | review | publish", default: "generate" }
@@ -52,8 +55,8 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python -m fabrika.main "${{ inputs.step }}"
           else
+            python -m fabrika.main review     # önce onaylar ve Telegram komutları (/durum, /uret ...)
             python -m fabrika.main generate   # kanalın generate_hour'u geldiyse ve günlük kota eksikse üretir
-            python -m fabrika.main review
             python -m fabrika.main publish
           fi
           } 2>&1 | tee run.log

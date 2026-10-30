@@ -32,19 +32,24 @@ def generate():
     meta = storage.load_meta()
     now = dt.datetime.now(TR)
     today = now.date().isoformat()
-    due = [c for c in load_channels() if now.hour >= c.get("generate_hour", 15)
-           and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"]]
+    force = meta.pop("force_generate", False)
+    if force:
+        storage.save_meta(meta)                          # tek seferlik: hata olsa da tekrar tetiklenmesin
+    first = load_channels()[0]["id"]
+    extra = lambda c: 1 if force and c["id"] == first else 0     # /uret: ilk kanala 1 ek video
+    due = [c for c in load_channels() if (now.hour >= c.get("generate_hour", 15) or extra(c))
+           and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"] + extra(c)]
     missing = missing_settings(due)
     if due and missing:
         print("Eksik ayar:", ", ".join(missing))
-        if meta.get("missing_notice") != today:          # günde bir kez telefona haber ver
+        if force or meta.get("missing_notice") != today:          # günde bir kez telefona haber ver
             notify.info("⚠️ Fabrika video üretemiyor, GitHub'da şu ayarlar eksik:\n- " + "\n- ".join(missing)
                         + "\nEkleyince otomatik devam eder.")
             meta["missing_notice"] = today
             storage.save_meta(meta)
         return
     for ch in load_channels():
-        if now.hour < ch.get("generate_hour", 15):
+        if ch not in due:
             continue
         # Daha önce üretilip Telegram'a gönderilememiş videoları tekrar göndermeyi dene
         for it in q:
@@ -54,15 +59,16 @@ def generate():
                 storage.save_queue(q)
         made = sum(1 for i in q if i["channel"] == ch["id"] and i["day"] == today)
         fkey = f"{today}:{ch['id']}"
-        for _ in range(ch["videos_per_day"] - made):
+        for _ in range(ch["videos_per_day"] + extra(ch) - made):
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
                 print(f"[{ch['id']}] bugün {MAX_FAILS_PER_DAY} başarısız deneme oldu, durduruldu")
                 break
             idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:])
             try:
                 clip = video.render(ch, idea)                  # ücretli adım: yalnızca bunun hatalarını say
-            except Exception:
+            except Exception as e:
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
+                meta["last_error"] = f"{now:%d.%m %H:%M} video üretimi: {type(e).__name__}"
                 storage.save_meta(meta)
                 raise
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
@@ -78,16 +84,64 @@ def generate():
             storage.save_queue(q)
 
 
+REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
+HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
+        "/anahtarlar: hangi anahtar nereye girilir\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
+KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-token`"),
+        ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
+        ("YT_CLIENT_ID", "Google Cloud OAuth (TV türü)"), ("YT_CLIENT_SECRET", "Google Cloud OAuth (TV türü)"),
+        ("YT_REFRESH_DEMIRYOLU_YT", "youtube-auth iş akışı Telegram'a gönderir"),
+        ("FAL_KEY", "yalnızca engine: ai için (isteğe bağlı)")]
+
+
+def _status_text(q, meta):
+    lines = ["📋 Fabrika durumu"]
+    have = [k for k, _ in KEYS if os.environ.get(k)]
+    miss = [k for k, _ in KEYS if not os.environ.get(k) and k != "FAL_KEY"]
+    lines.append(f"Anahtarlar: {len(have)} tamam" + (f", eksik: {', '.join(miss)}" if miss else " ✅"))
+    for st, label in (("pending", "onay bekleyen"), ("approved", "yayın bekleyen"), ("published", "yayınlanan")):
+        lines.append(f"{label}: {sum(1 for i in q if i['status'] == st)}")
+    last = [i for i in q if i.get("created")][-1:] 
+    if last:
+        lines.append(f"son video: {last[0]['title']} ({last[0]['status']})")
+    if meta.get("last_error"):
+        lines.append(f"son hata: {meta['last_error']}")
+    return "\n".join(lines)
+
+
 def review():
-    """Telegram'dan gelen onay/red cevaplarını kuyruğa işle."""
+    """Telegram'dan gelen onay/red cevaplarını ve komutları işle."""
     q = storage.load_queue()
-    for item_id, decision in notify.poll_decisions():
+    decisions, cmds = notify.poll()
+    meta0 = storage.load_meta()
+    if not meta0.get("commands_v1"):                      # Telegram'da "/" menüsünü bir kez kur
+        notify.set_commands([("durum", "Eksik ayarlar, kuyruk, son hata"), ("uret", "Şimdi 1 video üret"),
+                             ("anahtarlar", "Anahtarlar nereye girilir"), ("yardim", "Komut listesi")])
+        meta0["commands_v1"] = True
+        storage.save_meta(meta0)
+    for item_id, decision in decisions:
         for it in q:
             if it["id"] == item_id and it["status"] == "pending":
                 it["status"] = "approved" if decision == "ok" else "rejected"
                 if it["status"] == "rejected":
                     storage.delete_file(it["video_key"])
     storage.save_queue(q)
+    if not cmds:
+        return
+    meta = storage.load_meta()
+    for c in dict.fromkeys(cmds):
+        if c in ("durum", "status"):
+            notify.info(_status_text(q, meta))
+        elif c in ("uret", "üret"):
+            meta["force_generate"] = True
+            storage.save_meta(meta)
+            notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum.")
+        elif c in ("anahtarlar", "ayarlar"):
+            url = f"https://github.com/{REPO}/settings/secrets/actions"
+            notify.info("🔑 Anahtarlar GitHub'da şifreli saklanır. Buradan gir (New repository secret → ad + değer):\n"
+                        + url + "\n\n" + "\n".join(f"{'✅' if os.environ.get(k) else '⬜'} {k}: {d}" for k, d in KEYS))
+        else:
+            notify.info(HELP)
 
 
 def publish():

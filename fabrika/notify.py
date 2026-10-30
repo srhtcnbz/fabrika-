@@ -26,9 +26,17 @@ def send_for_review(item, video_path):
         info("\n\n".join(extra)[:3900])
 
 
-def poll_decisions():
+def set_commands(cmds):
+    try:
+        requests.post(f"{API}/setMyCommands", json={"commands": [{"command": c, "description": d} for c, d in cmds]}, timeout=60)
+    except Exception:
+        pass
+
+
+def poll():
+    """Telegram güncellemeleri: (onay/red kararları, komutlar). Komutlar yalnızca TG_CHAT_ID sohbetinden kabul edilir."""
     r = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json().get("result", [])
-    out, last = [], None
+    out, cmds, last = [], [], None
     for u in r:
         last = u["update_id"]
         cb = u.get("callback_query")
@@ -36,6 +44,14 @@ def poll_decisions():
             d, i = cb["data"].split(":")
             out.append((i, d))
             requests.post(f"{API}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": "Kaydedildi"}, timeout=60)
+        msg = u.get("message") or {}
+        txt = (msg.get("text") or "").strip()
+        if txt.startswith("/") and str(msg.get("chat", {}).get("id")) == str(CHAT):
+            cmds.append(txt.split()[0][1:].split("@")[0].lower())
     if last:
         requests.get(f"{API}/getUpdates", params={"offset": last + 1}, timeout=60)
-    return out
+    return out, cmds
+
+
+def poll_decisions():
+    return poll()[0]

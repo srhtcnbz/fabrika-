@@ -22,6 +22,10 @@ Her 15 dk → generate: kanalın `generate_hour` saati geldiyse günlük kotayı
    Denetim geçene kadar videolar özel yüklenir (TT_PRIVACY=SELF_ONLY).
 7. Actions sekmesinden `fabrika` → Run workflow → `generate` ile test et.
 
+## Telegram komutları (kontrol paneli)
+/durum (eksik anahtarlar, kuyruk, son hata) · /uret (şimdi 1 video) · /anahtarlar (GitHub secret bağlantısı + liste) · /yardim
+Bot TR 13:00-20:59 arası 15 dk'da bir, ayrıca 08:00, 10:00, 22:00'de bakar (ücretsiz Actions kotası için).
+
 ## Marka ve stil
 `brands/hat_atolyesi.json` (isim, renkler, font) + `fabrika/engine.html` (çizim motoru). Varsayılan motor `blueprint`: Claude sahne spec'ini (hook / diagram / compare / steps / fact / outro) yazar,
 `fabrika/spec.py` doğrular, motor 1080x1920 mp4 çizer. Ücretsizdir (fal gerekmez). Telegram'da video + "kontrol et" iddia listesi gelir.
