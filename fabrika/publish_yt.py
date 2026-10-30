@@ -1,20 +1,40 @@
-"""YouTube Data API v3 ile Shorts yükleme. Hesap başına bir refresh token (secret)."""
-import os
+"""YouTube Data API v3 ile Shorts yükleme. Hesap başına bir refresh token (secret YT_REFRESH_<HESAP>).
+YT_PRIVACY (public|unlisted|private) ile gizlilik ayarlanır; varsayılan public."""
+import os, re
+from google.auth.exceptions import RefreshError
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+from . import notify
+
+
+def _tags(item):
+    t = [h.lstrip("#") for h in item.get("hashtags", []) if h.lstrip("#")]
+    return [x for x in t if re.fullmatch(r"[\w-]{2,30}", x)][:15]
 
 
 def upload(account, path, item):
     key = account.upper()
+    want = os.environ.get("YT_PRIVACY", "public")
+    if want not in ("public", "unlisted", "private"):
+        want = "public"
     creds = Credentials(None, refresh_token=os.environ[f"YT_REFRESH_{key}"],
                         client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
                         token_uri="https://oauth2.googleapis.com/token")
-    yt = build("youtube", "v3", credentials=creds)
-    body = {"snippet": {"title": item["title"][:95] + " #Shorts",
-                        "description": item["caption"] + "\n" + " ".join(item["hashtags"]),
-                        "categoryId": "22"},
-            "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
-    r = yt.videos().insert(part="snippet,status", body=body,
-                           media_body=MediaFileUpload(path, resumable=True)).execute()
+    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    body = {"snippet": {"title": item["title"][:90] + " #Shorts",
+                        "description": item["caption"] + "\n\n" + " ".join(item["hashtags"]) + "\n#Shorts",
+                        "tags": _tags(item), "categoryId": "27", "defaultLanguage": "tr", "defaultAudioLanguage": "tr"},
+            "status": {"privacyStatus": want, "selfDeclaredMadeForKids": False}}
+    try:
+        r = yt.videos().insert(part="snippet,status", body=body,
+                               media_body=MediaFileUpload(path, mimetype="video/mp4", resumable=True)).execute()
+    except RefreshError as e:
+        notify.info("🔑 YouTube yetkisi geçersiz/süresi dolmuş (invalid_grant). 'youtube-auth' iş akışını yeniden çalıştırıp "
+                    f"yeni refresh token'ı YT_REFRESH_{key} secret'ına yaz. Onaylı video bekliyor.")
+        raise
+    got = r.get("status", {}).get("privacyStatus")
+    if got and got != want:
+        notify.info(f"⚠️ YouTube videoyu '{want}' yerine '{got}' yaptı (doğrulanmamış API projesi kısıtı olabilir): "
+                    f"https://youtu.be/{r['id']}")
     return r["id"]

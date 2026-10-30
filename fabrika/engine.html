@@ -1,0 +1,160 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#000"><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Fabrika sahne motoru: spec(JSON) -> 1080x1920 canvas kareleri. Stil: "blueprint" (mühendislik çizimi).
+const W = 1080, H = 1920, ctx = document.getElementById('c').getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), eo = x => 1 - Math.pow(1 - clamp(x), 3);
+const seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, f) => a + (b - a) * f;
+function rng(s) { return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296 } }
+let S, B, P, T = [0], TOTAL = 0;
+const disp = s => `800 ${s}px HADisplay, sans-serif`, mono = s => `700 ${s}px HAMono, monospace`;
+
+async function init(spec) {
+  S = spec; B = spec.brand; P = B.colors;
+  for (const [fam, b64, fmt] of spec.fonts) {
+    const f = new FontFace(fam, `url(data:font/${fmt};base64,${b64})`); await f.load(); document.fonts.add(f);
+  }
+  T = [0]; for (const sc of S.scenes) T.push(T[T.length - 1] + sc.dur); TOTAL = T[T.length - 1];
+  draw(0); return TOTAL;
+}
+const parseHL = s => String(s).split('*').map((t, i) => ({ t, hl: i % 2 === 1 })).filter(x => x.t);
+const plain = s => String(s).replace(/\*/g, '');
+
+function wrap(text, maxW, font) {
+  ctx.save(); ctx.font = font; const words = plain(text).split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w } else cur = t }
+  if (cur) lines.push(cur); ctx.restore(); return lines;
+}
+// vurgulu (*...*) tek satır; prog: soldan sağa açılma
+function richLine(str, x, y, font, align, prog, hlCol, baseCol) {
+  const segs = parseHL(str); ctx.save(); ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ws = segs.map(s => ctx.measureText(s.t).width), tot = ws.reduce((a, b) => a + b, 0);
+  const x0 = align === 'center' ? x - tot / 2 : x;
+  ctx.beginPath(); ctx.rect(x0 - 12, y - 120, (tot + 24) * clamp(prog), 240); ctx.clip();
+  let cx = x0; segs.forEach((s, i) => {
+    ctx.fillStyle = s.hl ? hlCol : baseCol; ctx.fillText(s.t, cx, y);
+    if (s.hl) { ctx.fillStyle = hlCol; ctx.fillRect(cx, y + parseInt(font.match(/(\d+)px/)[1]) * .55, ws[i], 5) }
+    cx += ws[i];
+  }); ctx.restore(); return tot;
+}
+
+function bg(t, idx) {
+  ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.strokeStyle = P.grid;
+  ctx.globalAlpha = .07; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = 0; x <= W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H) } for (let y = 0; y <= H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y) } ctx.stroke();
+  ctx.globalAlpha = .14; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let x = 0; x <= W; x += 200) { ctx.moveTo(x, 0); ctx.lineTo(x, H) } for (let y = 0; y <= H; y += 200) { ctx.moveTo(0, y); ctx.lineTo(W, y) } ctx.stroke(); ctx.restore();
+  const g = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .35; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72); ctx.restore();
+  ctx.save(); ctx.strokeStyle = P.amber; ctx.lineWidth = 5; for (const [x, y, dx, dy] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + 44 * dy); ctx.lineTo(x, y); ctx.lineTo(x + 44 * dx, y); ctx.stroke() } ctx.restore();
+  ctx.save(); ctx.font = mono(30); ctx.letterSpacing = '5px'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = P.cyan; ctx.fillText(B.name, 90, 118);
+  ctx.textAlign = 'right'; ctx.fillStyle = P.amber; ctx.fillText('FIG. ' + String(idx + 1).padStart(2, '0'), W - 90, 118); ctx.restore();
+  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .4; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(90, 160); ctx.lineTo(W - 90, 160); ctx.stroke(); ctx.restore();
+  // alt başlık bloğu
+  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .45; ctx.lineWidth = 2; ctx.strokeRect(90, 1790, W - 180, 56); ctx.beginPath(); ctx.moveTo(90 + 270, 1790); ctx.lineTo(90 + 270, 1846); ctx.moveTo(W - 90 - 270, 1790); ctx.lineTo(W - 90 - 270, 1846); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.font = mono(21); ctx.fillStyle = P.muted; ctx.textBaseline = 'middle'; ctx.letterSpacing = '2px'; ctx.textAlign = 'center';
+  ctx.fillText('ÖLÇEK 1:1', 90 + 135, 1819); ctx.fillText(B.name, W / 2, 1819); ctx.fillText('REV. A', W - 90 - 135, 1819); ctx.restore();
+  ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
+}
+
+function caption(lines, u) {
+  const n = lines.length, y0 = 1450; ctx.save(); ctx.fillStyle = P.amber; ctx.globalAlpha = eo(seg(u, 0, .3)); ctx.fillRect(90, y0 - 46, 9, n * 88 - 4); ctx.globalAlpha = 1;
+  lines.forEach((l, i) => richLine(l, 128, y0 + i * 88, disp(60), 'left', eo(seg(u, .15 + i * .14, .6 + i * .14)), P.amber, P.white)); ctx.restore();
+}
+
+// ---- şekil ilkelleri
+function shapePath(el) { const p = new Path2D();
+  if (el.k === 'rect') p.rect(el.x, el.y, el.w, el.h); else if (el.k === 'circle') p.arc(el.x, el.y, el.r, 0, 6.2832);
+  else { el.pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); if (!el.open) p.closePath() } return p; }
+function bbox(el) { if (el.k === 'rect') return { x: el.x, y: el.y, w: el.w, h: el.h }; if (el.k === 'circle') return { x: el.x - el.r, y: el.y - el.r, w: 2 * el.r, h: 2 * el.r };
+  const xs = el.pts.map(q => q[0]), ys = el.pts.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
+function perim(el) { if (el.k === 'rect') return 2 * (el.w + el.h); if (el.k === 'circle') return 6.2832 * el.r;
+  let s = 0; for (let i = 0; i < el.pts.length; i++) { const a = el.pts[i], b = el.pts[(i + 1) % el.pts.length]; s += Math.hypot(a[0] - b[0], a[1] - b[1]) } return s + 2; }
+function texture(kind, path, bb, seed) {
+  ctx.save(); ctx.clip(path); ctx.lineWidth = 2;
+  if (kind === 'hatch') { ctx.beginPath(); for (let k = bb.x - bb.h; k < bb.x + bb.w; k += 18) { ctx.moveTo(k, bb.y + bb.h); ctx.lineTo(k + bb.h, bb.y) } ctx.stroke() }
+  else if (kind === 'dots') { for (let y = bb.y; y < bb.y + bb.h; y += 20) for (let x = bb.x; x < bb.x + bb.w; x += 20) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill() } }
+  else if (kind === 'stones') { const R = rng(seed * 97 + 5); for (let y = bb.y; y < bb.y + bb.h + 20; y += 26) for (let x = bb.x; x < bb.x + bb.w + 20; x += 34) {
+    const cx = x + (R() - .5) * 16, cy = y + (R() - .5) * 12, r = 14 + R() * 10, n = 5 + Math.floor(R() * 3), rot = R() * 6.28; ctx.beginPath();
+    for (let k = 0; k < n; k++) { const a = rot + k * 6.283 / n + (R() - .5) * .5, rr = r * (.75 + R() * .35), px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * .8; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py) } ctx.closePath(); ctx.stroke() } }
+  ctx.restore();
+}
+function drawEl(el, i, u) {
+  const at = el.at ?? i * .35, p = eo(seg(u, at, at + (el.dur || .7))); if (p <= 0) return;
+  const col = P[el.c || 'cyan'] || P.cyan, k = el.k; ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = el.lw || (k === 'rect' ? 4 : (el.w || 4)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (k === 'rect' || k === 'circle' || k === 'poly') {
+    const path = shapePath(el), bb = bbox(el), per = perim(el), fp = seg(p, .45, 1);
+    if (el.fill && el.fill !== 'none' && fp > 0) { ctx.save(); if (el.fill === 'solid') { ctx.globalAlpha = fp * .26; ctx.fill(path) } else { ctx.globalAlpha = fp * .5; texture(el.fill, path, bb, i) } ctx.restore() }
+    ctx.setLineDash([per, per]); ctx.lineDashOffset = per * (1 - p); ctx.stroke(path); ctx.setLineDash([]);
+    if (el.label) { ctx.globalAlpha = fp; ctx.font = mono(28); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = P[el.lc || 'white']; ctx.fillText(el.label, bb.x + bb.w / 2, bb.y - 26) }
+  } else if (k === 'line' || k === 'arrow' || k === 'dim') {
+    const x2 = lerp(el.x1, el.x2, p), y2 = lerp(el.y1, el.y2, p), a = Math.atan2(el.y2 - el.y1, el.x2 - el.x1);
+    if (el.dash) ctx.setLineDash([16, 12]); ctx.beginPath(); ctx.moveTo(el.x1, el.y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+    if (k === 'arrow') { const h = 16 + (el.w || 4) * 2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - .45), y2 - h * Math.sin(a - .45)); ctx.lineTo(x2 - h * Math.cos(a + .45), y2 - h * Math.sin(a + .45)); ctx.closePath(); ctx.fill() }
+    if (k === 'dim') { const nx = -Math.sin(a) * 15, ny = Math.cos(a) * 15; ctx.lineWidth = 3; for (const [x, y, on] of [[el.x1, el.y1, 1], [el.x2, el.y2, p > .9]]) if (on) { ctx.beginPath(); ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); ctx.stroke() }
+      if (el.text && p > .5) { const mx = (el.x1 + el.x2) / 2, my = (el.y1 + el.y2) / 2; let ra = a; if (ra > 1.5708 || ra < -1.5708) ra += Math.PI; ctx.save(); ctx.translate(mx, my); ctx.rotate(ra); ctx.globalAlpha = seg(p, .5, 1); ctx.font = mono(26); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const w = ctx.measureText(el.text).width + 18; ctx.fillStyle = P.bg; ctx.fillRect(-w / 2, -16, w, 32); ctx.fillStyle = P.amber; ctx.fillText(el.text, 0, 2); ctx.restore() } }
+  } else if (k === 'label') {
+    ctx.globalAlpha = p; ctx.font = mono(el.size || 30); ctx.textAlign = el.a === 'r' ? 'right' : el.a === 'c' ? 'center' : 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = P[el.c || 'white'] || P.white;
+    if (el.box) { const w = ctx.measureText(el.text).width + 34, x0 = el.a === 'r' ? el.x - w : el.a === 'c' ? el.x - w / 2 : el.x - 17; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.fillStyle = P.bg; ctx.beginPath(); ctx.roundRect(x0, el.y - 26, w, 52, 10); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[el.c || 'white'] || P.white }
+    ctx.fillText(el.text, el.x, el.y - (1 - p) * 10 + 2);
+  } else if (k === 'dot') {
+    const r = (el.r || 9) * p, ring = (u * 40 + i * 9) % 30; ctx.beginPath(); ctx.arc(el.x, el.y, r, 0, 7); ctx.fill(); ctx.globalAlpha = (1 - ring / 30) * .6; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(el.x, el.y, r + ring, 0, 7); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---- sahneler
+function sHook(sc, u) {
+  ctx.save(); ctx.translate(540, 800); ctx.strokeStyle = P.cyan; for (let i = 0; i < 4; i++) { ctx.globalAlpha = .1 + .04 * i; ctx.setLineDash([18, 18]); ctx.lineDashOffset = -u * (i % 2 ? 30 : -30); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 150 + i * 115, 0, 7); ctx.stroke() } ctx.restore();
+  const n = sc.lines.length, mx = Math.max(...sc.lines.map(l => plain(l).length)), size = clamp(Math.floor(860 / (mx * .62)), 62, 120);
+  sc.lines.forEach((l, i) => richLine(l, 540, 800 + (i - (n - 1) / 2) * size * 1.22, disp(size), 'center', eo(seg(u, .2 + i * .22, .8 + i * .22)), P.amber, P.white));
+  if (sc.sub) { ctx.save(); ctx.globalAlpha = eo(seg(u, 1, 1.5)); ctx.font = mono(34); ctx.letterSpacing = '3px'; ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sc.sub, 540, 1330); ctx.restore() }
+}
+function sDiagram(sc, u) { ctx.save(); ctx.translate(90, 250); sc.elements.forEach((el, i) => drawEl(el, i, u)); ctx.restore(); if (sc.caption) caption(sc.caption, u) }
+function sCompare(sc, u) {
+  [sc.left, sc.right].forEach((col, side) => {
+    const x = 90 + side * 480, a = eo(seg(u, side * .25, .5 + side * .25)), good = col.tone === 'good', tc = good ? P.green : P.red;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 30); ctx.fillStyle = 'rgba(92,214,255,.06)'; ctx.strokeStyle = tc; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, 330, 420, 680, 22); ctx.fill(); ctx.stroke();
+    wrap(col.title, 360, disp(46)).slice(0, 2).forEach((l, i) => { ctx.font = disp(46); ctx.fillStyle = P.white; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(l, x + 30, 410 + i * 56) });
+    col.items.forEach((it, i) => { const ia = eo(seg(u, .6 + side * .25 + i * .45, 1.0 + side * .25 + i * .45)), y = 590 + i * 135; ctx.save(); ctx.globalAlpha = ia * a; ctx.strokeStyle = tc; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(x + 52, y, 26, 0, 7); ctx.stroke(); ctx.beginPath(); if (good) { ctx.moveTo(x + 40, y); ctx.lineTo(x + 49, y + 10); ctx.lineTo(x + 66, y - 10) } else { ctx.moveTo(x + 41, y - 11); ctx.lineTo(x + 63, y + 11); ctx.moveTo(x + 63, y - 11); ctx.lineTo(x + 41, y + 11) } ctx.stroke();
+      wrap(it, 270, disp(34)).slice(0, 3).forEach((l, k) => { ctx.font = disp(34); ctx.fillStyle = P.white; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(l, x + 100, y - 14 + k * 42 + (wrap(it, 270, disp(34)).length < 2 ? 14 : 0)) }); ctx.restore() });
+    ctx.restore() });
+  if (sc.caption) caption(sc.caption, u);
+}
+function sSteps(sc, u) {
+  ctx.save(); ctx.translate(90, 290); if (sc.title) { ctx.globalAlpha = eo(seg(u, 0, .4)); ctx.font = mono(34); ctx.letterSpacing = '4px'; ctx.fillStyle = P.amber; ctx.textBaseline = 'middle'; ctx.fillText(plain(sc.title).toUpperCase(), 0, 20); ctx.letterSpacing = '0px'; ctx.globalAlpha = 1 }
+  sc.items.forEach((it, i) => { const a = eo(seg(u, .3 + i * .6, .8 + i * .6)), y = 150 + i * 235; ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * -40, 0);
+    if (i < sc.items.length - 1) { ctx.strokeStyle = P.cyan; ctx.globalAlpha = a * .5; ctx.setLineDash([10, 10]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(48, y + 56); ctx.lineTo(48, y + 235 - 56); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = a }
+    ctx.strokeStyle = P.amber; ctx.lineWidth = 5; ctx.fillStyle = P.bg; ctx.beginPath(); ctx.arc(48, y, 48, 0, 7); ctx.fill(); ctx.stroke(); ctx.font = mono(44); ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), 48, y + 3);
+    wrap(it, 700, disp(44)).slice(0, 3).forEach((l, k, arr) => { ctx.font = disp(44); ctx.fillStyle = P.white; ctx.textAlign = 'left'; ctx.fillText(l, 130, y - (arr.length - 1) * 26 + k * 52) }); ctx.restore() });
+  ctx.restore(); if (sc.caption) caption(sc.caption, u);
+}
+function sFact(sc, u) {
+  const n = sc.big.length; sc.big.forEach((l, i) => richLine(l, 540, 640 + i * 150, disp(sc.size || 130), 'center', eo(seg(u, .15 + i * .2, .7 + i * .2)), P.amber, P.amber));
+  const ty = 640 + n * 150 + 40; ctx.save(); ctx.globalAlpha = eo(seg(u, .9, 1.4)); wrap(sc.text, 820, disp(50)).slice(0, 4).forEach((l, i) => { ctx.font = disp(50); ctx.fillStyle = P.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l, 540, ty + i * 66) }); ctx.restore();
+}
+function logo(cx, cy, s) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.strokeStyle = P.cyan; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 80, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-14, -58); ctx.lineTo(-44, 58); ctx.moveTo(14, -58); ctx.lineTo(44, 58); ctx.stroke();
+  ctx.strokeStyle = P.amber; for (let i = 0; i < 4; i++) { const y = -38 + i * 28, hw = 14 + (y + 58) / 116 * 30 + 12; ctx.beginPath(); ctx.moveTo(-hw, y); ctx.lineTo(hw, y); ctx.stroke() } ctx.restore();
+}
+function sOutro(sc, u) {
+  const a = eo(seg(u, 0, .6)); ctx.save(); ctx.globalAlpha = a; logo(540, 600, 2.3 + .05 * Math.sin(u * 3)); ctx.restore();
+  ctx.save(); ctx.globalAlpha = eo(seg(u, .4, 1)); ctx.font = disp(92); ctx.fillStyle = P.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(B.name.split(' ')[0], 540, 900); ctx.fillText(B.name.split(' ').slice(1).join(' '), 540, 1005);
+  ctx.font = mono(30); ctx.letterSpacing = '3px'; ctx.fillStyle = P.muted; ctx.fillText(B.tagline, 540, 1100); ctx.restore();
+  const pa = eo(seg(u, 1, 1.5)), pulse = 1 + .03 * Math.sin(u * 6); ctx.save(); ctx.globalAlpha = pa; ctx.translate(540, 1280); ctx.scale(pulse, pulse); ctx.fillStyle = P.amber; ctx.beginPath(); ctx.roundRect(-230, -52, 460, 104, 26); ctx.fill();
+  ctx.fillStyle = P.bg; ctx.font = mono(42); ctx.letterSpacing = '4px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sc.cta || 'TAKİP ET', 0, 3); ctx.restore();
+  if (sc.text) { ctx.save(); ctx.globalAlpha = pa; ctx.font = disp(40); ctx.fillStyle = P.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; wrap(sc.text, 800, disp(40)).slice(0, 2).forEach((l, i) => ctx.fillText(l, 540, 1440 + i * 54)); ctx.restore() }
+}
+const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, fact: sFact, outro: sOutro };
+function draw(t) {
+  t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
+  const sc = S.scenes[i], u = t - T[i]; bg(t, i);
+  ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); SC[sc.type](sc, u); ctx.restore();
+}
+window.init = init; window.draw = draw;
+</script>

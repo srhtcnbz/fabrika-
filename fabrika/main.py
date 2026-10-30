@@ -9,14 +9,16 @@ def load_channels():
     return yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]
 
 
-def missing_settings():
+def missing_settings(chans=None):
+    """Yalnızca üretilecek kanalların motoruna göre gereken ayarlar (blueprint için FAL gerekmez)."""
     miss = []
     if not (os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or os.environ.get("ANTHROPIC_API_KEY")):
         miss.append("CLAUDE_CODE_OAUTH_TOKEN (Secrets) veya ANTHROPIC_API_KEY")
-    if not os.environ.get("FAL_KEY"):
-        miss.append("FAL_KEY (Secrets)")
-    if not os.environ.get("FAL_VIDEO_MODEL"):
-        miss.append("FAL_VIDEO_MODEL (Variables)")
+    if any(c["video"].get("engine", "blueprint") == "ai" for c in (chans or [])):
+        if not os.environ.get("FAL_KEY"):
+            miss.append("FAL_KEY (Secrets)")
+        if not os.environ.get("FAL_VIDEO_MODEL"):
+            miss.append("FAL_VIDEO_MODEL (Variables)")
     return miss
 
 
@@ -32,7 +34,7 @@ def generate():
     today = now.date().isoformat()
     due = [c for c in load_channels() if now.hour >= c.get("generate_hour", 15)
            and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"]]
-    missing = missing_settings()
+    missing = missing_settings(due)
     if due and missing:
         print("Eksik ayar:", ", ".join(missing))
         if meta.get("missing_notice") != today:          # günde bir kez telefona haber ver
@@ -67,6 +69,7 @@ def generate():
             storage.put_file(clip, key)
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today, status="pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
+                        claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir

@@ -17,6 +17,13 @@ def send_for_review(item, video_path):
     with open(video_path, "rb") as f:
         requests.post(f"{API}/sendVideo", data={"chat_id": CHAT, "caption": cap, "reply_markup": json.dumps(kb)},
                       files={"video": f}, timeout=300).raise_for_status()
+    extra = []
+    if item.get("fallback"):
+        extra.append("ℹ️ Sahne çizimi doğrulanamadı, basit şablon kullanıldı.")
+    if item.get("claims"):
+        extra.append("🔎 Onaylamadan önce kontrol et (videodaki iddialar):\n- " + "\n- ".join(item["claims"]))
+    if extra:
+        info("\n\n".join(extra)[:3900])
 
 
 def poll_decisions():

@@ -20,6 +20,21 @@ def _provider_generate(prompt, seconds, aspect, out_path):
 
 
 def render(ch, idea):
+    if ch["video"].get("engine", "blueprint") == "blueprint":
+        return _render_blueprint(ch, idea)
+    return _render_ai(ch, idea)
+
+
+def _render_blueprint(ch, idea):
+    """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
+    from . import render_scenes, tts
+    spec = idea["spec"]
+    audio = tts.synth(spec) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    out = f"{tempfile.mkdtemp()}/final.mp4"
+    return render_scenes.render_spec(spec, out, audio)
+
+
+def _render_ai(ch, idea):
     d = tempfile.mkdtemp()
     raw, out = f"{d}/raw.mp4", f"{d}/final.mp4"
     _provider_generate(idea["visual_prompt"], ch["video"]["duration_sec"], ch["video"]["aspect"], raw)

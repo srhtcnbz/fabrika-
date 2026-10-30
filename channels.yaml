@@ -10,10 +10,13 @@ channels:
     platforms:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
+    brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
     video:
-      duration_sec: 10
+      engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
+      voice: false               # true = ücretsiz Türkçe seslendirme (edge-tts); olmazsa sessiz devam eder
+      duration_sec: 24
       aspect: "9:16"
-      style: "sinematik tren, gerçekçi, doğal ışık"
+      style: "mühendislik çizimi (blueprint)"
 
   # - id: ikinci_kanal
   #   niche: "..."

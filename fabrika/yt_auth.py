@@ -1,0 +1,41 @@
+"""YouTube yetkisi (bir kez): Google 'device flow'. Telegram'a bir bağlantı + kod gelir; telefonda aç, kodu gir, hesabı seç.
+Onaylanınca refresh token Telegram'a gönderilir -> GitHub secret YT_REFRESH_<HESAP> olarak yapıştır (sonra mesajı sil).
+Kullanım: python -m fabrika.yt_auth <hesap>   (env: YT_CLIENT_ID, YT_CLIENT_SECRET, TG_TOKEN, TG_CHAT_ID)"""
+import os, sys, time, requests
+from . import notify
+
+SCOPE = "https://www.googleapis.com/auth/youtube"
+
+
+def main(account):
+    cid, sec = os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"]
+    d = requests.post("https://oauth2.googleapis.com/device/code", data={"client_id": cid, "scope": SCOPE}, timeout=60)
+    d.raise_for_status()
+    d = d.json()
+    notify.info(f"🔑 YouTube yetkisi ({account})\n1) Aç: {d['verification_url']}\n2) Kodu gir: {d['user_code']}\n"
+                f"3) YouTube kanalının sahibi hesabı seç ve izin ver.\n(Kod {d['expires_in'] // 60} dk geçerli)")
+    deadline, wait = time.time() + d["expires_in"], d.get("interval", 5)
+    while time.time() < deadline:
+        time.sleep(wait)
+        r = requests.post("https://oauth2.googleapis.com/token", timeout=60, data={
+            "client_id": cid, "client_secret": sec, "device_code": d["device_code"],
+            "grant_type": "urn:ietf:params:oauth:grant-type:device_code"})
+        j = r.json()
+        if "refresh_token" in j:
+            notify.info(f"✅ Yetki alındı. GitHub → Settings → Secrets → YT_REFRESH_{account.upper()} değerine aşağıdaki "
+                        "satırı yapıştır, sonra bu mesajı SİL:")
+            notify.info(j["refresh_token"])
+            print("refresh token Telegram'a gönderildi")
+            return
+        err = j.get("error")
+        if err == "slow_down":
+            wait += 5
+        elif err not in ("authorization_pending", None):
+            notify.info(f"❌ YouTube yetkisi başarısız: {err}")
+            sys.exit(f"hata: {err}")
+    notify.info("⌛ YouTube yetki kodunun süresi doldu, iş akışını yeniden çalıştır.")
+    sys.exit("zaman aşımı")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "demiryolu_yt")

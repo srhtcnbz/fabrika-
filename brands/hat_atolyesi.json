@@ -1,0 +1,20 @@
+{
+  "id": "hat_atolyesi",
+  "name": "HAT ATÖLYESİ",
+  "tagline": "Rayın arkasındaki mühendislik",
+  "colors": {
+    "bg": "#0A1F3C",
+    "grid": "#78BEFF",
+    "cyan": "#5CD6FF",
+    "amber": "#FFB547",
+    "white": "#EAF4FF",
+    "muted": "#8FB3D9",
+    "red": "#FF6B6B",
+    "green": "#4ADE80",
+    "blue": "#4DA3FF"
+  },
+  "fonts": {
+    "display": "assets/fonts/Inter-ExtraBold.otf",
+    "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
+  }
+}

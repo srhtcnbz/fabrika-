@@ -1,6 +1,11 @@
 """Fikir/senaryo üretimi. Öncelik: Claude aboneliği (CLAUDE_CODE_OAUTH_TOKEN, `claude -p`).
-Token yoksa ANTHROPIC_API_KEY ile SDK'ya düşer."""
+Token yoksa ANTHROPIC_API_KEY ile SDK'ya düşer.
+engine=blueprint: Claude sahne spec'i (JSON) yazar, spec.py doğrular, olmazsa bir kez düzelttirir, olmazsa yedek şablon."""
 import json, os, subprocess
+from pathlib import Path
+from . import spec as specmod
+
+EXAMPLE = Path(__file__).with_name("example_spec.json")
 
 
 def _ask(prompt):
@@ -14,12 +19,16 @@ def _ask(prompt):
         return r.stdout
     import anthropic
     r = anthropic.Anthropic().messages.create(
-        model=os.environ.get("FABRIKA_MODEL", "claude-sonnet-5-5"), max_tokens=1200,
+        model=os.environ.get("FABRIKA_MODEL", "claude-sonnet-5-5"), max_tokens=6000,
         messages=[{"role": "user", "content": prompt}])
     return r.content[0].text
 
 
-def make_idea(ch, history):
+def _json(text):
+    return json.loads(text[text.index("{"): text.rindex("}") + 1])
+
+
+def _ai_idea(ch, history):
     prompt = f"""Kısa dikey video için içerik üret.
 Niş: {ch['niche']}
 Dil: {ch['language']}   Ton: {ch['tone']}
@@ -31,5 +40,82 @@ Sadece JSON döndür:
   "visual_prompt": "AI video modeli için İngilizce sahne tarifi",
   "caption": "...", "hashtags": ["#..."]}}
 Gerçek dışı/uydurma bilgi verme; emin olmadığın rakamı yazma."""
-    text = _ask(prompt)
-    return json.loads(text[text.index("{"): text.rindex("}") + 1])
+    return _json(_ask(prompt))
+
+
+DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-7, "say" = o sahnenin seslendirme cümlesi):
+- hook:    {"type":"hook","dur":3.4,"lines":["EN FAZLA 4 satır","her biri ≤18 karakter"],"sub":"≤34 karakter alt başlık","say":"..."}
+- diagram: {"type":"diagram","dur":5,"caption":["en fazla 2 satır, her biri ≤28 karakter, *vurgu* için yıldız"],"elements":[...],"say":"..."}
+- compare: {"type":"compare","dur":5,"left":{"title":"≤24","tone":"bad","items":["≤30 (en çok 3)"]},"right":{"title":"..","tone":"good","items":[".."]},"caption":[".."],"say":"..."}
+- steps:   {"type":"steps","dur":6,"title":"≤30","items":["2-4 madde, her biri ≤80"],"say":"..."}
+- fact:    {"type":"fact","dur":4,"big":["≤14 karakter, 1-2 satır"],"text":"≤120","say":"..."}
+- outro:   {"type":"outro","dur":3,"text":"≤80","cta":"≤16","say":"..."}
+DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst orijin; "at" = sahnede kaçıncı saniyede çizilmeye başlar, "dur" çizim süresi):
+ rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
+ line/arrow/dim {x1,y1,x2,y2,dash}  (dim = ölçü çizgisi, "text" alabilir)  label {x,y,text,a:"l|c|r",box}  dot {x,y,r}
+ fill: none|solid|hatch|dots|stones   renk "c": cyan|amber|white|muted|red|green|blue
+KURALLAR: ilk sahne hook, son sahne outro, en az 1 diagram sahnesi, toplam süre hedefe yakın (en çok 45 sn).
+Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin."""
+
+
+def _blueprint_prompt(ch, history, err=None):
+    ex = EXAMPLE.read_text(encoding="utf-8")
+    p = f"""Sen "HAT ATÖLYESİ" kanalının senaristisin: mühendislik çizimi (blueprint) tarzında, çizerek anlatan kısa dikey videolar.
+Niş: {ch['niche']}
+Dil: {ch['language']}   Ton: {ch['tone']}
+Hedef süre: yaklaşık {ch['video']['duration_sec']} sn, 5-7 sahne.
+Daha önce kullanılan başlıklar (tekrar etme): {history}
+
+{DSL}
+
+ÖRNEK (yalnızca biçim için, konuyu kopyalama):
+{ex}
+
+Sadece JSON döndür:
+{{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
+  "points":["özet maddeler (3-4)"],
+  "claims":["videoda geçen doğrulanabilir her somut iddia/rakam, insan kontrol edebilsin diye tek tek"],
+  "scenes":[...]}}
+Sadece yerleşik, doğrulanabilir mühendislik bilgisi kullan; emin olmadığın rakamı veya iddiayı YAZMA."""
+    if err:
+        p += f"\n\nÖNCEKİ DENEME GEÇERSİZDİ, düzelt: {err}"
+    return p
+
+
+def _blueprint_idea(ch, history):
+    err, last = None, None
+    for attempt in range(2):
+        try:
+            idea = _json(_ask(_blueprint_prompt(ch, history, err)))
+        except Exception as e:
+            err = f"JSON okunamadı ({type(e).__name__})"
+            continue
+        last = idea
+        try:
+            idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": ch.get("brand", "hat_atolyesi")})
+            idea.pop("scenes", None)
+            idea["fallback"] = False
+            return _finish(idea)
+        except specmod.SpecError as e:
+            err = str(e)[:400]
+            print(f"spec geçersiz (deneme {attempt + 1}): {err}")
+    idea = last or {"title": "Rayların altındaki mühendislik", "caption": "", "hashtags": [], "points": []}
+    idea.setdefault("title", "Demiryolu mühendisliği")
+    idea["spec"] = specmod.fallback_spec(idea, ch.get("brand", "hat_atolyesi"))
+    idea.pop("scenes", None)
+    idea["fallback"] = True
+    return _finish(idea)
+
+
+def _finish(idea):
+    idea["title"] = str(idea.get("title", "Demiryolu"))[:95]
+    idea["caption"] = str(idea.get("caption", ""))
+    idea["hashtags"] = [h for h in idea.get("hashtags", []) if isinstance(h, str)][:10]
+    idea["claims"] = [c for c in idea.get("claims", []) if isinstance(c, str)][:12]
+    return idea
+
+
+def make_idea(ch, history):
+    if ch["video"].get("engine", "blueprint") == "ai":
+        return _ai_idea(ch, history)
+    return _blueprint_idea(ch, history)

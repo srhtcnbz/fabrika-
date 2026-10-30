@@ -34,6 +34,14 @@ jobs:
       - name: Python paketleri
         timeout-minutes: 5
         run: pip install -r requirements.txt
+      - name: Chromium (çizim motoru)
+        timeout-minutes: 8
+        continue-on-error: true      # olmazsa runner'daki Chrome kullanılır
+        run: python -m playwright install chromium
+      - name: Seslendirme (isteğe bağlı)
+        timeout-minutes: 3
+        continue-on-error: true
+        run: pip install edge-tts
       - name: Claude Code CLI
         timeout-minutes: 5
         run: npm install -g @anthropic-ai/claude-code
