@@ -54,8 +54,15 @@ DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst or
  rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
  line/arrow/dim {x1,y1,x2,y2,dash}  (dim = ölçü çizgisi, "text" alabilir)  label {x,y,text,a:"l|c|r",box}  dot {x,y,r}
  fill: none|solid|hatch|dots|stones|earth(toprak)   renk "c": cyan|amber|white|muted|red|green|blue
-KURALLAR: ilk sahne hook, son sahne outro, en az 1 diagram sahnesi, toplam süre hedefe yakın (en çok 45 sn).
-Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin."""
+HAREKET (her elemana eklenebilir): "move":{"dx":120,"dy":0,"rot":0,"at":1.2,"dur":1.5,"yoyo":false}
+ dx/dy = kayma (piksel), rot = dönme (derece, şeklin merkezi etrafında), at/dur = sahnede ne zaman ve ne kadar sürede,
+ yoyo:true = gidip gelme (titreşim, salınım, yay gibi). Örnek: tekerlek yuvarlanması {"k":"circle",...,"move":{"dx":300,"rot":360,"at":1,"dur":2}};
+ ray üzerinde yana salınan dingil {"move":{"dx":40,"at":1,"dur":1.2,"yoyo":true}}; aşağı inen yük {"k":"rect",...,"move":{"dy":60,"at":1.5,"dur":1}}.
+ Bağlı parçalara (ör. tekerlek + aks + etiket) AYNI move'u ver ki birlikte hareket etsinler.
+KURALLAR: ilk sahne hook, son sahne outro. Videonun çoğu ÇİZİM olsun: EN AZ 3 diagram sahnesi; compare/steps/fact toplamda en fazla 1.
+HER diagram sahnesinde en az bir hareketli eleman (move) olsun: konunun mekanizmasını hareketle göster (kayma, dönme, salınım, akış).
+Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); şekiller dolu malzeme kullansın (solid/stones/earth/hatch), elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin.
+Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 
 def _blueprint_prompt(ch, history, err=None):

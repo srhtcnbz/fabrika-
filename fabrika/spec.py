@@ -1,5 +1,7 @@
-"""Sahne spec'i doğrulama + yedek (fallback) spec. Claude'un yazdığı JSON'a asla güvenmeyiz:
-bozuk/taşan/uzun bir şey gelirse SpecError fırlatılır, ideas.py bir kez düzelttirir, olmazsa yedek şablon kullanılır."""
+"""Sahne spec'i doğrulama + onarma + yedek (fallback) spec.
+Küçük kusurlar ONARILIR (uzun yazı motor tarafından küçültülür/kısaltılır, sayı sınıra çekilir, hatalı eleman/sahne atılır);
+yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN listesine yazılır."""
+WARN = []
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro"}
 KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot"}
@@ -19,22 +21,35 @@ def _plain(s):
 def _text(s, maxlen, what):
     if not isinstance(s, str) or not s.strip():
         raise SpecError(f"{what} boş olamaz")
-    if len(_plain(s)) > maxlen:
-        raise SpecError(f"{what} en fazla {maxlen} karakter olmalı (şu an {len(_plain(s))}): {s!r}")
+    s = s.strip()
     if s.count("*") % 2:
-        raise SpecError(f"{what} içindeki * işaretleri eşleşmiyor: {s!r}")
-    return s.strip()
+        s = s.replace("*", "")
+        WARN.append(f"{what}: eşleşmeyen * silindi")
+    hard = int(maxlen * 1.6)                      # motor bu kadarını yazı boyutunu küçülterek sığdırır
+    if len(_plain(s)) > hard:
+        cut = _plain(s)[:hard].rsplit(" ", 1)[0]
+        WARN.append(f"{what}: {len(_plain(s))} karakter, kısaltıldı")
+        s = cut.rstrip(",.;:") + "…"
+    return s
 
 
 def _lines(v, n_lo, n_hi, maxlen, what):
-    if not isinstance(v, list) or not (n_lo <= len(v) <= n_hi):
-        raise SpecError(f"{what} {n_lo}-{n_hi} satırlık liste olmalı")
+    if isinstance(v, str):
+        v = [v]
+    if not isinstance(v, list) or len(v) < n_lo:
+        raise SpecError(f"{what} en az {n_lo} satırlık liste olmalı")
+    if len(v) > n_hi:
+        WARN.append(f"{what}: {len(v)} satır, {n_hi}'e indirildi")
+        v = v[:n_hi]
     return [_text(x, maxlen, f"{what}[{i}]") for i, x in enumerate(v)]
 
 
 def _num(v, lo, hi, what):
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not (lo <= v <= hi):
-        raise SpecError(f"{what} {lo}..{hi} arasında bir sayı olmalı, gelen: {v!r}")
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise SpecError(f"{what} sayı olmalı, gelen: {v!r}")
+    if not (lo <= v <= hi):
+        WARN.append(f"{what}: {v} -> {lo}..{hi} aralığına çekildi")
+        v = min(hi, max(lo, v))
     return v
 
 
@@ -44,15 +59,11 @@ def _element(el, i, dur):
     k, w = el["k"], f"elements[{i}]({el['k']})"
     out = {"k": k}
     if "c" in el:
-        if el["c"] not in COLORS:
-            raise SpecError(f"{w}.c renkleri: {sorted(COLORS)}")
-        out["c"] = el["c"]
+        out["c"] = el["c"] if el["c"] in COLORS else "cyan"
     if "lc" in el and el["lc"] in COLORS:
         out["lc"] = el["lc"]
     if "fill" in el:
-        if el["fill"] not in FILLS:
-            raise SpecError(f"{w}.fill değerleri: {sorted(FILLS)}")
-        out["fill"] = el["fill"]
+        out["fill"] = el["fill"] if el["fill"] in FILLS else "solid"
     out["at"] = _num(el.get("at", round(i * 0.35, 2)), 0, 8, f"{w}.at")
     out["at"] = min(out["at"], max(0, dur - 1.2))
     out["dur"] = _num(el.get("dur", 0.7), 0.01, 3, f"{w}.dur")
@@ -95,6 +106,14 @@ def _element(el, i, dur):
         out["w"] = _num(el["w"], 1, 16, f"{w}.w")
     if "lw" in el:
         out["lw"] = _num(el["lw"], 1, 16, f"{w}.lw")
+    mv = el.get("move")
+    if isinstance(mv, dict):                       # hareket: kayma (dx,dy), dönme (rot derece), gidip-gelme (yoyo)
+        m = {"dx": _num(mv.get("dx", 0), -900, 900, f"{w}.move.dx"), "dy": _num(mv.get("dy", 0), -900, 900, f"{w}.move.dy"),
+             "rot": _num(mv.get("rot", 0), -1440, 1440, f"{w}.move.rot"),
+             "at": _num(mv.get("at", out["at"] + out["dur"]), 0, 8, f"{w}.move.at"), "dur": _num(mv.get("dur", 1.5), 0.2, 7, f"{w}.move.dur")}
+        if mv.get("yoyo"):
+            m["yoyo"] = True
+        out["move"] = m
     if k == "rect" and "label" in el:
         out["label"] = _text(el["label"], 26, f"{w}.label")
     if k in ("circle", "poly") and "label" in el:
@@ -115,9 +134,17 @@ def _scene(sc, idx):
             out["sub"] = _text(sc["sub"], 34, f"{w}.sub")
     elif t == "diagram":
         els = sc.get("elements")
-        if not isinstance(els, list) or not (2 <= len(els) <= 26):
-            raise SpecError(f"{w}.elements 2-26 elemanlı liste olmalı")
-        out["elements"] = [_element(e, i, out["dur"]) for i, e in enumerate(els)]
+        if not isinstance(els, list):
+            raise SpecError(f"{w}.elements liste olmalı")
+        good = []
+        for i, e in enumerate(els[:40]):
+            try:
+                good.append(_element(e, i, out["dur"]))
+            except SpecError as ex:
+                WARN.append(f"{w}.elements[{i}] atıldı: {ex}")
+        if len(good) < 2:
+            raise SpecError(f"{w}: kullanılabilir en az 2 eleman olmalı")
+        out["elements"] = good
         out["caption"] = _lines(sc.get("caption"), 1, 2, 28, f"{w}.caption")
     elif t == "compare":
         for side in ("left", "right"):
@@ -151,17 +178,26 @@ def validate(spec, require_diagram=True):
     """Temizlenmiş spec döndürür; geçersizse SpecError."""
     if not isinstance(spec, dict) or not isinstance(spec.get("scenes"), list):
         raise SpecError("spec bir nesne olmalı ve 'scenes' listesi içermeli")
-    scenes = [_scene(s, i) for i, s in enumerate(spec["scenes"])]
-    if not (3 <= len(scenes) <= 9):
-        raise SpecError("3-9 sahne olmalı")
+    del WARN[:]
+    scenes = []
+    for i, sc in enumerate(spec["scenes"][:10]):
+        try:
+            scenes.append(_scene(sc, i))
+        except SpecError as ex:
+            WARN.append(f"scenes[{i}] atıldı: {ex}")
+    if len(scenes) < 3:
+        raise SpecError("en az 3 kullanılabilir sahne olmalı")
     if scenes[0]["type"] != "hook" or scenes[-1]["type"] != "outro":
         raise SpecError("ilk sahne 'hook', son sahne 'outro' olmalı")
     if require_diagram and not any(s["type"] == "diagram" for s in scenes):
         raise SpecError("en az bir 'diagram' sahnesi olmalı")
     total = sum(s["dur"] for s in scenes)
     if total > 45:
-        raise SpecError(f"toplam süre en fazla 45 sn olmalı (şu an {total:.1f})")
-    return {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes}
+        k = 45 / total
+        for sc in scenes:
+            sc["dur"] = round(max(2.0, sc["dur"] * k), 2)
+        WARN.append(f"toplam süre {total:.1f} sn, 45'e sığdırıldı")
+    return {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
 
 
 def fallback_spec(idea, brand_id="hat_atolyesi"):
