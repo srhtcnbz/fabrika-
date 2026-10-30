@@ -4,7 +4,7 @@ yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN
 WARN = []
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro"}
-KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot"}
+KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
 FILLS = {"none", "solid", "hatch", "stones", "dots", "earth"}
 LO, HI = -60, 960            # çizim alanı (900x1000) + küçük taşma payı
@@ -98,6 +98,22 @@ def _element(el, i, dur):
             out["box"] = True
         if "size" in el:
             out["size"] = _num(el["size"], 18, 44, f"{w}.size")
+    elif k == "track":                              # hazır parça: balast + travers + 2 ray (UIC60), isteğe bağlı derz boşlukları
+        out["x"], out["y"] = _num(el.get("x", 0), -300, HI, f"{w}.x"), _num(el.get("y", 500), LO, HI, f"{w}.y")
+        out["w"] = _num(el.get("w", 900), 150, 1500, f"{w}.w")
+        gaps = el.get("gaps") or []
+        out["gaps"] = [_num(g, LO, HI, f"{w}.gaps") for g in gaps if isinstance(g, (int, float)) and not isinstance(g, bool)][:4]
+        if "gapw" in el:
+            out["gapw"] = _num(el["gapw"], 0, 40, f"{w}.gapw")
+        for f in ("ballast", "sleepers"):
+            if el.get(f) is False:
+                out[f] = False
+    elif k == "wagon":                              # hazır parça: yolcu vagonu (gövde, pencere bandı, iki boji)
+        out["x"], out["y"] = _num(el.get("x", -100), -300, HI, f"{w}.x"), _num(el.get("y", 500), LO, HI, f"{w}.y")
+        out["w"] = _num(el.get("w", 1000), 800, 1400, f"{w}.w")      # gerçek ölçekte vagon kesiti; kısa olursa küp gibi görünür
+    elif k == "wheelset":                           # hazır parça: flanşlı iki tekerlek + aks, raya oturur; move.dx ile yuvarlanır
+        out["x"], out["y"] = _num(el.get("x", 450), LO, HI, f"{w}.x"), _num(el.get("y", 500), LO, HI, f"{w}.y")
+        out["r"] = _num(el.get("r", 90), 40, 200, f"{w}.r")
     elif k == "dot":
         out["x"], out["y"] = _num(el.get("x"), LO, HI, f"{w}.x"), _num(el.get("y"), LO, HI, f"{w}.y")
         if "r" in el:
@@ -114,6 +130,12 @@ def _element(el, i, dur):
         if mv.get("yoyo"):
             m["yoyo"] = True
         out["move"] = m
+    if k in ("track", "wheelset", "wagon") and "cant" in el:
+        out["cant"] = _num(el["cant"], -15, 15, f"{w}.cant")
+        if "cantAt" in el:
+            out["cantAt"] = _num(el["cantAt"], 0, 8, f"{w}.cantAt")
+    if k in ("track", "wheelset", "wagon") and "label" in el:
+        out["label"] = _text(el["label"], 26, f"{w}.label")
     if k == "rect" and "label" in el:
         out["label"] = _text(el["label"], 26, f"{w}.label")
     if k in ("circle", "poly") and "label" in el:

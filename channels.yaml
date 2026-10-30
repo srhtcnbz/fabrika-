@@ -13,6 +13,7 @@ channels:
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
+      music: true                # kodla üretilen telifsiz arka plan müziği + geçiş sesleri
       voice: true                # true = ücretsiz Türkçe seslendirme (edge-tts); olmazsa sessiz devam eder
       duration_sec: 24
       aspect: "9:16"

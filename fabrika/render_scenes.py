@@ -40,7 +40,7 @@ def render_spec(spec, out_path, audio_path=None):
         n = int(total * FPS)
         for i in range(n):
             pg.evaluate(f"draw({i / FPS})")
-            pg.screenshot(path=f"{frames}/f_{i:05d}.jpg", type="jpeg", quality=90)
+            pg.screenshot(path=f"{frames}/f_{i:05d}.jpg", type="jpeg", quality=97)
         b.close()
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ff, "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{frames}/f_%05d.jpg"]
@@ -48,7 +48,8 @@ def render_spec(spec, out_path, audio_path=None):
         cmd += ["-i", audio_path, "-shortest"]
     else:
         cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-shortest"]
-    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", out_path]
+    # keskinlik: düşük crf + animasyon ayarı; üst sınır 7 Mbit/sn (40 sn ≈ 35 MB, Telegram 50 MB sınırının altında)
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-tune", "animation", "-crf", "17", "-maxrate", "7M", "-bufsize", "14M",
+            "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out_path]
     subprocess.run(cmd, check=True)
     return out_path

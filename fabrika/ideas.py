@@ -53,8 +53,18 @@ DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-7, "say" = o sahnen
 DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst orijin; "at" = sahnede kaçıncı saniyede çizilmeye başlar, "dur" çizim süresi):
  rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
  line/arrow/dim {x1,y1,x2,y2,dash}  (dim = ölçü çizgisi, "text" alabilir)  label {x,y,text,a:"l|c|r",box}  dot {x,y,r}
- fill: none|solid|hatch|dots|stones|earth(toprak)   renk "c": cyan|amber|white|muted|red|green|blue
-HAREKET (her elemana eklenebilir): "move":{"dx":120,"dy":0,"rot":0,"at":1.2,"dur":1.5,"yoyo":false}
+ fill: none|solid|hatch|dots|stones|earth(toprak)
+HAZIR GERÇEKÇİ 3D PARÇALAR (mümkün olduğunda BUNLARI kullan, kutu/çokgenle ray-tekerlek çizme):
+ track {"k":"track","x":0,"y":520,"w":900,"gaps":[450]}  -> gerçek ölçülü hat: taşlı balast yatağı + beton traversler + iki UIC60 ray.
+   y = ray üst yüzeyinin yüksekliği, w = hat uzunluğu, gaps = ray ek yeri (derz boşluğu) x konumları (yoksa kaynaklı/kesintisiz ray),
+   "ballast":false / "sleepers":false ile o katman kapatılır. Kamera otomatik olarak hat boyunca bakar.
+ wheelset {"k":"wheelset","x":150,"y":520,"r":90} -> flanşlı iki tekerlek + aks; y = üzerinde durduğu ray üstü (track ile aynı y),
+   "move":{"dx":500,"at":1,"dur":3} ile ray üzerinde YUVARLANARAK ilerler (dönme otomatik).
+ wagon {"k":"wagon","x":-100,"y":520,"w":1100} -> yolcu vagonu (gerçek ölçek: gövde 5 birim yükseklikte büyük durur; altına track koy, track w ≥ wagon w); y = ray üstü; "move":{"dx":...} ile hat üzerinde ilerler.
+ KANT / yana yatma: track, wagon ve wheelset için "cant": derece (-15..15) ve "cantAt": saniye -> o anda yavaşça yana yatar
+   (dış rayın yükseltilmesi, virajda yatma). Aynı sahnedeki parçalara aynı cant/cantAt değerini ver.
+ Bu parçaların yanına ok, etiket, ölçü çizgisi ekleyerek anlat. Ray/tekerlek/balast konusu olmayan sahnelerde eski şekilleri kullan.   renk "c": cyan|amber|white|muted|red|green|blue
+HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0,"at":1.2,"dur":1.5,"yoyo":false}
  dx/dy = kayma (piksel), rot = dönme (derece, şeklin merkezi etrafında), at/dur = sahnede ne zaman ve ne kadar sürede,
  yoyo:true = gidip gelme (titreşim, salınım, yay gibi). Örnek: tekerlek yuvarlanması {"k":"circle",...,"move":{"dx":300,"rot":360,"at":1,"dur":2}};
  ray üzerinde yana salınan dingil {"move":{"dx":40,"at":1,"dur":1.2,"yoyo":true}}; aşağı inen yük {"k":"rect",...,"move":{"dy":60,"at":1.5,"dur":1}}.

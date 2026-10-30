@@ -122,7 +122,7 @@ function sHook(sc, u) {
   sc.lines.forEach((l, i) => richLine(l, 540, 800 + (i - (n - 1) / 2) * size * 1.22, disp(size), 'center', eo(seg(u, .2 + i * .22, .8 + i * .22)), P.amber, P.white));
   if (sc.sub) { ctx.save(); ctx.globalAlpha = eo(seg(u, 1, 1.5)); ctx.font = mono(34); ctx.letterSpacing = '3px'; ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sc.sub, 540, 1330); ctx.restore() }
 }
-function elBox(el) { const pad = el.k === 'label' ? 120 : el.k === 'arrow' || el.k === 'line' || el.k === 'dim' ? 20 : 10;
+function elBox(el) { const pb = partBox(el); if (pb) return pb; const pad = el.k === 'label' ? 120 : el.k === 'arrow' || el.k === 'line' || el.k === 'dim' ? 20 : 10;
   if (el.k === 'rect' || el.k === 'circle' || el.k === 'poly') { const b = bbox(el); return [b.x - pad, b.y - (el.label ? 60 : pad), b.x + b.w + pad, b.y + b.h + pad] }
   if (el.k === 'label' || el.k === 'dot') return [el.x - pad, el.y - 40, el.x + pad, el.y + 40];
   return [Math.min(el.x1, el.x2) - pad, Math.min(el.y1, el.y2) - pad, Math.max(el.x1, el.x2) + pad, Math.max(el.y1, el.y2) + pad] }
@@ -136,12 +136,78 @@ function inPoly(x, y, pts) { let c = false; for (let i = 0, j = pts.length - 1; 
 function mvAt(el, u) { const m = el.move; if (!m) return null; let f;
   if (m.yoyo) f = u < m.at ? 0 : .5 - .5 * Math.cos(6.2832 * (u - m.at) / m.dur); else f = eo(seg(u, m.at, m.at + m.dur));
   return { dx: (m.dx || 0) * f, dy: (m.dy || 0) * f, r: (m.rot || 0) * f * Math.PI / 180 } }
-function pivot(el) { if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') return [(el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2]; if (el.k === 'label' || el.k === 'dot' || el.k === 'circle') return [el.x, el.y]; const b = bbox(el); return [b.x + b.w / 2, b.y + b.h / 2] }
+function pivot(el) { const pb = partBox(el); if (pb) return [(pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2]; if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') return [(el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2]; if (el.k === 'label' || el.k === 'dot' || el.k === 'circle') return [el.x, el.y]; const b = bbox(el); return [b.x + b.w / 2, b.y + b.h / 2] }
 function mvPt(el, u, x, y) { const m = mvAt(el, u); if (!m) return [x, y]; const [px, py] = pivot(el), c = Math.cos(m.r), s2 = Math.sin(m.r), X = x - px, Y = y - py; return [px + X * c - Y * s2 + m.dx, py + X * s2 + Y * c + m.dy] }
-function cam3(sc, u) { const k = eo(seg(u, 0, 1.6)), yaw = lerp(-.05, -.6, k) - .28 * (u / sc.dur) + .05 * Math.sin(u * .9), pitch = lerp(.04, .36, k) + .05 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2400 } }
+function cam3(sc, u) { const k = eo(seg(u, 0, 1.6)), trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon');
+  if (trk && sc.elements.some(e => e.k === 'wagon')) { const yaw = lerp(-.1, -.38, k) - .1 * (u / sc.dur), pitch = lerp(.35, .2, k) + .02 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2600 } }
+  if (trk) { const yaw = lerp(-.35, -1.0, k) - .22 * (u / sc.dur), pitch = lerp(.5, .34, k) + .03 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 1500 } }
+  const yaw = lerp(-.05, -.6, k) - .28 * (u / sc.dur) + .05 * Math.sin(u * .9), pitch = lerp(.04, .36, k) + .05 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2400 } }
 function proj(c, X, Y, Z) { const xr = X * c.cy + Z * c.sy, zr = -X * c.sy + Z * c.cy, yr = Y * c.cp - zr * c.sp, z2 = Y * c.sp + zr * c.cp, d = c.dist - z2, f = c.dist / d; return [xr * f, -yr * f, d] }
 function rotN(c, n) { const xr = n[0] * c.cy + n[2] * c.sy, zr = -n[0] * c.sy + n[2] * c.cy, yr = n[1] * c.cp - zr * c.sp, z2 = n[1] * c.sp + zr * c.cp; return [xr, yr, z2] }
 const LIGHT = (() => { const l = [-.45, .75, .55], m = Math.hypot(...l); return l.map(v => v / m) })();
+
+// ---- hazır gerçek ölçülü parçalar (1 mm = 0.195 birim): ray (UIC60), beton travers, balast, dingil
+const MM = .195, HG = 146;   // HG: ray ekseni ile hat ekseni arası (1500 mm / 2)
+const RAILP = [[-14.6, 0], [14.6, 0], [14.6, 3.5], [4, 7], [2.4, 10], [2.4, 22], [7, 24.5], [7, 31.5], [5.5, 33.5], [-5.5, 33.5], [-7, 31.5], [-7, 24.5], [-2.4, 22], [-2.4, 10], [-4, 7], [-14.6, 3.5]];
+function area2(p) { let A = 0; for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; A += a[0] * b[1] - b[0] * a[1] } return A }
+function prismX(poly, x0, x1, base, o) {   // poly: [[z,y]] -> X ekseni boyunca
+  const F = [], ccw = area2(poly) > 0;
+  F.push({ v: poly.map(([z, y]) => [x1, y, z]), n: [1, 0, 0], base, ...o }); F.push({ v: poly.slice().reverse().map(([z, y]) => [x0, y, z]), n: [-1, 0, 0], base, ...o });
+  for (let j = 0; j < poly.length; j++) { const [za, ya] = poly[j], [zb, yb] = poly[(j + 1) % poly.length], dz = zb - za, dy = yb - ya, L = Math.hypot(dz, dy) || 1, n = ccw ? [0, -dz / L, dy / L] : [0, dz / L, -dy / L];
+    F.push({ v: [[x0, ya, za], [x1, ya, za], [x1, yb, zb], [x0, yb, zb]], n, base, ...o }) } return F }
+function prismZ(poly, z0, z1, base, o) {   // poly: [[x,y]] -> Z ekseni boyunca
+  const F = [], ccw = area2(poly) > 0;
+  F.push({ v: poly.map(([x, y]) => [x, y, z1]), n: [0, 0, 1], base, ...o }); F.push({ v: poly.slice().reverse().map(([x, y]) => [x, y, z0]), n: [0, 0, -1], base, ...o });
+  for (let j = 0; j < poly.length; j++) { const [xa, ya] = poly[j], [xb, yb] = poly[(j + 1) % poly.length], ex = xb - xa, ey = yb - ya, L = Math.hypot(ex, ey) || 1, n = ccw ? [ey / L, -ex / L, 0] : [-ey / L, ex / L, 0];
+    F.push({ v: [[xa, ya, z1], [xb, yb, z1], [xb, yb, z0], [xa, ya, z0]], n, base, ...o }) } return F }
+function rockFaces(cx, cy, cz, r, R, base, o) {
+  const sx = r * (.8 + R() * .5), sy = r * (.55 + R() * .35), sz = r * (.8 + R() * .5), ry = R() * 6.28, rx = (R() - .5) * .7;
+  const V = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([a, b, c2]) => { const X = a * sx * (.7 + R() * .5), Y = b * sy * (.7 + R() * .5), Z = c2 * sz * (.7 + R() * .5);
+    const X2 = X * Math.cos(ry) + Z * Math.sin(ry), Z2 = -X * Math.sin(ry) + Z * Math.cos(ry); return [cx + X2, cy + Y * Math.cos(rx) - Z2 * Math.sin(rx), cz + Y * Math.sin(rx) + Z2 * Math.cos(rx)] });
+  const t = R(), b = base.map(v => v * (.8 + t * .45)), F = [];
+  for (const [i0, i1, i2] of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]]) {
+    const A = V[i0], B2 = V[i1], C = V[i2], u1 = B2.map((v, k) => v - A[k]), u2 = C.map((v, k) => v - A[k]); let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; const m = Math.hypot(...n) || 1;
+    F.push({ v: [A, B2, C], n: n.map(q => q / m), base: b, rockp: true, ...o }) } return F }
+function circ(cx, cy, r, n) { return Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * 6.2832), cy + r * Math.sin(i / n * 6.2832)]) }
+function buildPart(el, cx, cy, R) {
+  const F = [];
+  if (el.k === 'track') {
+    const X0 = el.x - cx, X1 = el.x + el.w - cx, Yt = cy - el.y, Yf = Yt - 33.5 * 1.25, Ys = Yf - 2, Yb = Ys - 42, Ybb = Yb - 58;
+    const STEEL = [200, 210, 222], CONC = [172, 170, 162], BAL = [62, 70, 82], STONE = [168, 172, 176];
+    if (el.ballast !== false) { const top = Ys - 6, hw = 285, hb = hw + (top - Ybb) * 1.3;
+      F.push(...prismX([[-hb, Ybb], [hb, Ybb], [hw, top], [-hw, top]], X0 - 20, X1 + 20, BAL, { st: 0, under: true }));
+      for (let x = X0 - 10; x < X1 + 14; x += 24) for (let z = -hw + 8; z < hw; z += 24) { const jx = x + (R() - .5) * 12, jz = z + (R() - .5) * 12; const sl = ((jx - (X0 + 40)) % 117 + 117) % 117; if (Math.abs(jz) < 262 && (sl < 36 || sl > 81)) continue;   // traversin altını atla
+        F.push(...rockFaces(jx, top - 3 + R() * 3, jz, 8 + R() * 5, R, STONE, { st: .15 + R() * .2 })) }
+      for (let x = X0 - 10; x < X1 + 14; x += 24) for (let k = 0; k < 4; k++) { const f = (k + .5) / 4, z = hw + (hb - hw) * f + (R() - .5) * 10, y = top - (top - Ybb) * f; F.push(...rockFaces(x + (R() - .5) * 12, y + 3, z, 10 + R() * 6, R, STONE, { st: .15 + R() * .2 })) }
+      for (let y = Ybb + 10; y < top; y += 22) for (let z = -hb; z < hb; z += 24) { const lim = hw + (hb - hw) * (top - y) / (top - Ybb); if (Math.abs(z) > lim) continue; for (const xe of [X1 + 22, X0 - 22]) F.push(...rockFaces(xe + R() * 4, y, z + (R() - .5) * 10, 10 + R() * 5, R, STONE, { st: .15 + R() * .2 })) } }
+    if (el.sleepers !== false) for (let x = X0 + 40; x < X1 - 20; x += 117) F.push(...prismZ([[x - 29, Yb], [x + 29, Yb], [x + 21.5, Ys], [x - 21.5, Ys]], -253, 253, CONC, { st: .35 }));
+    const cuts = [X0, ...(el.gaps || []).map(g => g - cx).filter(g => g > X0 && g < X1).sort((a, b) => a - b), X1], gw = el.gapw ?? 6;
+    for (const zc of [-HG, HG]) { for (let i = 0; i < cuts.length - 1; i++) { const a = cuts[i] + (i ? gw / 2 : 0), b = cuts[i + 1] - (i < cuts.length - 2 ? gw / 2 : 0);
+        F.push(...prismX(RAILP.map(([z, y]) => [zc + z * 1.25, Yf + y * 1.25]), a, b, STEEL, { st: .6, metal: true })) }
+      for (let i = 1; i < cuts.length - 1; i++) for (const sd of [-1, 1]) F.push(...prismX([[zc + sd * 3, Yf + 13], [zc + sd * 6.5, Yf + 13], [zc + sd * 6.5, Yf + 27], [zc + sd * 3, Yf + 27]], cuts[i] - 60, cuts[i] + 60, [120, 128, 136], { st: .75, metal: true })) }
+    return { F, zmax: HG + 24, pivot: [0, 0], track: true, cantY: Yt } }
+  if (el.k === 'wheelset') {
+    const r = el.r || 90, X = el.x - cx, Yc = cy - el.y + r, W = [130, 138, 148], W2 = [96, 102, 112], AX = [110, 116, 124];
+    for (const sd of [-1, 1]) { const zo = HG + 16, zi = HG - 10, zf = HG - 16;
+      const o1 = sd > 0 ? [zi, zo] : [-zo, -zi], o2 = sd > 0 ? [zf, zi] : [-zi, -zf];
+      F.push(...prismZ(circ(X, Yc, r, 32), o1[0], o1[1], W, { metal: true, st: 0 }));
+      F.push(...prismZ(circ(X, Yc, r + 8, 32), o2[0], o2[1], W2, { metal: true, st: 0 }));
+      const zface = sd > 0 ? zo + .6 : -zo - .6; for (let k = 0; k < 12; k++) { const a0 = k / 12 * 6.2832, a1 = (k + 1) / 12 * 6.2832;
+        F.push({ v: [[X, Yc, zface], [X + r * .82 * Math.cos(a0), Yc + r * .82 * Math.sin(a0), zface], [X + r * .82 * Math.cos(a1), Yc + r * .82 * Math.sin(a1), zface]], n: [0, 0, sd], base: k % 2 ? [150, 158, 168] : [82, 88, 98], metal: true, st: 0, decal: true }) } }
+    F.push(...prismZ(circ(X, Yc, 16, 16), -HG + 10, HG - 10, AX, { metal: true, st: 0 }));
+    return { F, zmax: HG + 20, pivot: [X, Yc], wheel: r, cantY: cy - el.y } }
+  if (el.k === 'wagon') {
+    const X0 = el.x - cx, X1 = el.x + (el.w || 1000) - cx, Yt = cy - el.y, Yf0 = Yt + 210, BODY = hex2rgb(P[el.c || 'white'] || P.white).map(v => v * .82), DARK = [26, 40, 62], STR = hex2rgb(P.amber);
+    F.push(...prismX([[-283, Yf0], [283, Yf0], [283, Yf0 + 420], [240, Yf0 + 490], [-240, Yf0 + 490], [-283, Yf0 + 420]], X0, X1, BODY, { st: .1, metal: true }));
+    F.push(...prismX([[-250, Yf0 - 40], [250, Yf0 - 40], [250, Yf0], [-250, Yf0]], X0 + 30, X1 - 30, [70, 76, 86], { st: .1 }));
+    const L = X1 - X0; for (let x = X0 + 50; x < X1 - 110; x += 120) F.push({ v: [[x, Yf0 + 250, 283.8], [x + 80, Yf0 + 250, 283.8], [x + 80, Yf0 + 370, 283.8], [x, Yf0 + 370, 283.8]], n: [0, 0, 1], base: DARK, st: .3, decal: true });
+    F.push({ v: [[X0, Yf0 + 175, 283.9], [X1, Yf0 + 175, 283.9], [X1, Yf0 + 200, 283.9], [X0, Yf0 + 200, 283.9]], n: [0, 0, 1], base: STR, st: .3, decal: true });
+    F.push({ v: [[X1 + .6, Yf0 + 250, -180], [X1 + .6, Yf0 + 250, 180], [X1 + .6, Yf0 + 380, 180], [X1 + .6, Yf0 + 380, -180]], n: [1, 0, 0], base: DARK, st: .3, decal: true });
+    for (const bx of [X0 + L * .17, X1 - L * .17]) { F.push(...prismX([[-200, Yt + 70], [200, Yt + 70], [200, Yt + 150], [-200, Yt + 150]], bx - 110, bx + 110, [58, 64, 74], { st: .05 }));
+      for (const ox of [-75, 75]) for (const sd of [-1, 1]) F.push(...prismZ(circ(bx + ox, Yt + 45, 45, 20), sd > 0 ? HG - 10 : -HG - 16, sd > 0 ? HG + 16 : -HG + 10, [110, 118, 128], { st: 0, metal: true })) }
+    return { F, zmax: 290, pivot: [0, 0], cantY: Yt } }
+  return null }
+function partBox(el) { if (el.k === 'wagon') return [el.x - 20, el.y - 760, el.x + (el.w || 1000) + 20, el.y + 10]; if (el.k === 'track') return [el.x - 30, el.y - 30, el.x + el.w + 30, el.y + 150]; if (el.k === 'wheelset') { const r = el.r || 90; return [el.x - r - 12, el.y - 2 * r - 12, el.x + r + 12, el.y + 4] } return null }
 function prep3(sc) {
   if (sc._3d) return sc._3d;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const el of sc.elements) { const b = elBox(el); x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]) }
@@ -156,7 +222,8 @@ function prep3(sc) {
         const X2 = X * Math.cos(ry) + Z * Math.sin(ry), Z2 = -X * Math.sin(ry) + Z * Math.cos(ry), Y2 = Y * Math.cos(rx) - Z2 * Math.sin(rx), Z3 = Y * Math.sin(rx) + Z2 * Math.cos(rx); return [X2, Y2, Z3] });
       rocks.push({ c: [jx - cx, cy - jy, z + (R() - .5) * 8], v: verts, t: R() }) } }
     solids.push({ el, i, pts, ccw: A > 0, rocks }); floorY = Math.max(floorY, y1) } });
-  return sc._3d = { cx, cy, D, solids, floor: -(y1 - cy) };
+  const parts = []; let zmax = D / 2; sc.elements.forEach((el, i) => { const P3 = buildPart(el, cx, cy, R); if (P3) { parts.push({ el, i, ...P3 }); zmax = Math.max(zmax, P3.zmax) } });
+  return sc._3d = { cx, cy, D, solids, parts, zF: zmax, floor: -(y1 - cy) };
 }
 function faces3(sc, c, u) {
   const g = prep3(sc), F = [];
@@ -173,6 +240,14 @@ function faces3(sc, c, u) {
       for (const [i0, i1, i2] of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]]) { const A = V[i0], B = V[i1], C = V[i2], u1 = B.map((v, k) => v - A[k]), u2 = C.map((v, k) => v - A[k]);
         let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; const m = Math.hypot(...n) || 1; n = n.map(v => v / m);
         const pr = [A, B, C].map(q => proj(c, ...q)); F.push({ pr, d: (pr[0][2] + pr[1][2] + pr[2][2]) / 3, n, kind: 'rock', base: mixc([150, 175, 205], col, .25 + r.t * .2), a: 1, rock: true }) } } }
+  for (const pt of g.parts) { const el = pt.el, at = el.at ?? pt.i * .35, p = eo(seg(u, at, at + (el.dur || .7) + 1.2)); if (p <= 0) continue;
+    const m = mvAt(el, u); let ang = 0, dx = 0, dy = 0; if (m) { dx = m.dx; dy = -m.dy; ang = m.r * -1 + (pt.wheel ? -m.dx / pt.wheel : 0) }
+    const ca = Math.cos(ang), sa = Math.sin(ang), [px, py] = pt.pivot, cn = (el.cant || 0) * Math.PI / 180 * eo(seg(u, (el.cantAt ?? at + 1), (el.cantAt ?? at + 1) + 1.2)), cc2 = Math.cos(cn), sc2 = Math.sin(cn), cyp = pt.cantY ?? 0;
+    for (const f of pt.F) { const e = eo(seg(p, f.st, f.st + .45)); if (e <= 0) continue; const drop = (1 - e) * 70;
+      const V = f.v.map(([x, y, z]) => { let X = x, Y = y, Z = z; if (ang) { const qx = x - px, qy = y - py; X = px + qx * ca - qy * sa; Y = py + qx * sa + qy * ca }
+        if (cn) { const qy = Y - cyp; Y = cyp + qy * cc2 + Z * sc2; Z = -qy * sc2 + Z * cc2 } return [X + dx, Y + dy + drop, Z] });
+      let n = f.n; if (ang) n = [n[0] * ca - n[1] * sa, n[0] * sa + n[1] * ca, n[2]]; if (cn) n = [n[0], n[1] * cc2 + n[2] * sc2, -n[1] * sc2 + n[2] * cc2];
+      const pr = V.map(q => proj(c, ...q)); F.push({ pr, d: f.decal ? -1e6 + pr[0][2] * 1e-3 : f.under ? 1e6 + pr.reduce((s2, q) => s2 + q[2], 0) / pr.length : pr.reduce((s2, q) => s2 + q[2], 0) / pr.length, n, part: true, base: f.base, metal: f.metal, a: e, rockp: f.rockp }) } }
   return F;
 }
 function shade(f, c) { const n = rotN(c, f.n), vis = n[2] > 0.0; const lit = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]); return { vis, k: .32 + .68 * lit, spec: Math.pow(Math.max(0, n[1] * .6 + n[2] * .8), 18) } }
@@ -181,7 +256,7 @@ function sDiagram(sc, u) {
   if (!sc._fit3) { const cf = cam3(sc, sc.dur), F = faces3(sc, cf, 99); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const f of F) for (const q of f.pr) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) }
     for (const el of sc.elements) { const b = elBox(el); for (const [x, y] of [[b[0], b[1]], [b[2], b[3]]]) { const q = proj(cf, x - g.cx, g.cy - y, g.D / 2); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) } }
-    sc._fit3 = { s: Math.min(940 / (x1 - x0), 1100 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
+    const trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon'); const wag = sc.elements.some(e => e.k === 'wagon'); sc._fit3 = { s: Math.min((wag ? 980 : trk ? 1250 : 940) / (x1 - x0), 1100 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
   const ft = sc._fit3, z = ft.s * (1 + .09 * eo(u / sc.dur)), SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 230 + 560 + (q[1] + ft.oy) * z;
   // zemin ızgarası (perspektif) + yumuşak gölge
   ctx.save(); ctx.globalAlpha = .9 * eo(seg(u, 0, .8)); const fy = g.floor - 4, E = 1400;
@@ -192,6 +267,9 @@ function sDiagram(sc, u) {
   for (const f of F) { if (f.sphere) { const x = SX(f.pr[0]), y = SY(f.pr[0]), r = f.r * z; if (r < 1) continue; ctx.save(); ctx.globalAlpha = f.a; ctx.shadowColor = rgba(f.col, 1); ctx.shadowBlur = 40;
       const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, rgba(mixc(f.col, [255, 255, 255], .7), 1)); gr.addColorStop(.6, rgba(f.col, 1)); gr.addColorStop(1, rgba(f.col.map(v => v * .45), 1));
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); continue }
+    if (f.part) { const s = shade(f, c); if (!s.vis) continue; ctx.save(); ctx.globalAlpha = f.a; ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath();
+      const kk = f.metal ? s.k * .8 + s.spec * 1.1 : s.k, cc = f.base.map(v => Math.min(255, v * kk + (f.metal ? s.spec * 90 : 0))); ctx.fillStyle = rgba(cc, 1); ctx.fill();
+      ctx.strokeStyle = f.rockp ? 'rgba(20,28,40,.45)' : rgba(cc.map(v => v * .7), .9); ctx.lineWidth = f.rockp ? .8 : 1; ctx.stroke(); ctx.restore(); continue }
     const s = shade(f, c); if (!f.rock && !s.vis && !f.wire) continue; ctx.save(); ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath(); ctx.lineJoin = 'round';
     if (f.rock) { if (!s.vis) { ctx.restore(); continue } ctx.fillStyle = rgba(f.base.map(v => v * s.k), 1); ctx.fill(); ctx.strokeStyle = 'rgba(10,25,45,.55)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); continue }
     if (f.wire) { ctx.globalAlpha = f.a * (s.vis ? .9 : .35); ctx.strokeStyle = rgba(f.col, 1); ctx.lineWidth = 3; if (!s.vis) ctx.setLineDash([10, 10]); ctx.stroke(); ctx.restore(); continue }
@@ -200,13 +278,13 @@ function sDiagram(sc, u) {
     if (f.kind === 'front' && f.el.fill === 'hatch') { ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; const xs = f.pr.map(SX), ys = f.pr.map(SY), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx, bh = Math.max(...ys) - by; ctx.beginPath(); for (let k2 = bx - bh; k2 < bx + bw; k2 += 16) { ctx.moveTo(k2, by + bh); ctx.lineTo(k2 + bh, by) } ctx.stroke() }
     ctx.globalAlpha = f.a * .75; ctx.strokeStyle = rgba(mixc(f.col, [255, 255, 255], .35), 1); ctx.lineWidth = f.kind === 'front' ? 2.5 : 1.5; ctx.stroke(); ctx.restore() }
   // üst katman: oklar, ölçüler, etiketler, noktalar ön yüz düzleminde
-  const Q0 = (x, y) => { const q = proj(c, x - g.cx, g.cy - y, g.D / 2 + 6); return [SX(q), SY(q)] };
+  const Q0 = (x, y) => { const q = proj(c, x - g.cx, g.cy - y, g.zF + 6); return [SX(q), SY(q)] };
   sc.elements.forEach((el, i) => { let e2 = null; const Q = (x, y) => Q0(...mvPt(el, u, x, y));
     if (el.k === 'circle' && el.move && el.move.rot) { const at = el.at ?? i * .35, pa = seg(u, at + .5, at + 1); if (pa > 0) { ctx.save(); ctx.globalAlpha = pa; ctx.strokeStyle = P[el.c || 'cyan'] || P.cyan; ctx.lineWidth = 4; const m = mvAt(el, u), [cx0, cy0] = Q(el.x, el.y); for (let j = 0; j < 3; j++) { const a = (m ? m.r : 0) + j * 2.094; const [ex, ey] = Q0(...(() => { const p2 = mvPt(el, u, el.x + Math.cos(j * 2.094) * el.r * .85, el.y + Math.sin(j * 2.094) * el.r * .85); return p2 })()); ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(ex, ey); ctx.stroke() } ctx.beginPath(); ctx.arc(cx0, cy0, 8, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore() } }
     if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') { const [a1, b1] = Q(el.x1, el.y1), [a2, b2] = Q(el.x2, el.y2); e2 = { ...el, x1: a1, y1: b1, x2: a2, y2: b2 } }
-    else if (el.k === 'label' || el.k === 'dot') { const [a1, b1] = Q(el.x, el.y); e2 = { ...el, x: a1, y: b1 } }
+    else if (el.k === 'label' || el.k === 'dot') { const [a1, b1] = Q(el.x, el.y); e2 = { ...el, x: el.k === 'label' ? clamp(a1, el.a === 'l' ? 90 : el.a === 'r' ? 300 : 200, el.a === 'r' ? 990 : el.a === 'l' ? 780 : 880) : a1, y: clamp(b1, 200, 1370) } }
     else if (el.k === 'poly' && el.open) { e2 = { ...el, pts: el.pts.map(q => Q(q[0], q[1])) } }
-    else if (el.label) { const b = bbox(el); const [a1, b1] = Q(b.x + b.w / 2, b.y - 34); e2 = { k: 'label', x: a1, y: b1, text: el.label, a: 'c', c: el.lc || 'white', at: (el.at ?? i * .35) + .4, dur: .5 } }
+    else if (el.label) { const pb = partBox(el), b = pb ? { x: pb[0], y: pb[1] + 20, w: pb[2] - pb[0], h: pb[3] - pb[1] } : bbox(el); const [a1, b1] = Q(b.x + b.w / 2, b.y - 34); e2 = { k: 'label', x: a1, y: b1, text: el.label, a: 'c', c: el.lc || 'white', at: (el.at ?? i * .35) + .4, dur: .5 } }
     if (e2) drawEl(e2, i, u) });
   if (sc.caption) caption(sc.caption, u);
 }

@@ -30,6 +30,9 @@ def _render_blueprint(ch, idea):
     from . import render_scenes, tts
     spec = idea["spec"]
     audio = tts.synth(spec) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    if ch["video"].get("music", True):
+        from . import music
+        audio = music.mix(music.make(spec, idea.get("title", "")), audio)
     out = f"{tempfile.mkdtemp()}/final.mp4"
     return render_scenes.render_spec(spec, out, audio)
 
