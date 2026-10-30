@@ -94,10 +94,14 @@ KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-toke
         ("FAL_KEY", "yalnızca engine: ai için (isteğe bağlı)")]
 
 
+def _set(k):
+    return bool(os.environ.get(k) or (k == "TG_CHAT_ID" and notify.chat()))
+
+
 def _status_text(q, meta):
     lines = ["📋 Fabrika durumu"]
-    have = [k for k, _ in KEYS if os.environ.get(k)]
-    miss = [k for k, _ in KEYS if not os.environ.get(k) and k != "FAL_KEY"]
+    have = [k for k, _ in KEYS if _set(k)]
+    miss = [k for k, _ in KEYS if not _set(k) and k != "FAL_KEY"]
     lines.append(f"Anahtarlar: {len(have)} tamam" + (f", eksik: {', '.join(miss)}" if miss else " ✅"))
     for st, label in (("pending", "onay bekleyen"), ("approved", "yayın bekleyen"), ("published", "yayınlanan")):
         lines.append(f"{label}: {sum(1 for i in q if i['status'] == st)}")
@@ -139,7 +143,7 @@ def review():
         elif c in ("anahtarlar", "ayarlar"):
             url = f"https://github.com/{REPO}/settings/secrets/actions"
             notify.info("🔑 Anahtarlar GitHub'da şifreli saklanır. Buradan gir (New repository secret → ad + değer):\n"
-                        + url + "\n\n" + "\n".join(f"{'✅' if os.environ.get(k) else '⬜'} {k}: {d}" for k, d in KEYS))
+                        + url + "\n\n" + "\n".join(f"{'✅' if _set(k) else '⬜'} {k}: {d}" for k, d in KEYS))
         else:
             notify.info(HELP)
 

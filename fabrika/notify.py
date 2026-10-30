@@ -1,12 +1,37 @@
 """Telegram bot: onay kuyruğu. Her video için ✅/❌ butonu gönderilir."""
 import os, json, requests
 
-TOKEN, CHAT = os.environ["TG_TOKEN"], os.environ["TG_CHAT_ID"]
+TOKEN = os.environ.get("TG_TOKEN", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
+_chat = os.environ.get("TG_CHAT_ID", "")
+
+
+def chat():
+    """TG_CHAT_ID secret'ı yoksa: bota ilk özel mesajı atan sohbet kaydedilir (state/meta.json) ve kilitlenir."""
+    global _chat
+    if not _chat:
+        from . import storage
+        _chat = str(storage.load_meta().get("tg_chat", ""))
+    return _chat
+
+
+def _claim(chat_id):
+    global _chat
+    from . import storage
+    meta = storage.load_meta()
+    if meta.get("tg_chat"):
+        _chat = str(meta["tg_chat"])
+        return
+    meta["tg_chat"] = _chat = str(chat_id)
+    storage.save_meta(meta)
+    info("✅ Bu sohbet Fabrika'nın sahibi olarak kaydedildi. Komutlar için /yardim yaz.")
 
 
 def info(text):
-    requests.post(f"{API}/sendMessage", json={"chat_id": CHAT, "text": text}, timeout=60)
+    if not (TOKEN and chat()):
+        print("Telegram ayarlı değil, mesaj gönderilmedi:", text[:80])
+        return
+    requests.post(f"{API}/sendMessage", json={"chat_id": chat(), "text": text}, timeout=60)
 
 
 def send_for_review(item, video_path):
@@ -15,7 +40,7 @@ def send_for_review(item, video_path):
                                {"text": "❌ Reddet", "callback_data": f"no:{item['id']}"}]]}
     cap = f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
     with open(video_path, "rb") as f:
-        requests.post(f"{API}/sendVideo", data={"chat_id": CHAT, "caption": cap, "reply_markup": json.dumps(kb)},
+        requests.post(f"{API}/sendVideo", data={"chat_id": chat(), "caption": cap, "reply_markup": json.dumps(kb)},
                       files={"video": f}, timeout=300).raise_for_status()
     extra = []
     if item.get("fallback"):
@@ -53,7 +78,10 @@ def poll():
             requests.post(f"{API}/answerCallbackQuery", json={"callback_query_id": cb["id"], "text": "Kaydedildi"}, timeout=60)
         msg = u.get("message") or {}
         txt = (msg.get("text") or "").strip()
-        if txt.startswith("/") and str(msg.get("chat", {}).get("id")) == str(CHAT):
+        cid = msg.get("chat", {}).get("id")
+        if txt.startswith("/") and not chat() and msg.get("chat", {}).get("type") == "private":
+            _claim(cid)
+        if txt.startswith("/") and str(cid) == chat():
             cmds.append(txt.split()[0][1:].split("@")[0].lower())
     if last:
         requests.get(f"{API}/getUpdates", params={"offset": last + 1}, timeout=60)
