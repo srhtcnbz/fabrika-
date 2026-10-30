@@ -65,11 +65,15 @@ def main():
         os.kill(pid, signal.SIGTERM)
         sys.exit(1)
     os.write(fd, code.encode() + b"\r")
-    out2 = _read(fd, 90, until=lambda s: re.search(r"sk-ant-oat\w*-[\w-]{20,}", re.sub(r"\s+", "", s)) is not None)
+    out2 = _read(fd, 150, until=lambda s: re.search(r"sk-ant-oat\w*-[\w-]{20,}", re.sub(r"\s+", "", s)) is not None)
     os.kill(pid, signal.SIGTERM)
     tok = re.search(r"sk-ant-oat\w*-[\w-]{20,}", re.sub(r"\s+", "", out2))
     if not tok:
-        tail = re.sub(r"sk-ant-\S+", "***", out2).strip()[-600:]
+        clean = re.sub(r"\*{4,}", "[kod]", re.sub(r"sk-ant-\S+", "***", out2))
+        clean = re.sub(r"(\[kod\]\s*)+", "[kod] ", clean)
+        clean = re.sub(r"[ \t]{3,}", " ", clean)
+        print("CLAUDE ÇIKTISI:", clean[-3000:])
+        tail = clean.strip()[-700:]
         notify.info("❌ Anahtar oluşturulamadı. Claude'un cevabı:\n" + (tail or "(boş)"))
         print(tail)
         sys.exit(1)
