@@ -61,8 +61,17 @@ def apply():
         if cfg.get(k_cfg):
             ch[k_api] = cfg[k_cfg]
     res = {"before_title": c["snippet"]["title"]}
+    body = {"channel": ch}
+    if cfg.get("banner") and os.path.exists(cfg["banner"]):
+        try:
+            from googleapiclient.http import MediaFileUpload
+            up = yt.channelBanners().insert(media_body=MediaFileUpload(cfg["banner"], mimetype="image/jpeg")).execute()
+            body["image"] = {"bannerExternalUrl": up["url"]}
+            res["banner"] = "yüklendi"
+        except Exception as e:
+            res["banner"] = f"hata: {str(e)[:300]}"
     try:
-        yt.channels().update(part="brandingSettings", body={"id": c["id"], "brandingSettings": {"channel": ch}}).execute()
+        yt.channels().update(part="brandingSettings", body={"id": c["id"], "brandingSettings": body}).execute()
         res["update"] = "ok"
     except Exception as e:
         res["update"] = f"hata: {str(e)[:300]}"
