@@ -27,3 +27,25 @@ repo = os.environ["GITHUB_REPOSITORY"]
 if subprocess.run(["gh", "release", "view", "logs", "-R", repo], capture_output=True).returncode:
     subprocess.run(["gh", "release", "create", "logs", "-R", repo, "--title", "logs", "--notes", "tanı"])
 subprocess.run(["gh", "release", "upload", "logs", "diag.txt", "-R", repo, "--clobber"], check=True)
+
+# YouTube: hangi kanala bağlı? (yükleme yapmaz)
+try:
+    if os.environ.get("YT_REFRESH_DEMIRYOLU_YT"):
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+        cr = Credentials(None, refresh_token=os.environ["YT_REFRESH_DEMIRYOLU_YT"], client_id=os.environ["YT_CLIENT_ID"],
+                         client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
+        ch = build("youtube", "v3", credentials=cr, cache_discovery=False).channels().list(part="snippet,statistics", mine=True).execute()
+        names = [f"{c['snippet']['title']} ({c['statistics'].get('subscriberCount', '?')} abone)" for c in ch.get("items", [])]
+        msg = "✅ YouTube bağlantısı çalışıyor. Kanal: " + (", ".join(names) or "bu hesapta kanal yok!")
+    else:
+        msg = "⬜ YT_REFRESH_DEMIRYOLU_YT henüz eklenmemiş."
+except Exception as e:
+    msg = f"❌ YouTube bağlantı hatası: {type(e).__name__} {str(e)[:150]}"
+print(msg)
+if T and (C or os.environ.get("GITHUB_REPOSITORY")):
+    try:
+        from fabrika import notify
+        notify.info(msg)
+    except Exception:
+        pass
