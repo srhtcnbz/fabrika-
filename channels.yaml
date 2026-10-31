@@ -10,7 +10,7 @@ channels:
     tone: "merak uyandıran, kısa, güçlü ilk cümle (hook)"
     videos_per_day: 1
     generate_hour: 13            # TR saati: bu saatten sonra günlük video üretilir (onay için vakit kalsın)
-    publish_hours: [19]          # TR saati, onay sonrası bu saatte yayınlanır
+    publish_hours: []            # boş = onaylanınca hemen yayınla; örn. [19] yazılırsa TR 19:00'dan sonra
     platforms:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }

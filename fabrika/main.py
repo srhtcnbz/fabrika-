@@ -170,7 +170,8 @@ def publish():
     plats = (("youtube", publish_yt, "YT_REFRESH_"), ("tiktok", publish_tt, "TT_REFRESH_"))
     for it in q:
         ch = chans[it["channel"]]
-        if it["status"] != "approved" or hour < min(ch["publish_hours"]):
+        ph = ch.get("publish_hours") or []                # boş liste = onaylanınca hemen yayınla
+        if it["status"] != "approved" or (ph and hour < min(ph)):
             continue
         results = it.setdefault("results", {})
         path, skipped = None, []

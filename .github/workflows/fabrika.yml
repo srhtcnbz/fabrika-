@@ -56,8 +56,8 @@ jobs:
             if [ "${{ inputs.step }}" = "diag" ]; then python -m fabrika.diag; else python -m fabrika.main "${{ inputs.step }}"; fi
           else
             python -m fabrika.main review     # önce onaylar ve Telegram komutları (/durum, /uret ...)
+            python -m fabrika.main publish    # onaylananı hemen yükle (üretimi beklemesin)
             python -m fabrika.main generate   # kanalın generate_hour'u geldiyse ve günlük kota eksikse üretir
-            python -m fabrika.main publish
           fi
           } 2>&1 | tee run.log
       - name: Hata özetini kaydet (gizli değerler silinir)
