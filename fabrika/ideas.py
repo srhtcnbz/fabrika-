@@ -87,6 +87,9 @@ Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağ
 Niş: {ch['niche']}
 Dil: {ch['language']}   Ton: {ch['tone']}
 Hedef süre: yaklaşık {ch['video']['duration_sec']} sn, 5-7 sahne.
+VİDEO DİLİ: {LANGS.get(ch['language'], ch['language'])}. Videodaki TÜM metinler (lines, sub, caption, label/text, items, big, say) ile
+title, caption ve hashtags bu dilde olsun; aşağıdaki örnek Türkçe olsa da sen {LANGS.get(ch['language'], ch['language'])} yaz.
+"claims" listesini ise TÜRKÇE yaz (kanal sahibi Türk, doğruluğu o kontrol edecek). Hook ve altyazı satır sınırları her dilde aynı.
 Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 {DSL}
@@ -115,6 +118,9 @@ def _extras(notes, best):
     return out
 
 
+LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; YouTube Shorts tarzı kısa cümleler)"}
+
+
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
 Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
@@ -122,7 +128,7 @@ Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya bi
 {notes}
 Sorun YOKSA yalnızca {{"ok": true}} döndür.
 Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}
-(aynı JSON biçimi, aynı konu ve anlatım; sadece görsel sorunları düzelt, gerekirse eleman ekle/çıkar/taşı).
+(aynı JSON biçimi, aynı dil, aynı konu ve anlatım; sadece görsel sorunları düzelt, gerekirse eleman ekle/çıkar/taşı).
 Sahne JSON:
 {spec}"""
 
@@ -136,6 +142,7 @@ def critique(spec, sheet_path, notes=None):
         if res.get("ok") or not res.get("scenes"):
             return None, []
         fixed = specmod.validate({"scenes": res["scenes"], "brand_id": spec.get("brand_id", "hat_atolyesi")})
+        fixed["lang"] = spec.get("lang", "tr")
         return fixed, [str(f)[:120] for f in res.get("fixes", [])][:6]
     except Exception as e:
         print(f"öz denetim atlandı ({type(e).__name__}: {str(e)[:120]})")
@@ -153,6 +160,7 @@ def _blueprint_idea(ch, history, notes=None, best=None):
         last = idea
         try:
             idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": ch.get("brand", "hat_atolyesi")})
+            idea["spec"]["lang"] = ch.get("language", "tr")
             idea.pop("scenes", None)
             idea["fallback"] = False
             return _finish(idea)
@@ -161,7 +169,7 @@ def _blueprint_idea(ch, history, notes=None, best=None):
             print(f"spec geçersiz (deneme {attempt + 1}): {err}")
     idea = last or {"title": "Rayların altındaki mühendislik", "caption": "", "hashtags": [], "points": []}
     idea.setdefault("title", "Demiryolu mühendisliği")
-    idea["spec"] = specmod.fallback_spec(idea, ch.get("brand", "hat_atolyesi"))
+    idea["spec"] = specmod.fallback_spec(idea, ch.get("brand", "hat_atolyesi"), ch.get("language", "tr"))
     idea.pop("scenes", None)
     idea["fallback"] = True
     return _finish(idea)

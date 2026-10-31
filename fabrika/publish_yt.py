@@ -24,7 +24,7 @@ def upload(account, path, item):
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
     body = {"snippet": {"title": item["title"][:90] + " #Shorts",
                         "description": item["caption"] + "\n\n" + " ".join(item["hashtags"]) + "\n#Shorts",
-                        "tags": _tags(item), "categoryId": "27", "defaultLanguage": "tr", "defaultAudioLanguage": "tr"},
+                        "tags": _tags(item), "categoryId": "27", "defaultLanguage": item.get("lang", "tr"), "defaultAudioLanguage": item.get("lang", "tr")},
             "status": {"privacyStatus": want, "selfDeclaredMadeForKids": False}}
     try:
         r = yt.videos().insert(part="snippet,status", body=body,

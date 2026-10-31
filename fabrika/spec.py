@@ -242,7 +242,7 @@ def validate(spec, require_diagram=True):
     return {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
 
 
-def fallback_spec(idea, brand_id="hat_atolyesi"):
+def fallback_spec(idea, brand_id="hat_atolyesi", lang="tr"):
     """Claude'un sahneleri kullanılamazsa: başlık + maddeler + kapanış. Her zaman geçerli ve render edilebilir."""
     lines, cur = [], ""
     for w in str(idea.get("title", "Bilgi")).replace("*", "").split():
@@ -258,8 +258,8 @@ def fallback_spec(idea, brand_id="hat_atolyesi"):
     pts = [p.strip()[:80] for p in idea.get("points", []) if isinstance(p, str) and p.strip()][:4]
     scenes = [{"type": "hook", "dur": 3.2, "lines": lines, "say": str(idea.get("title", ""))[:200]}]
     if len(pts) >= 2:
-        scenes.append({"type": "steps", "dur": round(2.0 + 1.6 * len(pts), 1), "title": "Kısaca", "items": pts, "say": " ".join(pts)[:200]})
+        scenes.append({"type": "steps", "dur": round(2.0 + 1.6 * len(pts), 1), "title": "In short" if lang == "en" else "Kısaca", "items": pts, "say": " ".join(pts)[:200]})
     else:
-        scenes.append({"type": "fact", "dur": 4.0, "big": ["Peki neden?"], "text": (pts[0] if pts else str(idea.get("title", "")))[:120]})
+        scenes.append({"type": "fact", "dur": 4.0, "big": ["So why?" if lang == "en" else "Peki neden?"], "text": (pts[0] if pts else str(idea.get("title", "")))[:120]})
     scenes.append({"type": "outro", "dur": 3.2, "text": str(idea.get("title", ""))[:80]})
-    return {"brand_id": brand_id, "scenes": scenes}
+    return {"brand_id": brand_id, "scenes": scenes, "lang": lang}

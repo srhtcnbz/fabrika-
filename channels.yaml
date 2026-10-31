@@ -6,8 +6,8 @@ channels:
       enerji (santraller, rüzgar, güneş, şebeke, batarya), makine (motor, pompa, dişli, rulman, hidrolik),
       elektrik-elektronik, inşaat ve yapılar (köprü, baraj, tünel, gökdelen), gündelik teknoloji
       (asansör, klima, buzdolabı, fren, kilit). Konuyu kendin seç, alanları dönüşümlü kullan, tekrar etme
-    language: tr
-    tone: "merak uyandıran, kısa, güçlü ilk cümle (hook)"
+    language: en                 # videolar İngilizce (Telegram mesajları ve iddia listesi Türkçe kalır)
+    tone: "curious, punchy, strong first-line hook; simple words for a global audience"
     videos_per_day: 1
     generate_hour: 13            # TR saati: bu saatten sonra günlük video üretilir (onay için vakit kalsın)
     publish_hours: []            # boş = onaylanınca hemen yayınla; örn. [19] yazılırsa TR 19:00'dan sonra
@@ -18,6 +18,7 @@ channels:
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
       music: true                # kodla üretilen telifsiz arka plan müziği + geçiş sesleri
+      voice_name: en-US-AndrewNeural   # edge-tts sesi (tr için: tr-TR-AhmetNeural)
       voice: true                # true = ücretsiz Türkçe seslendirme (edge-tts); olmazsa sessiz devam eder
       duration_sec: 24
       aspect: "9:16"

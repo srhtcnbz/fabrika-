@@ -30,7 +30,7 @@ def _launch(p):
 def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, 30 fps)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand)}
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr")}
     frames = tempfile.mkdtemp()
     with sync_playwright() as p:
         b = _launch(p)
@@ -58,7 +58,7 @@ def render_spec(spec, out_path, audio_path=None):
 def contact_sheet(spec, out_path):
     """Her sahnenin oturmuş anından bir kare (sahne sonuna yakın) -> numaralı tek görsel (öz denetim için)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand)}
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr")}
     d = tempfile.mkdtemp()
     t0, times = 0.0, []
     for sc in spec["scenes"]:

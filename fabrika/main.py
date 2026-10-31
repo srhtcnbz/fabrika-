@@ -79,7 +79,7 @@ def generate():
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today, status="pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
-                        fixes=idea.get("fixes", []), spec=idea.get("spec"),
+                        fixes=idea.get("fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir

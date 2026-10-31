@@ -4,6 +4,7 @@ import asyncio, os, re, subprocess, tempfile
 import imageio_ffmpeg
 
 VOICE = os.environ.get("FABRIKA_VOICE", "tr-TR-AhmetNeural")
+_VOICE = [VOICE]
 PAD = 0.5          # sahne, konuşmadan en az bu kadar uzun sürsün
 
 
@@ -20,12 +21,13 @@ def _duration(path):
 
 
 async def _speak(edge_tts, text, path):
-    await edge_tts.Communicate(text, VOICE).save(path)
+    await edge_tts.Communicate(text, _VOICE[0]).save(path)
 
 
-def synth(spec):
+def synth(spec, voice=None):
     """spec['scenes'][i]['say'] metinlerini seslendirir, sahne sürelerini konuşmaya göre uzatır (yerinde)
     ve birleşik ses dosyasının yolunu döndürür. Olmazsa None (spec'e dokunulmaz)."""
+    _VOICE[0] = voice or VOICE
     try:
         import edge_tts
     except Exception:

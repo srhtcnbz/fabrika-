@@ -39,7 +39,7 @@ def _render_blueprint(ch, idea):
                 print("öz denetim düzeltti:", fixes)
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
-    audio = tts.synth(spec) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
     if ch["video"].get("music", True):
         from . import music
         audio = music.mix(music.make(spec, idea.get("title", "")), audio)

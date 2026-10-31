@@ -40,6 +40,8 @@ function richLine(str, x, y, font, align, prog, hlCol, baseCol) {
   }); ctx.restore(); return tot;
 }
 
+const LABELS = { tr: { drawing: 'TEKNİK ÇİZİM', scale: 'ÖLÇEK 1:1', section: 'KESİT' }, en: { drawing: 'TECHNICAL DRAWING', scale: 'SCALE 1:1', section: 'SECTION' } };
+const LBL = () => LABELS[(S && S.lang) || 'tr'] || LABELS.tr;
 function bg(t, idx) {
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.strokeStyle = P.grid;
@@ -53,13 +55,13 @@ function bg(t, idx) {
     const R = rng(11); ctx.save(); ctx.fillStyle = P.cyan; for (let i = 0; i < 46; i++) { const x = (R() * W + t * (6 + R() * 14)) % W, y = (R() * H - t * (10 + R() * 18) + H * 4) % H, r = 1.2 + R() * 2.2; ctx.globalAlpha = .08 + .16 * (.5 + .5 * Math.sin(t * 1.6 + i)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill() } ctx.restore() }
   ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .35; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72); ctx.restore();
   ctx.save(); ctx.strokeStyle = P.amber; ctx.lineWidth = 5; for (const [x, y, dx, dy] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + 44 * dy); ctx.lineTo(x, y); ctx.lineTo(x + 44 * dx, y); ctx.stroke() } ctx.restore();
-  ctx.save(); ctx.font = mono(30); ctx.letterSpacing = '5px'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = P.cyan; ctx.fillText(B.name || 'TEKNİK ÇİZİM', 90, 118);
+  ctx.save(); ctx.font = mono(30); ctx.letterSpacing = '5px'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = P.cyan; ctx.fillText(B.name || LBL().drawing, 90, 118);
   ctx.textAlign = 'right'; ctx.fillStyle = P.amber; ctx.fillText('FIG. ' + String(idx + 1).padStart(2, '0'), W - 90, 118); ctx.restore();
   ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .4; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(90, 160); ctx.lineTo(W - 90, 160); ctx.stroke(); ctx.restore();
   // alt başlık bloğu
   ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .45; ctx.lineWidth = 2; ctx.strokeRect(90, 1790, W - 180, 56); ctx.beginPath(); ctx.moveTo(90 + 270, 1790); ctx.lineTo(90 + 270, 1846); ctx.moveTo(W - 90 - 270, 1790); ctx.lineTo(W - 90 - 270, 1846); ctx.stroke(); ctx.globalAlpha = 1;
   ctx.font = mono(21); ctx.fillStyle = P.muted; ctx.textBaseline = 'middle'; ctx.letterSpacing = '2px'; ctx.textAlign = 'center';
-  ctx.fillText('ÖLÇEK 1:1', 90 + 135, 1819); ctx.fillText(B.name || 'KESİT', W / 2, 1819); ctx.fillText('REV. A', W - 90 - 135, 1819); ctx.restore();
+  ctx.fillText(LBL().scale, 90 + 135, 1819); ctx.fillText(B.name || LBL().section, W / 2, 1819); ctx.fillText('REV. A', W - 90 - 135, 1819); ctx.restore();
   ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
 }
 
