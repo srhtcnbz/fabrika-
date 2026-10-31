@@ -53,3 +53,31 @@ def render_spec(spec, out_path, audio_path=None):
             "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out_path]
     subprocess.run(cmd, check=True)
     return out_path
+
+
+def contact_sheet(spec, out_path):
+    """Her sahnenin oturmuş anından bir kare (sahne sonuna yakın) -> numaralı tek görsel (öz denetim için)."""
+    brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand)}
+    d = tempfile.mkdtemp()
+    t0, times = 0.0, []
+    for sc in spec["scenes"]:
+        times.append(t0 + sc["dur"] * 0.85)
+        t0 += sc["dur"]
+    with sync_playwright() as p:
+        b = _launch(p)
+        pg = b.new_page(viewport={"width": 1080, "height": 1920})
+        pg.goto("file://" + str(Path(__file__).with_name("engine.html")))
+        pg.evaluate("spec => init(spec)", full)
+        for i, t in enumerate(times):
+            pg.evaluate(f"draw({t})")
+            pg.screenshot(path=f"{d}/s_{i:02d}.jpg", type="jpeg", quality=85)
+        b.close()
+    n = len(times)
+    cols = 3 if n > 4 else n
+    rows = (n + cols - 1) // cols
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    subprocess.run([ff, "-y", "-v", "error", "-framerate", "1", "-i", f"{d}/s_%02d.jpg",
+                    "-vf", f"scale=432:-1,drawtext=text='%{{eif\\:n+1\\:d}}':x=16:y=16:fontsize=44:fontcolor=yellow:box=1:boxcolor=black@0.6,tile={cols}x{rows}:padding=8",
+                    "-frames:v", "1", out_path], check=True)
+    return out_path

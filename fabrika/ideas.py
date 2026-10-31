@@ -8,9 +8,11 @@ from . import spec as specmod
 EXAMPLE = Path(__file__).with_name("example_spec.json")
 
 
-def _ask(prompt):
-    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
-        cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "1"]
+def _ask(prompt, image=None):
+    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or image:
+        cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "4" if image else "1"]
+        if image:
+            cmd += ["--allowedTools", "Read"]
         if os.environ.get("FABRIKA_MODEL"):
             cmd += ["--model", os.environ["FABRIKA_MODEL"]]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
@@ -78,7 +80,7 @@ Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); 
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 
-def _blueprint_prompt(ch, history, err=None):
+def _blueprint_prompt(ch, history, err=None, notes=None, best=None):
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen bir mühendislik (\"nasıl çalışır\") kanalının senaristisin: mühendislik çizimi (blueprint) tarzında, çizerek anlatan kısa dikey videolar.
 Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
@@ -91,7 +93,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-
+{_extras(notes, best)}
 Sadece JSON döndür:
 {{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -103,11 +105,48 @@ Sadece yerleşik, doğrulanabilir mühendislik bilgisi kullan; emin olmadığın
     return p
 
 
-def _blueprint_idea(ch, history):
+def _extras(notes, best):
+    out = ""
+    if best:
+        out += ("\nKANAL SAHİBİNİN ONAYLADIĞI SON VİDEO (bu kalite ve tarzı hedefle, konuyu kopyalama):\n"
+                + json.dumps(best, ensure_ascii=False)[:9000] + "\n")
+    if notes:
+        out += "\nKANAL SAHİBİNİN GERİ BİLDİRİMLERİ (hepsine MUTLAKA uy, en yenisi en önemli):\n- " + "\n- ".join(notes[-15:]) + "\n"
+    return out
+
+
+CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
+(sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
+Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
+çizim konuyu gerçekten anlatıyor mu, şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.
+{notes}
+Sorun YOKSA yalnızca {{"ok": true}} döndür.
+Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}
+(aynı JSON biçimi, aynı konu ve anlatım; sadece görsel sorunları düzelt, gerekirse eleman ekle/çıkar/taşı).
+Sahne JSON:
+{spec}"""
+
+
+def critique(spec, sheet_path, notes=None):
+    """Kareleri Claude'a gösterir; düzeltilmiş spec (ya da None) ve düzeltme listesini döndürür."""
+    try:
+        nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
+        raw = _ask(CRITIC.format(img=sheet_path, notes=nt, spec=json.dumps(spec["scenes"], ensure_ascii=False)), image=sheet_path)
+        res = _json(raw)
+        if res.get("ok") or not res.get("scenes"):
+            return None, []
+        fixed = specmod.validate({"scenes": res["scenes"], "brand_id": spec.get("brand_id", "hat_atolyesi")})
+        return fixed, [str(f)[:120] for f in res.get("fixes", [])][:6]
+    except Exception as e:
+        print(f"öz denetim atlandı ({type(e).__name__}: {str(e)[:120]})")
+        return None, []
+
+
+def _blueprint_idea(ch, history, notes=None, best=None):
     err, last = None, None
     for attempt in range(2):
         try:
-            idea = _json(_ask(_blueprint_prompt(ch, history, err)))
+            idea = _json(_ask(_blueprint_prompt(ch, history, err, notes, best)))
         except Exception as e:
             err = f"JSON okunamadı ({type(e).__name__})"
             continue
@@ -136,7 +175,7 @@ def _finish(idea):
     return idea
 
 
-def make_idea(ch, history):
+def make_idea(ch, history, notes=None, best=None):
     if ch["video"].get("engine", "blueprint") == "ai":
         return _ai_idea(ch, history)
-    return _blueprint_idea(ch, history)
+    return _blueprint_idea(ch, history, notes, best)

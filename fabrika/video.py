@@ -27,8 +27,18 @@ def render(ch, idea):
 
 def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
-    from . import render_scenes, tts
+    from . import render_scenes, tts, ideas
     spec = idea["spec"]
+    if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
+        try:
+            sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
+            fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
+            if fixed:
+                spec = idea["spec"] = fixed
+                idea["fixes"] = fixes
+                print("öz denetim düzeltti:", fixes)
+        except Exception as e:
+            print(f"öz denetim yapılamadı ({type(e).__name__})")
     audio = tts.synth(spec) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
     if ch["video"].get("music", True):
         from . import music

@@ -63,7 +63,10 @@ def generate():
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
                 print(f"[{ch['id']}] bugün {MAX_FAILS_PER_DAY} başarısız deneme oldu, durduruldu")
                 break
-            idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:])
+            notes = meta.get("notes", [])
+            idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
+                                   notes=notes, best=meta.get("best"))
+            idea["notes"] = notes
             try:
                 clip = video.render(ch, idea)                  # ücretli adım: yalnızca bunun hatalarını say
             except Exception as e:
@@ -76,6 +79,7 @@ def generate():
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today, status="pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
+                        fixes=idea.get("fixes", []), spec=idea.get("spec"),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
@@ -86,7 +90,8 @@ def generate():
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
 HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
-        "/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
+        "/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/notlar: geri bildirim notların\n/notsil: notları temizle\n"
+        "Komut olmayan her mesajın kalıcı not olarak kaydedilir ve sonraki videolara uygulanır.\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
 KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-token`"),
         ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
         ("YT_CLIENT_ID", "Google Cloud OAuth (TV türü)"), ("YT_CLIENT_SECRET", "Google Cloud OAuth (TV türü)"),
@@ -116,20 +121,40 @@ def _status_text(q, meta):
 def review():
     """Telegram'dan gelen onay/red cevaplarını ve komutları işle."""
     q = storage.load_queue()
-    decisions, cmds = notify.poll()
+    decisions, cmds, texts = notify.poll()
     meta0 = storage.load_meta()
-    if not meta0.get("commands_v3"):                      # Telegram'da "/" menüsünü bir kez kur
+    if not meta0.get("commands_v4"):                      # Telegram'da "/" menüsünü bir kez kur
         notify.set_commands([("durum", "Eksik ayarlar, kuyruk, son hata"), ("uret", "Şimdi 1 video üret"),
-                             ("anahtarlar", "Anahtarlar nereye girilir"), ("youtube", "YouTube bağlantısını yenile"), ("yardim", "Komut listesi")])
-        meta0["commands_v3"] = True
+                             ("anahtarlar", "Anahtarlar nereye girilir"), ("youtube", "YouTube bağlantısını yenile"), ("notlar", "Geri bildirim notlarım"), ("notsil", "Notları temizle"), ("yardim", "Komut listesi")])
+        meta0["commands_v4"] = True
         storage.save_meta(meta0)
+    meta = storage.load_meta()
     for item_id, decision in decisions:
         for it in q:
             if it["id"] == item_id and it["status"] == "pending":
                 it["status"] = "approved" if decision == "ok" else "rejected"
                 if it["status"] == "rejected":
                     storage.delete_file(it["video_key"])
+                    it.pop("spec", None)
+                    meta["await_note"] = it["title"]
+                    notify.info(f"❌ Reddedildi: {it['title']}\nNeyi beğenmedin? Kısaca yaz (ör. 'yazılar çok küçük', 'daha çok hareket'). "
+                                "Sonraki tüm videolar bu notlara göre üretilir.")
+                else:
+                    if it.get("spec"):
+                        meta["best"] = it["spec"]                  # son onaylanan = Claude'a iyi örnek
+                    notify.info(f"✅ Onaylandı: {it['title']}\nYouTube'a yükleniyor.")
+    for t in texts:                                              # komut olmayan her mesaj = kalıcı geri bildirim notu
+        note = t.strip()[:300]
+        if meta.get("await_note"):
+            note = f"('{meta.pop('await_note')[:50]}' reddedildi) {note}"
+        meta.setdefault("notes", []).append(note)
+        meta["notes"] = meta["notes"][-20:]
+        notify.info("📝 Not alındı, sonraki videolarda uygulanacak. /notlar ile gör, /notsil ile temizle.")
+    for it in q:                                                 # kuyruğu şişirme: işi biten videonun tarifi silinir
+        if it["status"] in ("published", "rejected"):
+            it.pop("spec", None)
     storage.save_queue(q)
+    storage.save_meta(meta)
     meta = storage.load_meta()
     for acct, day in (meta.get("yt_auth") or {}).items():          # Testing modunda Google yetkiyi 7 günde düşürür
         age = (dt.date.today() - dt.date.fromisoformat(day)).days
@@ -147,6 +172,13 @@ def review():
             meta["force_generate"] = True
             storage.save_meta(meta)
             notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum.")
+        elif c in ("notlar", "notes"):
+            ns = meta.get("notes", [])
+            notify.info("📝 Kayıtlı notlar:\n" + ("\n".join(f"{k + 1}. {x}" for k, x in enumerate(ns)) or "(henüz not yok)"))
+        elif c in ("notsil",):
+            meta["notes"] = []
+            storage.save_meta(meta)
+            notify.info("🗑 Notlar temizlendi.")
         elif c in ("youtube", "yt"):
             import subprocess
             r = subprocess.run(["gh", "workflow", "run", "youtube-auth.yml", "-R", REPO, "-f", "account=demiryolu_yt"],

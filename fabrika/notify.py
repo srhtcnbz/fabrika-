@@ -53,6 +53,8 @@ def send_for_review(item, video_path):
     extra = []
     if item.get("fallback"):
         extra.append("ℹ️ Sahne çizimi doğrulanamadı, basit şablon kullanıldı.")
+    if item.get("fixes"):
+        extra.append("🔧 Öz denetim düzeltti:\n- " + "\n- ".join(item["fixes"]))
     if item.get("claims"):
         extra.append("🔎 Onaylamadan önce kontrol et (videodaki iddialar):\n- " + "\n- ".join(item["claims"]))
     if extra:
@@ -76,7 +78,7 @@ def poll():
     if not j.get("ok"):
         print("Telegram getUpdates hata:", j.get("error_code"), j.get("description"))
     r = j.get("result", [])
-    out, cmds, last = [], [], None
+    out, cmds, texts, last = [], [], [], None
     for u in r:
         last = u["update_id"]
         cb = u.get("callback_query")
@@ -91,9 +93,11 @@ def poll():
             _claim(cid)
         if txt.startswith("/") and str(cid) == chat():
             cmds.append(txt.split()[0][1:].split("@")[0].lower())
+        elif txt and str(cid) == chat():
+            texts.append(txt)
     if last:
         requests.get(f"{API}/getUpdates", params={"offset": last + 1}, timeout=60)
-    return out, cmds
+    return out, cmds, texts
 
 
 def poll_decisions():
