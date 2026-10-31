@@ -229,7 +229,7 @@ function faces3(sc, c, u) {
   const g = prep3(sc), F = [];
   for (const s of g.solids) { const el = s.el, at = el.at ?? s.i * .35, p = eo(seg(u, at, at + (el.dur || .7) + .5)); if (p <= 0) continue;
     if (el.k === 'circle' && !(el.move && el.move.rot)) { const [mx, my] = mvPt(el, u, el.x, el.y), q = proj(c, mx - g.cx, g.cy - my, 0); F.push({ sphere: true, pr: [q], d: q[2], r: el.r * (c.dist / q[2]) * eo(seg(p, 0, .6)), col: hex2rgb(P[el.c || 'cyan'] || P.cyan), a: seg(p, 0, .3), el }); continue }
-    const dep = g.D * eo(seg(p, .25, 1)), zf = g.D / 2, zb = zf - Math.max(dep, 1), col = hex2rgb(P[el.c || 'cyan'] || P.cyan), a = seg(p, 0, .3);
+    const DD = el.depth || g.D, dep = DD * eo(seg(p, .25, 1)), zf = DD / 2, zb = zf - Math.max(dep, 1), col = hex2rgb(P[el.c || 'cyan'] || P.cyan), a = seg(p, 0, .3);
     let base = el.fill === 'solid' ? mixc(col, [230, 240, 250], .15) : el.fill === 'hatch' ? mixc(col, [150, 162, 175], .7) : el.fill === 'earth' || el.fill === 'dots' ? mixc(col, [70, 92, 120], .65) : el.fill === 'stones' ? mixc(col, [40, 60, 90], .75) : null;
     const metal = el.fill === 'solid', wire = !base;
     const add = (poly, n, kind) => { const pr = poly.map(q => proj(c, ...q)); F.push({ pr, d: pr.reduce((m, q) => m + q[2], 0) / pr.length, n, kind, base, col, a, metal, wire, el, s }) };
@@ -311,10 +311,11 @@ function sFact(sc, u) {
   const n = sc.big.length; sc.big.forEach((l, i) => richLine(l, 540, 640 + i * 150, disp(sc.size || 130), 'center', eo(seg(u, .15 + i * .2, .7 + i * .2)), P.amber, P.amber));
   const ty = 640 + n * 150 + 40; ctx.save(); ctx.globalAlpha = eo(seg(u, .9, 1.4)); wrap(sc.text, 820, disp(50)).slice(0, 4).forEach((l, i) => { ctx.font = disp(50); ctx.fillStyle = P.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l, 540, ty + i * 66) }); ctx.restore();
 }
-function logo(cx, cy, s) {
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.strokeStyle = P.cyan; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 80, 0, 7); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-14, -58); ctx.lineTo(-44, 58); ctx.moveTo(14, -58); ctx.lineTo(44, 58); ctx.stroke();
-  ctx.strokeStyle = P.amber; for (let i = 0; i < 4; i++) { const y = -38 + i * 28, hw = 14 + (y + 58) / 116 * 30 + 12; ctx.beginPath(); ctx.moveTo(-hw, y); ctx.lineTo(hw, y); ctx.stroke() } ctx.restore();
+function logo(cx, cy, s) {   // genel mühendislik simgesi: dönen dişli + pergel ucu
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.rotate(performance.now ? 0 : 0); ctx.lineWidth = 5; ctx.strokeStyle = P.cyan; ctx.lineJoin = 'round';
+  const n = 12, ro = 80, ri = 66; ctx.beginPath(); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, d = 6.2832 / n;
+    for (const [f, r] of [[0, ri], [.15, ro], [.4, ro], [.55, ri]]) { const x = r * Math.cos(a + f * d), y = r * Math.sin(a + f * d); (k || f) ? ctx.lineTo(x, y) : ctx.moveTo(x, y) } } ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 28, 0, 7); ctx.stroke(); ctx.strokeStyle = P.amber; ctx.beginPath(); ctx.moveTo(-30, 44); ctx.lineTo(0, -46); ctx.lineTo(30, 44); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -46, 6, 0, 7); ctx.fillStyle = P.amber; ctx.fill(); ctx.restore();
 }
 function sOutro(sc, u) {   // kanal adı / takip çağrısı yalnızca markada tanımlıysa (brand.name, brand.cta)
   const a = eo(seg(u, 0, .6)); ctx.save(); ctx.globalAlpha = a; logo(540, 640, 2.0 + .05 * Math.sin(u * 3)); ctx.restore();

@@ -4,7 +4,7 @@ yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN
 WARN = []
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro"}
-KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon"}
+KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon", "gear"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
 FILLS = {"none", "solid", "hatch", "stones", "dots", "earth"}
 LO, HI = -60, 960            # çizim alanı (900x1000) + küçük taşma payı
@@ -53,7 +53,27 @@ def _num(v, lo, hi, what):
     return v
 
 
+def _gear(el):
+    """Dişli -> poly (dış çap r, diş sayısı); dönme için move.rot kullanılır."""
+    import math
+    x, y = float(el.get("x", 450)), float(el.get("y", 450))
+    r = min(400.0, max(30.0, float(el.get("r", 120))))
+    n = int(min(40, max(6, el.get("teeth", 16))))
+    ro, ri, pts = r, r * (1 - 1.9 / n - 0.06), []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        for f, rr in ((0.0, ri), (0.12, ro), (0.38, ro), (0.5, ri)):
+            pts.append([round(x + rr * math.cos(a + f * 2 * math.pi / n), 1), round(y + rr * math.sin(a + f * 2 * math.pi / n), 1)])
+    out = {k: v for k, v in el.items() if k not in ("x", "y", "r", "teeth")}
+    out.update(k="poly", pts=pts)
+    out.setdefault("fill", "solid")
+    out.setdefault("depth", round(r * 0.45))
+    return out
+
+
 def _element(el, i, dur):
+    if isinstance(el, dict) and el.get("k") == "gear":
+        el = _gear(el)
     if not isinstance(el, dict) or el.get("k") not in KINDS:
         raise SpecError(f"elements[{i}].k şunlardan biri olmalı: {sorted(KINDS)}")
     k, w = el["k"], f"elements[{i}]({el['k']})"
@@ -77,8 +97,8 @@ def _element(el, i, dur):
         out["r"] = _num(el.get("r"), 2, 500, f"{w}.r")
     elif k == "poly":
         pts = el.get("pts")
-        if not isinstance(pts, list) or not (2 <= len(pts) <= 20):
-            raise SpecError(f"{w}.pts 2-20 noktalı liste olmalı")
+        if not isinstance(pts, list) or not (2 <= len(pts) <= 180):
+            raise SpecError(f"{w}.pts 2-180 noktalı liste olmalı")
         out["pts"] = [[_num(p[0], LO, HI, f"{w}.pts x"), _num(p[1], LO, HI, f"{w}.pts y")] for p in pts]
         if el.get("open"):
             out["open"] = True
@@ -122,6 +142,8 @@ def _element(el, i, dur):
         out["w"] = _num(el["w"], 1, 16, f"{w}.w")
     if "lw" in el:
         out["lw"] = _num(el["lw"], 1, 16, f"{w}.lw")
+    if k in ("rect", "circle", "poly") and "depth" in el:      # 3D kalınlık (varsayılan: sahneye göre)
+        out["depth"] = _num(el["depth"], 10, 600, f"{w}.depth")
     mv = el.get("move")
     if isinstance(mv, dict):                       # hareket: kayma (dx,dy), dönme (rot derece), gidip-gelme (yoyo)
         m = {"dx": _num(mv.get("dx", 0), -900, 900, f"{w}.move.dx"), "dy": _num(mv.get("dy", 0), -900, 900, f"{w}.move.dy"),

@@ -1,7 +1,11 @@
 # Her kanal = bir hesap seti. Yeni hesap eklemek için buraya blok eklemek yeterli.
 channels:
   - id: demiryolu_tr
-    niche: "demiryolu, tren, raylı sistemler ilginç bilgiler"
+    niche: >-
+      genel mühendislik "nasıl çalışır": ulaşım (demiryolu, havacılık, denizcilik, otomotiv, metro),
+      enerji (santraller, rüzgar, güneş, şebeke, batarya), makine (motor, pompa, dişli, rulman, hidrolik),
+      elektrik-elektronik, inşaat ve yapılar (köprü, baraj, tünel, gökdelen), gündelik teknoloji
+      (asansör, klima, buzdolabı, fren, kilit). Konuyu kendin seç, alanları dönüşümlü kullan, tekrar etme
     language: tr
     tone: "merak uyandıran, kısa, güçlü ilk cümle (hook)"
     videos_per_day: 1
