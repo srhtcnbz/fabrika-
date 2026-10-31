@@ -11,6 +11,7 @@ on:
 concurrency: fabrika
 permissions:
   contents: write
+  actions: write          # /youtube komutu youtube-auth iş akışını başlatabilsin
 
 jobs:
   run:

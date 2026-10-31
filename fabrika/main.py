@@ -86,7 +86,7 @@ def generate():
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
 HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
-        "/anahtarlar: hangi anahtar nereye girilir\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
+        "/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
 KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-token`"),
         ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
         ("YT_CLIENT_ID", "Google Cloud OAuth (TV türü)"), ("YT_CLIENT_SECRET", "Google Cloud OAuth (TV türü)"),
@@ -118,10 +118,10 @@ def review():
     q = storage.load_queue()
     decisions, cmds = notify.poll()
     meta0 = storage.load_meta()
-    if not meta0.get("commands_v2"):                      # Telegram'da "/" menüsünü bir kez kur
+    if not meta0.get("commands_v3"):                      # Telegram'da "/" menüsünü bir kez kur
         notify.set_commands([("durum", "Eksik ayarlar, kuyruk, son hata"), ("uret", "Şimdi 1 video üret"),
-                             ("anahtarlar", "Anahtarlar nereye girilir"), ("yardim", "Komut listesi")])
-        meta0["commands_v2"] = True
+                             ("anahtarlar", "Anahtarlar nereye girilir"), ("youtube", "YouTube bağlantısını yenile"), ("yardim", "Komut listesi")])
+        meta0["commands_v3"] = True
         storage.save_meta(meta0)
     for item_id, decision in decisions:
         for it in q:
@@ -130,9 +130,16 @@ def review():
                 if it["status"] == "rejected":
                     storage.delete_file(it["video_key"])
     storage.save_queue(q)
+    meta = storage.load_meta()
+    for acct, day in (meta.get("yt_auth") or {}).items():          # Testing modunda Google yetkiyi 7 günde düşürür
+        age = (dt.date.today() - dt.date.fromisoformat(day)).days
+        if age >= 6 and meta.get("yt_remind") != day:
+            notify.info("⏰ YouTube bağlantısı yarın-bugün düşecek (Google test modu 7 gün). Yenilemek için /youtube yaz, "
+                        "gelen bağlantıda izin ver ve yeni anahtarı YT_REFRESH_DEMIRYOLU_YT secret'ına yapıştır.")
+            meta["yt_remind"] = day
+            storage.save_meta(meta)
     if not cmds:
         return
-    meta = storage.load_meta()
     for c in dict.fromkeys(cmds):
         if c in ("durum", "status"):
             notify.info(_status_text(q, meta))
@@ -140,6 +147,12 @@ def review():
             meta["force_generate"] = True
             storage.save_meta(meta)
             notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum.")
+        elif c in ("youtube", "yt"):
+            import subprocess
+            r = subprocess.run(["gh", "workflow", "run", "youtube-auth.yml", "-R", REPO, "-f", "account=demiryolu_yt"],
+                               capture_output=True, text=True)
+            notify.info("🔑 YouTube yetkisi başlatıldı, 1-2 dk içinde bağlantı ve kod gelecek." if r.returncode == 0
+                        else "❌ YouTube yetkisi başlatılamadı: " + (r.stderr or "")[:200])
         elif c in ("anahtarlar", "ayarlar"):
             url = f"https://github.com/{REPO}/settings/secrets/actions"
             notify.info("🔑 Anahtarlar GitHub'da şifreli saklanır. Buradan gir (New repository secret → ad + değer):\n"

@@ -26,6 +26,15 @@ def main(account):
                         "satırı yapıştır, sonra bu mesajı SİL:")
             notify.info(j["refresh_token"])
             print("refresh token Telegram'a gönderildi")
+            try:
+                import datetime as dt
+                from . import storage
+                meta = storage.load_meta()
+                meta.setdefault("yt_auth", {})[account] = dt.date.today().isoformat()
+                meta.pop("yt_remind", None)
+                storage.save_meta(meta)
+            except Exception as e:
+                print("tarih kaydedilemedi:", type(e).__name__)
             return
         err = j.get("error")
         if err == "slow_down":
