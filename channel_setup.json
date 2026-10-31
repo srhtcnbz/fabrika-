@@ -2,6 +2,6 @@
  "description": "How things actually work, drawn as living blueprints.\n\nShort, animated engineering explainers: trains and rails, bridges and dams, engines, gears and hydraulics, power grids, elevators and the everyday machines around you. Every video turns a real mechanism into a moving technical drawing, so you can see the idea, not just hear it.\n\nNew short every day.",
  "keywords": "engineering \"how it works\" mechanical engineering civil engineering railway trains machines physics science explained blueprint animation shorts",
  "defaultLanguage": "en",
- "hide_old": true,
+ "hide_old": false,
  "banner": "assets/banner.jpg"
 }
