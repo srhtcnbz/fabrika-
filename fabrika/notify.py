@@ -27,6 +27,14 @@ def _claim(chat_id):
     info("✅ Bu sohbet Fabrika'nın sahibi olarak kaydedildi. Komutlar için /yardim yaz.")
 
 
+def code(text):
+    """Dokununca kopyalanan tek parça metin (kod/anahtar) gönderir."""
+    import html
+    if not (TOKEN and chat()):
+        return
+    requests.post(f"{API}/sendMessage", json={"chat_id": chat(), "text": f"<code>{html.escape(text)}</code>", "parse_mode": "HTML"}, timeout=60)
+
+
 def info(text):
     if not (TOKEN and chat()):
         print("Telegram ayarlı değil, mesaj gönderilmedi:", text[:80])

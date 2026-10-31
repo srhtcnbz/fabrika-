@@ -12,8 +12,9 @@ def main(account):
     d = requests.post("https://oauth2.googleapis.com/device/code", data={"client_id": cid, "scope": SCOPE}, timeout=60)
     d.raise_for_status()
     d = d.json()
-    notify.info(f"🔑 YouTube yetkisi ({account})\n1) Aç: {d['verification_url']}\n2) Kodu gir: {d['user_code']}\n"
-                f"3) YouTube kanalının sahibi hesabı seç ve izin ver.\n(Kod {d['expires_in'] // 60} dk geçerli)")
+    notify.info(f"🔑 YouTube yetkisi ({account})\n1) Aç: {d['verification_url']}\n2) Aşağıdaki kodu gir (dokununca kopyalanır)\n"
+                f"3) YouTube kanalının sahibi hesabı seç; 'doğrulanmadı' uyarısında Advanced → Go to Fabrika de ve izin ver.\n(Kod {d['expires_in'] // 60} dk geçerli)")
+    notify.code(d["user_code"])
     deadline, wait = time.time() + d["expires_in"], d.get("interval", 5)
     while time.time() < deadline:
         time.sleep(wait)
@@ -24,7 +25,7 @@ def main(account):
         if "refresh_token" in j:
             notify.info(f"✅ Yetki alındı. GitHub → Settings → Secrets → YT_REFRESH_{account.upper()} değerine aşağıdaki "
                         "satırı yapıştır, sonra bu mesajı SİL:")
-            notify.info(j["refresh_token"])
+            notify.code(j["refresh_token"])
             print("refresh token Telegram'a gönderildi")
             try:
                 import datetime as dt
