@@ -53,7 +53,12 @@ jobs:
           set -o pipefail
           {
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.step }}" != "auto" ]; then
-            if [ "${{ inputs.step }}" = "diag" ]; then python -m fabrika.diag; else python -m fabrika.main "${{ inputs.step }}"; fi
+            case "${{ inputs.step }}" in
+              diag) python -m fabrika.diag ;;
+              channel_show) python -m fabrika.yt_channel show ;;
+              channel_apply) python -m fabrika.yt_channel apply ;;
+              *) python -m fabrika.main "${{ inputs.step }}" ;;
+            esac
           else
             python -m fabrika.main review     # önce onaylar ve Telegram komutları (/durum, /uret ...)
             python -m fabrika.main publish    # onaylananı hemen yükle (üretimi beklemesin)
