@@ -1,0 +1,15 @@
+# Work log
+
+Append-only. Newest entries at the bottom.
+
+---
+
+## [2026-11-16] setup | docs/ wiki scaffolded
+
+- Categories: concepts - architecture - subsystems - decisions - reference - operations - history
+- Baseline commit: `0acfe06`
+- Created: `docs/{CLAUDE,index,log}.md`, `raw/`, 4 `.claude/commands/docs-*`,
+  and `.claude/scripts/docs-lint.py`
+
+- Grow modunda başlatıldı. İlk sayfa: `architecture/calisma-akisi` (koddan yazıldı:
+  iş akışı, `fabrika/main.py`, `fabrika/notify.py`, `channels.yaml`).

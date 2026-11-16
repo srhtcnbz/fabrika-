@@ -1,0 +1,54 @@
+---
+title: Çalışma akışı (review → publish → generate → publish)
+type: architecture
+created: 2026-11-16
+updated: 2026-11-16
+sources:
+  - code: .github/workflows/fabrika.yml
+  - code: fabrika/main.py
+  - code: fabrika/notify.py
+  - code: channels.yaml
+verified_at: 0acfe06
+---
+
+# Çalışma akışı
+
+Fabrika bir sunucuda değil, GitHub Actions'ta çalışır. Her tetiklemede `fabrika`
+iş akışı sırayla dört adımı koşturur (`.github/workflows/fabrika.yml:62`):
+
+1. **review** (`fabrika/main.py:123`): Telegram'daki onay/red butonlarını, komutları
+   (`/durum`, `/uret`, `/notlar`…) ve serbest metin notlarını işler. Notlar `meta["notes"]`
+   içinde son 20 tane tutulur ve sonraki videoların fikir üretimine verilir.
+2. **publish** (`fabrika/main.py:198`): `approved` durumundaki videoları YouTube/TikTok'a yükler.
+3. **generate** (`fabrika/main.py:28`): kanalın `generate_hour` saati geçtiyse ve bugünkü
+   kota (`videos_per_day`) dolmadıysa video üretir, Releases'e koyar, Telegram'a gönderir.
+4. **publish** tekrar: `auto_publish` kanallarında yeni videoyu aynı çalışmada yükler.
+
+Kanal ayarları `channels.yaml` içindedir. Şu anki tek kanal: günde 1 video, 13:00'ten
+sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
+
+## Onaylı ve otomatik yayın
+
+- `auto_publish: false`: video `pending` olarak kuyruğa girer, Telegram'a ✅/❌ butonlarıyla
+  gelir; onaylanınca `approved` olur.
+- `auto_publish: true`: video doğrudan `approved` girer (`fabrika/main.py:79`), Telegram'a
+  butonsuz, "🤖 Otomatik yayına gidiyor" başlığıyla bilgi olarak gelir
+  (`fabrika/notify.py:45`).
+
+> ⚠️ `meta["best"]` (Claude'a "iyi örnek" olarak verilen son sahne) yalnızca elle onaylanan
+> videoda güncellenir (`fabrika/main.py:146`). `auto_publish` açıkken bu değer donar; kalite
+> geri bildirimi artık yalnızca Telegram notlarından gelir.
+
+> ⚠️ Bir video, kanalın **tüm** platformlarına yüklenmeden `published` olmaz
+> (`fabrika/main.py:198`). TikTok anahtarları eksikse video `approved` kalır, her çalışmada
+> yeniden denenir; YouTube sonucu `results` içinde tutulduğu için iki kez yüklenmez.
+
+> ⚠️ İş akışındaki GitHub `schedule` tetiği yalnızca yedek: saatlerce gecikir ve çalışma
+> atlar. Asıl tetik README'deki cron-job.org → `workflow_dispatch` (her 15 dk). O kurulmadan
+> "üretildiği gibi yükle" pratikte günde 1-2 çalışmaya bağlı kalır.
+
+> ⚠️ `generate` adımı Telegram gönderiminde hata alırsa iş akışı orada durur ve son
+> `publish` koşmaz. Video yine `approved` kaydedildiği için bir sonraki çalışmada yüklenir.
+
+İlgili: depolama GitHub Releases'te (`fabrika/storage.py`), çizim motoru
+`fabrika/engine.html`; bunların sayfaları henüz yok.
