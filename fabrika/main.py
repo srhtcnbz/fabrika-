@@ -76,14 +76,16 @@ def generate():
                 raise
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
-            item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today, status="pending", notified=False,
+            auto = bool(ch.get("auto_publish"))
+            item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today,
+                        status="approved" if auto else "pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         fixes=idea.get("fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
-            notify.send_for_review(item, clip)
+            notify.send_for_review(item, clip, auto=auto)
             item["notified"] = True
             storage.save_queue(q)
 

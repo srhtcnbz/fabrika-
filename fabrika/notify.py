@@ -42,13 +42,13 @@ def info(text):
     requests.post(f"{API}/sendMessage", json={"chat_id": chat(), "text": text}, timeout=60)
 
 
-def send_for_review(item, video_path):
-    """Videoyu doğrudan Telegram'a yükler (≤50 MB); ✅/❌ butonları altında çıkar."""
+def send_for_review(item, video_path, auto=False):
+    """Videoyu doğrudan Telegram'a yükler (≤50 MB); ✅/❌ butonları altında çıkar. auto=True: buton yok, yalnızca bilgi."""
     kb = {"inline_keyboard": [[{"text": "✅ Onayla", "callback_data": f"ok:{item['id']}"},
                                {"text": "❌ Reddet", "callback_data": f"no:{item['id']}"}]]}
-    cap = f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
+    cap = ("🤖 Otomatik yayına gidiyor\n" if auto else "") + f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
     with open(video_path, "rb") as f:
-        requests.post(f"{API}/sendVideo", data={"chat_id": chat(), "caption": cap, "reply_markup": json.dumps(kb)},
+        requests.post(f"{API}/sendVideo", data={"chat_id": chat(), "caption": cap, **({} if auto else {"reply_markup": json.dumps(kb)})},
                       files={"video": f}, timeout=300).raise_for_status()
     extra = []
     if item.get("fallback"):
@@ -56,7 +56,7 @@ def send_for_review(item, video_path):
     if item.get("fixes"):
         extra.append("🔧 Öz denetim düzeltti:\n- " + "\n- ".join(item["fixes"]))
     if item.get("claims"):
-        extra.append("🔎 Onaylamadan önce kontrol et (videodaki iddialar):\n- " + "\n- ".join(item["claims"]))
+        extra.append(("🔎 Videodaki iddialar:" if auto else "🔎 Onaylamadan önce kontrol et (videodaki iddialar):") + "\n- " + "\n- ".join(item["claims"]))
     if extra:
         info("\n\n".join(extra)[:3900])
 
