@@ -47,7 +47,10 @@ jobs:
         run: pip install edge-tts
       - name: Claude Code CLI
         timeout-minutes: 5
-        run: npm install -g @anthropic-ai/claude-code
+        # npm artık kurulum betiklerini izinsiz çalıştırmıyor; izin verilmezse `claude` komutu bozuk kalır
+        run: |
+          npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code
+          claude --version
       - name: Adım seç ve çalıştır
         run: |
           set -o pipefail

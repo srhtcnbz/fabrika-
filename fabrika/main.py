@@ -76,7 +76,7 @@ def generate():
                 raise
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
-            auto = bool(ch.get("auto_publish"))
+            auto = bool(ch.get("auto_publish")) and not idea.get("fallback")   # yedek şablon asla kendiliğinden yayınlanmaz
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today,
                         status="approved" if auto else "pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],

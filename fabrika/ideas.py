@@ -156,6 +156,7 @@ def _blueprint_idea(ch, history, notes=None, best=None):
             idea = _json(_ask(_blueprint_prompt(ch, history, err, notes, best)))
         except Exception as e:
             err = f"JSON okunamadı ({type(e).__name__})"
+            print(f"fikir üretimi başarısız (deneme {attempt + 1}): {type(e).__name__}: {str(e)[:300]}")
             continue
         last = idea
         try:
