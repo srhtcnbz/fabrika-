@@ -169,11 +169,13 @@ def critique(spec, sheet_path, notes=None):
 def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
     err, last = None, None
     for attempt in range(2):
+        raw = ""
         try:
-            idea = _json(_ask(_blueprint_prompt(ch, history, err, notes, best, scores)))
+            raw = _ask(_blueprint_prompt(ch, history, err, notes, best, scores))
+            idea = _json(raw)
         except Exception as e:
             err = f"JSON okunamadı ({type(e).__name__})"
-            print(f"fikir üretimi başarısız (deneme {attempt + 1}): {type(e).__name__}: {str(e)[:300]}")
+            print(f"fikir üretimi başarısız (deneme {attempt + 1}): {type(e).__name__}: {str(e)[:300]} | çıktı: {raw[:400]!r}")
             continue
         last = idea
         try:
