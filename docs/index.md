@@ -8,6 +8,7 @@ repository. The rules are in [`CLAUDE.md`](CLAUDE.md).
 ## Start here
 
 1. [[calisma-akisi]] -- bir çalışmada ne olur, video nasıl üretilip yüklenir
+2. [[3d-motor]] -- videoların gerçekçi 3D sahneleri nasıl çiziliyor
 
 Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölümün sayfası eklenir.
 
@@ -23,7 +24,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 
 ## subsystems
 
-(henüz sayfa yok)
+- [[3d-motor]] -- three.js ile gerçekçi 3D sahneler (s3d): ortamlar, gezegenler, hareket, hız
 
 ## decisions
 
