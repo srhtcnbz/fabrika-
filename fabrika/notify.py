@@ -42,11 +42,14 @@ def info(text):
     requests.post(f"{API}/sendMessage", json={"chat_id": chat(), "text": text}, timeout=60)
 
 
-def send_for_review(item, video_path, auto=False):
+def send_for_review(item, video_path, auto=False, label=None):
     """Videoyu doğrudan Telegram'a yükler (≤50 MB); ✅/❌ butonları altında çıkar. auto=True: buton yok, yalnızca bilgi."""
     kb = {"inline_keyboard": [[{"text": "✅ Onayla", "callback_data": f"ok:{item['id']}"},
                                {"text": "❌ Reddet", "callback_data": f"no:{item['id']}"}]]}
-    cap = ("🤖 Otomatik yayına gidiyor\n" if auto else "") + f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
+    sc = item.get("score")
+    head = (label or ("🤖 Otomatik yayına gidiyor" if auto else "")) + (
+        f"  ⭐ {sc}/10" + (f" (önceki {item['prev_score']}/10)" if item.get("prev_score") else "") if sc else "")
+    cap = (head.strip() + "\n" if head.strip() else "") + f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
     with open(video_path, "rb") as f:
         requests.post(f"{API}/sendVideo", data={"chat_id": chat(), "caption": cap, **({} if auto else {"reply_markup": json.dumps(kb)})},
                       files={"video": f}, timeout=300).raise_for_status()

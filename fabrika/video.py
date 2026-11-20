@@ -32,7 +32,10 @@ def _render_blueprint(ch, idea):
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
             sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
+            ideas.LAST_SCORE = None
             fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
+            if ideas.LAST_SCORE:
+                idea.update(ideas.LAST_SCORE)
             if fixed:
                 spec = idea["spec"] = fixed
                 idea["fixes"] = fixes

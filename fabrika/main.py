@@ -65,7 +65,7 @@ def generate():
                 break
             notes = meta.get("notes", [])
             idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
-                                   notes=notes, best=meta.get("best"))
+                                   notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
             try:
                 clip = video.render(ch, idea)                  # ücretli adım: yalnızca bunun hatalarını say
@@ -74,6 +74,7 @@ def generate():
                 meta["last_error"] = f"{now:%d.%m %H:%M} video üretimi: {type(e).__name__}"
                 storage.save_meta(meta)
                 raise
+            _record_score(meta, idea, today)
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
             auto = bool(ch.get("auto_publish")) and not idea.get("fallback")   # yedek şablon asla kendiliğinden yayınlanmaz
@@ -82,12 +83,42 @@ def generate():
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         fixes=idea.get("fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
+                        score=idea.get("score"), prev_score=idea.get("prev_score"),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
             notify.send_for_review(item, clip, auto=auto)
             item["notified"] = True
             storage.save_queue(q)
+
+
+def _record_score(meta, idea, day):
+    """Her videonun öz denetim puanını sakla; sonraki video bu puanı geçmeye çalışır.
+    Otomatik yayında onay olmadığı için 'iyi örnek' (best) son 10 videonun en yüksek puanlısından seçilir."""
+    if not idea.get("score") or idea.get("fallback"):
+        return
+    sc = meta.setdefault("scores", [])
+    idea["prev_score"] = sc[-1]["score"] if sc else None
+    if idea.get("spec") and idea["score"] >= max([x["score"] for x in sc[-10:]] or [0]):
+        meta["best"] = idea["spec"]
+    sc.append({"day": day, "title": idea["title"][:60], "score": idea["score"], "weak": idea.get("weak", [])})
+    meta["scores"] = sc[-30:]
+    storage.save_meta(meta)
+
+
+def preview():
+    """Test: ilk kanal için bir video üretir, kuyruğa koymadan yalnızca Telegram'a gönderir (motor denemeleri için)."""
+    ch = load_channels()[0]
+    meta = storage.load_meta()
+    q = storage.load_queue()
+    idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
+                           notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
+    idea["notes"] = meta.get("notes", [])
+    clip = video.render(ch, idea)
+    item = dict(id="test", channel=ch["id"], title="🧪 TEST: " + idea["title"], caption=idea["caption"],
+                hashtags=idea["hashtags"], claims=idea.get("claims", []), fallback=idea.get("fallback", False),
+                fixes=idea.get("fixes", []), score=idea.get("score"))
+    notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
 
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
@@ -235,4 +266,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preview": preview}[sys.argv[1]]()

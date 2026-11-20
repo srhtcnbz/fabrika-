@@ -80,7 +80,7 @@ Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); 
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 
-def _blueprint_prompt(ch, history, err=None, notes=None, best=None):
+def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen bir mühendislik (\"nasıl çalışır\") kanalının senaristisin: mühendislik çizimi (blueprint) tarzında, çizerek anlatan kısa dikey videolar.
 Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
@@ -96,7 +96,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_extras(notes, best)}
+{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -108,8 +108,14 @@ Sadece yerleşik, doğrulanabilir mühendislik bilgisi kullan; emin olmadığın
     return p
 
 
-def _extras(notes, best):
+def _extras(notes, best, scores=None):
     out = ""
+    if scores:
+        last = scores[-1]
+        top = max(x["score"] for x in scores[-10:])
+        out += (f"\nKALİTE HEDEFİ: önceki video {last['score']}/10 aldı (son 10 videonun en iyisi {top}/10). "
+                f"Bu video önceki videodan DAHA İYİ olmalı. Önceki videonun zayıf yönleri, bunları mutlaka düzelt:\n- "
+                + "\n- ".join(last.get("weak") or ["(yok)"]) + "\n")
     if best:
         out += ("\nKANAL SAHİBİNİN ONAYLADIĞI SON VİDEO (bu kalite ve tarzı hedefle, konuyu kopyalama):\n"
                 + json.dumps(best, ensure_ascii=False)[:9000] + "\n")
@@ -126,11 +132,17 @@ CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} do
 Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
 çizim konuyu gerçekten anlatıyor mu, şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.
 {notes}
-Sorun YOKSA yalnızca {{"ok": true}} döndür.
-Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}
+Ayrıca videoyu 1-10 arası PUANLA (sert ol; 10 = profesyonel bir mühendislik kanalı kalitesi). Kriterler: ilk karenin çekiciliği (hook),
+konuyu çizimle gerçekten anlatıyor mu, hareket miktarı ve akıcılık, görsel zenginlik ve derinlik (3D), okunabilirlik, bilgi doğruluğu.
+"weak" = en zayıf 1-3 yön, kısa ve somut (sonraki video bunları düzeltecek).
+Sorun YOKSA: {{"ok": true, "score": 7, "weak": ["..."]}}
+Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "score": 6, "weak": ["..."], "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}
 (aynı JSON biçimi, aynı dil, aynı konu ve anlatım; sadece görsel sorunları düzelt, gerekirse eleman ekle/çıkar/taşı).
 Sahne JSON:
 {spec}"""
+
+
+LAST_SCORE = None   # son öz denetimin puanı: {"score": 1-10, "weak": [...]}
 
 
 def critique(spec, sheet_path, notes=None):
@@ -139,6 +151,11 @@ def critique(spec, sheet_path, notes=None):
         nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
         raw = _ask(CRITIC.format(img=sheet_path, notes=nt, spec=json.dumps(spec["scenes"], ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
+        global LAST_SCORE
+        try:
+            LAST_SCORE = {"score": max(1, min(10, int(res.get("score")))), "weak": [str(w)[:100] for w in res.get("weak", [])][:3]}
+        except (TypeError, ValueError):
+            LAST_SCORE = None
         if res.get("ok") or not res.get("scenes"):
             return None, []
         fixed = specmod.validate({"scenes": res["scenes"], "brand_id": spec.get("brand_id", "hat_atolyesi")})
@@ -149,11 +166,11 @@ def critique(spec, sheet_path, notes=None):
         return None, []
 
 
-def _blueprint_idea(ch, history, notes=None, best=None):
+def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
     err, last = None, None
     for attempt in range(2):
         try:
-            idea = _json(_ask(_blueprint_prompt(ch, history, err, notes, best)))
+            idea = _json(_ask(_blueprint_prompt(ch, history, err, notes, best, scores)))
         except Exception as e:
             err = f"JSON okunamadı ({type(e).__name__})"
             print(f"fikir üretimi başarısız (deneme {attempt + 1}): {type(e).__name__}: {str(e)[:300]}")
@@ -184,7 +201,7 @@ def _finish(idea):
     return idea
 
 
-def make_idea(ch, history, notes=None, best=None):
+def make_idea(ch, history, notes=None, best=None, scores=None):
     if ch["video"].get("engine", "blueprint") == "ai":
         return _ai_idea(ch, history)
-    return _blueprint_idea(ch, history, notes, best)
+    return _blueprint_idea(ch, history, notes, best, scores)
