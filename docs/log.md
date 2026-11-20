@@ -13,3 +13,7 @@ Append-only. Newest entries at the bottom.
 
 - Grow modunda başlatıldı. İlk sayfa: `architecture/calisma-akisi` (koddan yazıldı:
   iş akışı, `fabrika/main.py`, `fabrika/notify.py`, `channels.yaml`).
+
+## [2026-11-20] fix | YouTube token, Claude CLI kurulumu, yedek şablon
+
+- `calisma-akisi` sayfasına 4 tuzak eklendi (yedek şablon, npm allow-scripts, OAuth Testing modu, Telegram komut gecikmesi).

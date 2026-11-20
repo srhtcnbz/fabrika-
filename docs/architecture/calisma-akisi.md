@@ -2,13 +2,15 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-11-16
+updated: 2026-11-20
 sources:
   - code: .github/workflows/fabrika.yml
   - code: fabrika/main.py
   - code: fabrika/notify.py
   - code: channels.yaml
-verified_at: 0acfe06
+  - code: fabrika/ideas.py
+  - code: fabrika/diag.py
+verified_at: 431ae42
 ---
 
 # Çalışma akışı
@@ -49,6 +51,22 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 
 > ⚠️ `generate` adımı Telegram gönderiminde hata alırsa iş akışı orada durur ve son
 > `publish` koşmaz. Video yine `approved` kaydedildiği için bir sonraki çalışmada yüklenir.
+
+> ⚠️ Claude çağrısı iki kez başarısız olursa `fabrika/ideas.py` sabit bir yedek şablonla
+> ("Rayların altındaki mühendislik") video çizer. 17-20 Kasım'da bu yedek video her gün üretildi ve
+> otomatik yüklendi. Artık yedek şablon `auto_publish` açık olsa da `pending` kalır, onay ister
+> (`fabrika/main.py:79`).
+
+> ⚠️ npm, kurulum betiklerini izin verilmeden çalıştırmıyor. `@anthropic-ai/claude-code` paketi
+> `--allow-scripts` olmadan kurulursa `claude` komutu bozuk kalabilir. Workflow artık izinle
+> kurup `claude --version` ile doğruluyor. `step=diag` ile çalıştırınca Claude'un gerçekten
+> cevap verip vermediği de test ediliyor (`fabrika/diag.py`).
+
+> ⚠️ Google OAuth izin ekranı "Testing" modundaysa YouTube anahtarı 7 günde ölür
+> (`invalid_grant`). Yükleme hatası çalışmayı kırmızı yapmaz, sadece Telegram'a uyarı düşer.
+
+> ⚠️ Telegram komutları (`/youtube`, `/uret`) yalnızca bir çalışma sırasında okunur. Harici
+> zamanlayıcı yokken komut saatlerce bekleyebilir; `step=review` ile elle tetiklemek gerekir.
 
 İlgili: depolama GitHub Releases'te (`fabrika/storage.py`), çizim motoru
 `fabrika/engine.html`; bunların sayfaları henüz yok.
