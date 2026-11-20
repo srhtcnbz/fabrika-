@@ -1,0 +1,233 @@
+// Fabrika gerçek 3D katmanı (three.js, WebGL). engine.html'deki "s3d" sahnelerini çizer.
+// Her şey sahne zamanı u'nun fonksiyonu (saat yok) -> kare kare deterministik render.
+import * as THREE from 'three';
+import { EffectComposer } from './vendor/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './vendor/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './vendor/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './vendor/jsm/postprocessing/OutputPass.js';
+
+const W = 1080, H = 1920, D2R = Math.PI / 180, RS = .72;   // RS: iç render ölçeği (yazılımsal WebGL hızı için), 2D katmanda 1080x1920'ye büyütülür
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 };
+const seg = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
+let renderer, composer, bloom, rpass, canvas, PAL = {};
+
+// ---------- gürültü (tohumlu 3D değer gürültüsü, küre üstünde dikişsiz doku için)
+function hash(x, y, z, s) { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + s * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+function vnoise(x, y, z, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf); let r = 0;
+  for (let dz = 0; dz < 2; dz++) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++)
+    r += hash(xi + dx, yi + dy, zi + dz, s) * (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+  return r;
+}
+function fbm(x, y, z, s, oct = 5) { let a = .5, f = 1, r = 0; for (let i = 0; i < oct; i++) { r += a * vnoise(x * f, y * f, z * f, s + i * 17); a *= .5; f *= 2.03 } return r / (1 - Math.pow(.5, oct)) }
+const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+const hex = h => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)] };
+
+// Eşdikdörtgen doku: fn(x,y,z,lat) -> [r,g,b,a] (0-255). Bump için gri ton da döner.
+function sphereTex(fn, w = 1024, h = 512) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h);
+  const b = document.createElement('canvas'); b.width = w; b.height = h; const bg = b.getContext('2d'), bim = bg.createImageData(w, h);
+  for (let j = 0; j < h; j++) { const lat = (j / h - .5) * Math.PI, cl = Math.cos(lat), y = Math.sin(lat);
+    for (let i = 0; i < w; i++) { const lon = i / w * 2 * Math.PI, x = cl * Math.cos(lon), z = cl * Math.sin(lon);
+      const [r, gg, bb, a = 255, bump = 128] = fn(x, -y, z, -lat), k = (j * w + i) * 4;
+      im.data[k] = r; im.data[k + 1] = gg; im.data[k + 2] = bb; im.data[k + 3] = a; bim.data[k] = bim.data[k + 1] = bim.data[k + 2] = bump; bim.data[k + 3] = 255 } }
+  g.putImageData(im, 0, 0); bg.putImageData(bim, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const bt = new THREE.CanvasTexture(b); return [t, bt];
+}
+
+const PRESETS = {
+  earth: (x, y, z, lat, s) => { const n = fbm(x * 2.2, y * 2.2, z * 2.2, s), d = fbm(x * 8, y * 8, z * 8, s + 3, 3);
+    if (Math.abs(lat) > 1.25 + .1 * d) return [235, 242, 250, 255, 200];
+    if (n < .52) { const f = clamp((n - .3) / .22); return [...mix([8, 28, 74], [22, 92, 150], f), 255, 60] }
+    const f = clamp((n - .52) / .2), base = Math.abs(lat) < .45 ? mix([70, 112, 46], [160, 140, 90], d) : mix([60, 98, 52], [110, 110, 80], d);
+    return [...mix(base, [150, 130, 105], f * .7), 255, 120 + 120 * f] },
+  clouds: (x, y, z, lat, s) => { const n = fbm(x * 3, y * 5, z * 3, s + 9); const a = clamp((n - .5) * 3.2) * 235; return [255, 255, 255, a, 128] },
+  mars: (x, y, z, lat, s) => { const n = fbm(x * 2.5, y * 2.5, z * 2.5, s), d = fbm(x * 9, y * 9, z * 9, s + 5, 3);
+    if (Math.abs(lat) > 1.38) return [240, 230, 225, 255, 190]; return [...mix(mix([120, 45, 22], [205, 95, 50], n), [90, 50, 40], clamp((.45 - n) * 2) * d), 255, 90 + 140 * n] },
+  venus: (x, y, z, lat, s) => { const n = fbm(x * 1.5 + y * 3, y * 6, z * 1.5, s); return [...mix([170, 120, 60], [240, 210, 150], n), 255, 128] },
+  jupiter: (x, y, z, lat, s) => { const t = fbm(x * 2, y * 2, z * 2, s, 4), b = Math.sin((y + .12 * t) * 22); let c = mix([150, 105, 70], [235, 215, 185], .5 + .5 * b);
+    const spot = Math.hypot(x - .62, (y + .35) * 1.6, z - .62); if (spot < .2) c = mix([185, 80, 50], c, spot / .2); return [...c, 255, 128] },
+  saturn: (x, y, z, lat, s) => { const t = fbm(x * 2, y * 2, z * 2, s, 3), b = Math.sin((y + .05 * t) * 18); return [...mix([180, 150, 100], [235, 215, 165], .5 + .5 * b), 255, 128] },
+  neptune: (x, y, z, lat, s) => { const t = fbm(x * 2, y * 4, z * 2, s, 4); return [...mix([30, 70, 180], [90, 150, 230], t), 255, 128] },
+  ice: (x, y, z, lat, s) => { const t = fbm(x * 3, y * 3, z * 3, s); return [...mix([170, 200, 225], [245, 250, 255], t), 255, 100 + 100 * t] },
+  moon: (x, y, z, lat, s) => { let n = fbm(x * 3, y * 3, z * 3, s), c = 0;
+    for (let k = 0; k < 40; k++) { const cx = hash(k, 1, 2, s) * 2 - 1, cy = hash(k, 3, 4, s) * 2 - 1, cz = hash(k, 5, 6, s) * 2 - 1, L = Math.hypot(cx, cy, cz) || 1, r = .04 + .12 * hash(k, 7, 8, s);
+      const d = Math.hypot(x - cx / L, y - cy / L, z - cz / L) / r; if (d < 1) c += (d > .8 ? .5 : -.35) * (1 - d * .3) }
+    const v = clamp(.35 + .45 * n + .2 * c); return [...mix([70, 70, 74], [200, 200, 205], v), 255, 128 + 110 * c] },
+  rock: (x, y, z, lat, s) => { const n = fbm(x * 4, y * 4, z * 4, s); return [...mix([80, 70, 62], [170, 155, 140], n), 255, 255 * n] },
+  sun: (x, y, z, lat, s) => { const n = fbm(x * 6, y * 6, z * 6, s, 4); return [...mix([255, 120, 20], [255, 235, 140], n), 255, 128] },
+  lava: (x, y, z, lat, s) => { const n = fbm(x * 4, y * 4, z * 4, s), crack = Math.abs(n - .5) < .04; return crack ? [255, 120, 30, 255, 40] : [...mix([30, 24, 22], [70, 55, 48], n), 255, 200 * n] },
+};
+const texCache = {};
+function presetTex(p, seed) { const k = p + seed; if (!texCache[k]) texCache[k] = sphereTex((x, y, z, lat) => PRESETS[p](x, y, z, lat, seed)); return texCache[k] }
+
+function color(c, fb = '#9fb4c8') { return new THREE.Color(PAL[c] || (typeof c === 'string' && c[0] === '#' ? c : fb)) }
+
+function atmosphere(r, col) {   // kenarda parlayan ince atmosfer kabuğu (fresnel)
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+    uniforms: { c: { value: new THREE.Color(col) } },
+    vertexShader: 'varying vec3 n; varying vec3 v; void main(){ n=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); v=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 c; varying vec3 n; varying vec3 v; void main(){ float f=pow(1.0-abs(dot(n,v)),4.0); gl_FragColor=vec4(c,f*.9); }' });
+  return new THREE.Mesh(new THREE.SphereGeometry(r * 1.035, 64, 32), m);
+}
+
+function ringMesh(r) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 8; const g = c.getContext('2d');
+  for (let i = 0; i < 512; i++) { const f = i / 512, a = (.35 + .65 * fbm(f * 40, 0, 0, 77, 3)) * (f < .05 || f > .97 ? 0 : 1) * (Math.abs(f - .62) < .02 ? .1 : 1);
+    g.fillStyle = `rgba(${210 + 30 * Math.sin(f * 30)},${185 + 20 * Math.sin(f * 21)},${140},${a})`; g.fillRect(i, 0, 1, 8) }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const geo = new THREE.RingGeometry(r * 1.3, r * 2.3, 128, 1), pos = geo.attributes.position, uv = geo.attributes.uv, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); uv.setXY(i, (v.length() - r * 1.3) / (r * 1.0), .5) }
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, side: THREE.DoubleSide, roughness: .9, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2 + .35; return m;
+}
+
+function points(kind, n, seed) {
+  const g = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const a = hash(i, 1, 0, seed), b = hash(i, 2, 0, seed), c = hash(i, 3, 0, seed);
+    if (kind === 'stars') { const th = a * 6.2832, ph = Math.acos(2 * b - 1), R = 300 + 200 * c; p.set([R * Math.sin(ph) * Math.cos(th), R * Math.cos(ph), R * Math.sin(ph) * Math.sin(th)], i * 3) }
+    else p.set([(a - .5) * 30, (b - .5) * 30, (c - .5) * 30], i * 3) }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const sz = { stars: 1.6, bubbles: .12, dust: .06, snow: .08 }[kind] || .1;
+  const col = { stars: '#ffffff', bubbles: '#bfefff', dust: '#ffe7c2', snow: '#ffffff' }[kind] || '#fff';
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: sz, color: col, sizeAttenuation: kind !== 'stars', transparent: true, opacity: kind === 'stars' ? .9 : .7, depthWrite: false }));
+  pts.userData.kind = kind; return pts;
+}
+
+function skyDome(top, bottom) {
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: new THREE.Color(top) }, b: { value: new THREE.Color(bottom) } },
+    vertexShader: 'varying float h; void main(){ h=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'uniform vec3 a; uniform vec3 b; varying float h; void main(){ gl_FragColor=vec4(mix(b,a,smoothstep(-.2,.6,h)),1.); }' });
+  return new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), m);
+}
+
+function environment(scene, env, seed) {
+  const L = {};
+  if (env === 'space') {
+    scene.background = new THREE.Color('#02030a'); scene.add(points('stars', 2500, seed));
+    L.sun = new THREE.DirectionalLight('#fff4e0', 3.2); L.sun.position.set(-8, 3, 6); scene.add(L.sun, new THREE.AmbientLight('#4060a0', .12));
+  } else if (env === 'ocean') {
+    scene.background = new THREE.Color('#03243a'); scene.fog = new THREE.FogExp2('#06395a', .06);
+    L.sun = new THREE.DirectionalLight('#bfe8ff', 2.2); L.sun.position.set(2, 10, 3); scene.add(L.sun, new THREE.HemisphereLight('#3fa7d6', '#02121e', 1.1));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 120, 120), new THREE.MeshStandardMaterial({ color: '#8a7d5f', roughness: 1 }));
+    const pos = floor.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, (fbm(pos.getX(i) * .15, pos.getY(i) * .15, 0, seed, 4) - .5) * 2.4);
+    floor.geometry.computeVertexNormals(); floor.rotation.x = -Math.PI / 2; floor.position.y = -4; floor.receiveShadow = true; scene.add(floor);
+    const b = points('bubbles', 500, seed); scene.add(b);
+    for (let k = 0; k < 6; k++) { const ray = new THREE.Mesh(new THREE.PlaneGeometry(1.2 + hash(k, 0, 0, seed) * 2, 30), new THREE.MeshBasicMaterial({ color: '#9fe3ff', transparent: true, opacity: .05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      ray.position.set((hash(k, 1, 0, seed) - .5) * 16, 6, -4 - hash(k, 2, 0, seed) * 6); ray.rotation.z = .25; ray.userData.ray = k; scene.add(ray) }
+  } else if (env === 'sky') {
+    scene.add(skyDome('#3a7bd5', '#e9d8b4')); scene.fog = new THREE.Fog('#d8d2c0', 30, 140);
+    L.sun = new THREE.DirectionalLight('#fff1d6', 3); L.sun.position.set(-10, 14, 8); L.sun.castShadow = true; scene.add(L.sun, new THREE.HemisphereLight('#bcd7ff', '#6b5a3e', 1.2));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 160, 160), new THREE.MeshStandardMaterial({ color: '#c2a878', roughness: 1 }));
+    const pos = ground.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, (fbm(pos.getX(i) * .03, pos.getY(i) * .03, 0, seed, 4) - .5) * 6 * clamp(Math.hypot(pos.getX(i), pos.getY(i)) / 40));
+    ground.geometry.computeVertexNormals(); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  } else {   // studio: koyu stüdyo, yumuşak gölgeli zemin (tarih/teknoloji nesneleri)
+    scene.background = new THREE.Color('#0b0f16'); scene.fog = new THREE.Fog('#0b0f16', 20, 60);
+    L.sun = new THREE.SpotLight('#ffffff', 600, 0, .5, .6); L.sun.position.set(6, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(1024, 1024);
+    const rim = new THREE.DirectionalLight('#7fc8ff', 1.4); rim.position.set(-8, 4, -6); scene.add(L.sun, rim, new THREE.HemisphereLight('#9fb4c8', '#101418', .5));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: '#1a2230', roughness: .55, metalness: .2 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -2; floor.receiveShadow = true; scene.add(floor);
+  }
+  return L;
+}
+
+function makeObject(o, i, seed) {
+  const k = o.k, r = o.r || 1; let m;
+  const mat = () => new THREE.MeshStandardMaterial({ color: color(o.c || 'muted'), metalness: o.metal ?? .1, roughness: o.rough ?? .5,
+    emissive: o.glow ? color(o.c || 'amber') : new THREE.Color(0), emissiveIntensity: o.glow ? 1.2 : 0 });
+  if (k === 'planet') {
+    const p = PRESETS[o.preset] ? o.preset : 'rock', [map, bump] = presetTex(p, seed + i * 7);
+    const sun = p === 'sun', lava = p === 'lava';
+    const mm = sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(2.2, 1.6, 1.1) })
+      : new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: p === 'moon' || p === 'rock' || p === 'mars' ? 2.5 : .6, roughness: p === 'earth' ? .75 : .95, metalness: 0,
+        emissive: lava ? new THREE.Color('#ff5a1a') : new THREE.Color(0), emissiveMap: lava ? map : null, emissiveIntensity: lava ? .9 : 0 });
+    m = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(r, 128, 64), mm); body.castShadow = body.receiveShadow = !sun; m.add(body); m.userData.body = body;
+    if (p === 'earth') { const cl = new THREE.Mesh(new THREE.SphereGeometry(r * 1.015, 96, 48), new THREE.MeshStandardMaterial({ map: presetTex('clouds', seed)[0], transparent: true, depthWrite: false, roughness: 1 })); m.add(cl); m.userData.clouds = cl; m.add(atmosphere(r, '#5fb2ff')) }
+    else if (p === 'venus') m.add(atmosphere(r, '#ffd28a'));
+    else if (p === 'neptune') m.add(atmosphere(r, '#6fb0ff'));
+    else if (p === 'mars') m.add(atmosphere(r * .99, '#ff9a6a'));
+    else if (sun) { m.add(atmosphere(r * 1.05, '#ffb347')); const pl = new THREE.PointLight('#fff1d0', 400 * r * r, 0, 2); m.add(pl) }
+    if (o.ring || p === 'saturn' && o.ring !== false) m.add(ringMesh(r));
+    body.rotation.z = (o.tilt || (p === 'earth' ? 23.4 : 0)) * D2R;
+  } else if (k === 'sphere') { m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), mat()) }
+  else if (k === 'box') { const s = o.size || [1, 1, 1]; m = new THREE.Mesh(new THREE.BoxGeometry(...s), mat()) }
+  else if (k === 'cylinder') { m = new THREE.Mesh(new THREE.CylinderGeometry(o.r2 ?? r, r, o.h || 2, 64), mat()) }
+  else if (k === 'cone') { m = new THREE.Mesh(new THREE.ConeGeometry(r, o.h || 2, 64), mat()) }
+  else if (k === 'pyramid') { const g = new THREE.ConeGeometry(r, o.h || r * 1.3, 4, 1); g.rotateY(Math.PI / 4); const mm = mat(); mm.color = color(o.c || '#d9b77a'); mm.roughness = .95;
+    mm.map = presetTex('rock', seed + i)[0]; m = new THREE.Mesh(g, mm) }
+  else if (k === 'torus') { m = new THREE.Mesh(new THREE.TorusGeometry(r, o.tube || r * .25, 32, 96), mat()) }
+  else if (k === 'particles') { m = points(o.kind || 'dust', o.n || 600, seed + i) }
+  else if (k === 'orbitline') { const c = new THREE.EllipseCurve(0, 0, r, r * (o.ry ?? 1)).getPoints(160).map(p => new THREE.Vector3(p.x, 0, p.y));
+    m = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c), new THREE.LineDashedMaterial({ color: color(o.c || 'cyan'), dashSize: .3, gapSize: .2, transparent: true, opacity: .7 })); m.computeLineDistances() }
+  else if (k === 'arrow') { const a = new THREE.Vector3(...(o.from || [0, 0, 0])), b = new THREE.Vector3(...(o.to || [1, 0, 0])), d = b.clone().sub(a);
+    m = new THREE.ArrowHelper(d.clone().normalize(), a, d.length(), color(o.c || 'amber'), Math.min(.6, d.length() * .25), Math.min(.35, d.length() * .14)); m.userData.arrow = { a, d } }
+  else m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), mat());
+  if (m.isMesh) m.castShadow = m.receiveShadow = true;
+  if (k !== 'arrow') m.position.set(...(o.pos || [0, 0, 0]));
+  if (o.rot) m.rotation.set(...o.rot.map(x => x * D2R));
+  m.userData.o = o; m.userData.base = m.position.clone(); m.userData.r = r;
+  return m;
+}
+
+export function setup(palette) {
+  PAL = palette || {};
+  canvas = document.createElement('canvas'); canvas.width = Math.round(W * RS); canvas.height = Math.round(H * RS);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1); renderer.setSize(canvas.width, canvas.height, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  composer = new EffectComposer(renderer); rpass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
+  bloom = new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .55, .5, .82);
+  composer.addPass(rpass); composer.addPass(bloom); composer.addPass(new OutputPass());
+  return canvas;
+}
+
+function build(sc, idx) {
+  const scene = new THREE.Scene(), seed = idx * 101 + 7, env = sc.env || 'space';
+  const lights = environment(scene, env, seed);
+  const objs = (sc.objects || []).map((o, i) => { const m = makeObject(o, i, seed); scene.add(m); return m });
+  const cam = new THREE.PerspectiveCamera(sc.camera?.fov || 60, W / H, .05, 2000);
+  // kamera verilmemişse: en büyük nesneyi dikey ekranın genişliğine sığdır
+  if (!sc.camera?.pos) { const R = Math.max(1, ...(sc.objects || []).filter(o => o.k !== 'particles' && o.k !== 'arrow').map(o => (o.r || 1) * (o.ring || o.preset === 'saturn' ? 2.3 : 1) + Math.hypot(...(o.pos || [0, 0, 0])))); const hf = Math.atan(Math.tan(cam.fov * D2R / 2) * W / H); sc.camera = Object.assign({}, sc.camera, { pos: [0, R * .35, R * 1.45 / Math.tan(hf)] }) }
+  return sc._3d = { scene, cam, objs, lights, env };
+}
+
+// u: sahne içi saniye. Dönen: 2D katmanda çizilecek etiketler [{x,y,text,c,a}]
+export function render(sc, idx, u) {
+  const S = sc._3d || build(sc, idx), dur = sc.dur, labels = [];
+  for (const m of S.objs) {
+    const o = m.userData.o, base = m.userData.base;
+    const appear = o.at ? ease(seg(u, o.at, o.at + .8)) : 1; m.visible = appear > .01;
+    let sc0 = o.grow ? THREE.MathUtils.lerp(o.grow.from ?? 0, o.grow.to ?? 1, ease(seg(u, o.grow.at || 0, (o.grow.at || 0) + (o.grow.dur || 1.5)))) : 1;
+    if (o.k !== 'arrow' && o.k !== 'particles' && o.k !== 'orbitline') m.scale.setScalar(Math.max(.001, sc0 * (o.at ? .6 + .4 * appear : 1)));
+    const p = base.clone();
+    if (o.move) { const f = ease(seg(u, o.move.at || 0, (o.move.at || 0) + (o.move.dur || 2))); p.lerp(new THREE.Vector3(...o.move.to), f) }
+    if (o.orbit) { const a = ((o.orbit.phase || 0) + (o.orbit.speed ?? 30) * u) * D2R, c = o.orbit.center || [0, 0, 0], R = o.orbit.r || 4;
+      p.set(c[0] + R * Math.cos(a), c[1], c[2] + R * Math.sin(a) * (o.orbit.ry ?? 1)) }
+    if (o.bob) p.y += Math.sin(u * 2.2 + base.x) * o.bob;
+    if (o.k !== 'arrow') m.position.copy(p);
+    const spin = (o.spin ?? (o.k === 'planet' ? 12 : 0)) * D2R * u;
+    if (o.k === 'planet') { m.userData.body.rotation.y = spin; if (m.userData.clouds) m.userData.clouds.rotation.y = spin * 1.25 + .3 }
+    else if (spin) m.rotation.y = (o.rot ? o.rot[1] * D2R : 0) + spin;
+    if (o.k === 'particles') { const kind = m.userData.kind; if (kind !== 'stars') m.position.y = base.y + (kind === 'bubbles' ? 1 : kind === 'snow' ? -1 : .15) * (u % 30) }
+    if (o.k === 'arrow') { const { a, d } = m.userData.arrow, f = ease(seg(u, o.at || 0, (o.at || 0) + .8)); m.setLength(Math.max(.01, d.length() * f), Math.min(.6, d.length() * .25) * f + .001, Math.min(.35, d.length() * .14) * f + .001) }
+    if (o.label && m.visible) {   // etiketi nesnenin üst kenarına yerleştir
+      const top = p.clone(); top.y += (m.userData.r || .5) * sc0 * (o.k === 'planet' ? 1.15 : 1) + .2; if (o.k === 'arrow') top.copy(new THREE.Vector3(...o.to));
+      labels.push({ v: top, text: o.label, c: o.lc || 'white', a: appear * seg(u, (o.at || 0) + .3, (o.at || 0) + .9) });
+    }
+  }
+  for (const ch of S.scene.children) if (ch.userData.ray !== undefined) ch.material.opacity = .04 + .03 * Math.sin(u * 1.3 + ch.userData.ray * 1.7);
+  // kamera: varsayılan nesneleri çerçeveler; "to" ile sahne boyunca kayar, "orbit" ile etrafında döner
+  const c = sc.camera || {}, f = ease(seg(u, c.at || 0, (c.at || 0) + (c.dur || dur)));
+  const pos0 = new THREE.Vector3(...(c.pos || [0, 1.5, 9])), look0 = new THREE.Vector3(...(c.look || [0, 0, 0]));
+  const pos = c.to?.pos ? pos0.clone().lerp(new THREE.Vector3(...c.to.pos), f) : pos0, look = c.to?.look ? look0.clone().lerp(new THREE.Vector3(...c.to.look), f) : look0;
+  if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
+  pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
+  S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
+  rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = S.env === 'space' ? .7 : .35;
+  composer.render();
+  return { canvas, labels: labels.map(l => { const v = l.v.clone().project(S.cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, text: l.text, c: l.c, a: l.a, vis: v.z < 1 } }) };
+}

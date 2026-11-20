@@ -74,7 +74,25 @@ HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0
  yoyo:true = gidip gelme (titreşim, salınım, yay gibi). Örnek: tekerlek yuvarlanması {"k":"circle",...,"move":{"dx":300,"rot":360,"at":1,"dur":2}};
  ray üzerinde yana salınan dingil {"move":{"dx":40,"at":1,"dur":1.2,"yoyo":true}}; aşağı inen yük {"k":"rect",...,"move":{"dy":60,"at":1.5,"dur":1}}.
  Bağlı parçalara (ör. tekerlek + aks + etiket) AYNI move'u ver ki birlikte hareket etsinler.
-KURALLAR: ilk sahne hook, son sahne outro. Videonun çoğu ÇİZİM olsun: EN AZ 3 diagram sahnesi; compare/steps/fact toplamda en fazla 1.
+GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en etkileyici kısmı BUNLAR olsun):
+ {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["en fazla 2 satır, ≤28 karakter, *vurgu*"],"objects":[...],"camera":{...},"say":"..."}
+ env: space = yıldızlı uzay + güneş ışığı | ocean = su altı (sis, ışık hüzmeleri, kabarcıklar, kum zemin) |
+      sky = gökyüzü + çöl/arazi zemini, gölgeli (antik yapılar, yeryüzü ölçekleri) | studio = koyu stüdyo, spot ışık, yansıyan zemin (nesneler, makineler).
+ Birimler metre gibi düşün; sahne merkezi [0,0,0], y yukarı. Kamera verilmezse nesneler otomatik çerçevelenir (çoğu zaman camera VERME).
+ NESNELER ("k"):
+  planet {"k":"planet","preset":"earth|mars|venus|jupiter|saturn|neptune|moon|sun|ice|lava|rock","r":1.5,"pos":[0,0,0],"spin":20,"label":"Dünya"}
+     -> gerçekçi prosedürel gezegen (earth: bulut + atmosfer, saturn: halka, sun: parlayan ve ışık veren yıldız). "ring":true her gezegene halka ekler.
+  sphere/box/cylinder/cone/torus/pyramid: {"k":"box","size":[2,1,1]} {"k":"cylinder","r":1,"h":2} {"k":"pyramid","r":9,"h":9} {"k":"torus","r":1.5,"tube":.3}
+     "c": renk adı ya da "#rrggbb", "metal":0-1, "rough":0-1, "glow":true (kendi ışığını yayar), "rot":[x,y,z] derece.
+  particles {"k":"particles","kind":"stars|bubbles|dust|snow","n":600}   orbitline {"k":"orbitline","r":4} (yörünge çizgisi)
+  arrow {"k":"arrow","from":[x,y,z],"to":[x,y,z],"c":"amber","at":1}
+ HAREKET (her nesneye): "spin": derece/sn (kendi ekseninde) | "orbit":{"r":4,"speed":30,"center":[0,0,0]} (yörüngede dolanır) |
+  "move":{"to":[x,y,z],"at":1,"dur":2} | "grow":{"from":0.2,"to":1,"at":1,"dur":1.5} (büyüyerek ölçek farkı göster) | "bob":0.3 (süzülme) | "at": saniye (o anda belirir)
+  "label": nesnenin üstünde etiket (≤26 karakter).
+ KAMERA (isteğe bağlı): {"pos":[0,2,9],"look":[0,0,0],"to":{"pos":[0,1,5]}} (sahne boyunca yaklaş) ya da "orbit":40 (sahne boyunca etrafında 40° dön).
+ Boyut karşılaştırmada nesneleri GERÇEK oranlarında ver (ör. Dünya r=1 ise Jüpiter r=11) ve kamerayı geriye al ya da grow kullan.
+KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
+ s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
 HER diagram sahnesinde en az bir hareketli eleman (move) olsun: konunun mekanizmasını hareketle göster (kayma, dönme, salınım, akış).
 Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); şekiller dolu malzeme kullansın (solid/stones/earth/hatch), elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin.
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""

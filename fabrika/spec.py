@@ -3,7 +3,10 @@ Küçük kusurlar ONARILIR (uzun yazı motor tarafından küçültülür/kısalt
 yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN listesine yazılır."""
 WARN = []
 
-TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro"}
+TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d"}
+ENVS = {"space", "ocean", "sky", "studio"}
+K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow"}
+PRESETS3D = {"earth", "mars", "venus", "jupiter", "saturn", "neptune", "ice", "moon", "rock", "sun", "lava"}
 KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon", "gear"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
 FILLS = {"none", "solid", "hatch", "stones", "dots", "earth"}
@@ -165,6 +168,57 @@ def _element(el, i, dur):
     return out
 
 
+def _vec(v, what, lim=200):
+    if not (isinstance(v, list) and len(v) == 3):
+        raise SpecError(f"{what} [x,y,z] olmalı")
+    return [_num(x, -lim, lim, what) for x in v]
+
+
+def _obj3d(o, i, dur):
+    if not isinstance(o, dict) or o.get("k") not in K3D:
+        raise SpecError(f"k şunlardan biri olmalı: {sorted(K3D)}")
+    out, w = {"k": o["k"]}, f"objects[{i}]"
+    for key in ("r", "h", "r2", "tube", "ry"):
+        if key in o:
+            out[key] = _num(o[key], .02, 60, f"{w}.{key}")
+    for key in ("pos", "rot", "from", "to"):
+        if key in o:
+            out[key] = _vec(o[key], f"{w}.{key}", 400 if key == "rot" else 200)
+    if "size" in o:
+        out["size"] = [_num(x, .02, 60, f"{w}.size") for x in _vec(o["size"], f"{w}.size")]
+    if o["k"] == "planet":
+        out["preset"] = o.get("preset") if o.get("preset") in PRESETS3D else "rock"
+    if o["k"] == "particles":
+        out["kind"] = o.get("kind") if o.get("kind") in ("stars", "bubbles", "dust", "snow") else "dust"
+        out["n"] = int(_num(o.get("n", 500), 50, 3000, f"{w}.n"))
+    if o["k"] == "arrow" and not ("from" in out and "to" in out):
+        raise SpecError("arrow için from ve to gerekli")
+    if isinstance(o.get("c"), str) and (o["c"] in COLORS or (o["c"].startswith("#") and len(o["c"]) == 7)):
+        out["c"] = o["c"]
+    for key, lo, hi in (("spin", -720, 720), ("tilt", -90, 90), ("metal", 0, 1), ("rough", 0, 1), ("bob", 0, 3), ("at", 0, dur)):
+        if key in o:
+            out[key] = _num(o[key], lo, hi, f"{w}.{key}")
+    for key in ("glow", "ring"):
+        if key in o:
+            out[key] = bool(o[key])
+    if "label" in o:
+        out["label"] = _text(o["label"], 26, f"{w}.label")
+    if isinstance(o.get("move"), dict) and "to" in o["move"]:
+        m = o["move"]
+        out["move"] = {"to": _vec(m["to"], f"{w}.move.to"), "at": _num(m.get("at", 0), 0, dur, f"{w}.move.at"), "dur": _num(m.get("dur", 2), .2, dur, f"{w}.move.dur")}
+    if isinstance(o.get("orbit"), dict):
+        m = o["orbit"]
+        out["orbit"] = {"r": _num(m.get("r", 4), .2, 100, f"{w}.orbit.r"), "speed": _num(m.get("speed", 30), -720, 720, f"{w}.orbit.speed"),
+                        "phase": _num(m.get("phase", 0), -360, 360, f"{w}.orbit.phase")}
+        if "center" in m:
+            out["orbit"]["center"] = _vec(m["center"], f"{w}.orbit.center")
+    if isinstance(o.get("grow"), dict):
+        m = o["grow"]
+        out["grow"] = {"from": _num(m.get("from", 0), 0, 50, f"{w}.grow.from"), "to": _num(m.get("to", 1), .01, 50, f"{w}.grow.to"),
+                       "at": _num(m.get("at", 0), 0, dur, f"{w}.grow.at"), "dur": _num(m.get("dur", 1.5), .2, dur, f"{w}.grow.dur")}
+    return out
+
+
 def _scene(sc, idx):
     if not isinstance(sc, dict) or sc.get("type") not in TYPES:
         raise SpecError(f"scenes[{idx}].type şunlardan biri olmalı: {sorted(TYPES)}")
@@ -210,6 +264,36 @@ def _scene(sc, idx):
     elif t == "fact":
         out["big"] = _lines(sc.get("big"), 1, 2, 14, f"{w}.big")
         out["text"] = _text(sc.get("text"), 120, f"{w}.text")
+    elif t == "s3d":
+        out["env"] = sc.get("env") if sc.get("env") in ENVS else "space"
+        objs = sc.get("objects")
+        if not isinstance(objs, list):
+            raise SpecError(f"{w}.objects liste olmalı")
+        good = []
+        for i, o in enumerate(objs[:16]):
+            try:
+                good.append(_obj3d(o, i, out["dur"]))
+            except SpecError as ex:
+                WARN.append(f"{w}.objects[{i}] atıldı: {ex}")
+        if not any(o["k"] not in ("particles", "arrow", "orbitline") for o in good):
+            raise SpecError(f"{w}: en az bir katı 3D nesne olmalı")
+        out["objects"] = good
+        cam = sc.get("camera")
+        if isinstance(cam, dict):
+            c = {}
+            for key in ("pos", "look"):
+                if key in cam:
+                    c[key] = _vec(cam[key], f"{w}.camera.{key}")
+            if isinstance(cam.get("to"), dict):
+                c["to"] = {k: _vec(cam["to"][k], f"{w}.camera.to.{k}") for k in ("pos", "look") if k in cam["to"]}
+            if "orbit" in cam:
+                c["orbit"] = _num(cam["orbit"], -360, 360, f"{w}.camera.orbit")
+            if "fov" in cam:
+                c["fov"] = _num(cam["fov"], 25, 90, f"{w}.camera.fov")
+            if c:
+                out["camera"] = c
+        if sc.get("caption"):
+            out["caption"] = _lines(sc["caption"], 1, 2, 28, f"{w}.caption")
     elif t == "outro":
         if sc.get("text"):
             out["text"] = _text(sc["text"], 80, f"{w}.text")
@@ -231,7 +315,7 @@ def validate(spec, require_diagram=True):
         raise SpecError("en az 3 kullanılabilir sahne olmalı")
     if scenes[0]["type"] != "hook" or scenes[-1]["type"] != "outro":
         raise SpecError("ilk sahne 'hook', son sahne 'outro' olmalı")
-    if require_diagram and not any(s["type"] == "diagram" for s in scenes):
+    if require_diagram and not any(s["type"] in ("diagram", "s3d") for s in scenes):
         raise SpecError("en az bir 'diagram' sahnesi olmalı")
     total = sum(s["dur"] for s in scenes)
     if total > 45:

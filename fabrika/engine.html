@@ -1,5 +1,8 @@
 <!doctype html><meta charset="utf-8">
 <body style="margin:0;background:#000"><canvas id="c" width="1080" height="1920"></canvas>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script>window.__3dReady = new Promise((ok, no) => { window.__e3ok = ok; window.__e3no = no; setTimeout(() => no(new Error('3D motoru yüklenemedi')), 20000) });</script>
+<script type="module">import * as E from './engine3d.js'; window.E3 = E; window.__e3ok();</script>
 <script>
 // Fabrika sahne motoru: spec(JSON) -> 1080x1920 canvas kareleri. Stil: "blueprint" (mühendislik çizimi).
 const W = 1080, H = 1920, ctx = document.getElementById('c').getContext('2d');
@@ -15,6 +18,7 @@ async function init(spec) {
     const f = new FontFace(fam, `url(data:font/${fmt};base64,${b64})`); await f.load(); document.fonts.add(f);
   }
   T = [0]; for (const sc of S.scenes) T.push(T[T.length - 1] + sc.dur); TOTAL = T[T.length - 1];
+  if (S.scenes.some(sc => sc.type === 's3d')) { await window.__3dReady; window.E3.setup(P) }
   draw(0); return TOTAL;
 }
 const parseHL = s => String(s).split('*').map((t, i) => ({ t, hl: i % 2 === 1 })).filter(x => x.t);
@@ -327,10 +331,24 @@ function sOutro(sc, u) {   // kanal adı / takip çağrısı yalnızca markada t
   if (B.cta) { const pa = eo(seg(u, 1, 1.5)), pulse = 1 + .03 * Math.sin(u * 6); ctx.save(); ctx.globalAlpha = pa; ctx.translate(540, y + 40); ctx.scale(pulse, pulse); ctx.fillStyle = P.amber; ctx.beginPath(); ctx.roundRect(-230, -52, 460, 104, 26); ctx.fill();
     ctx.fillStyle = P.bg; ctx.font = mono(42); ctx.letterSpacing = '4px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(B.cta, 0, 3); ctx.restore() }
 }
+// ---- gerçek 3D sahne (three.js): 3D kare + üstüne etiket ve altyazı
+function s3d(sc, u, i) {
+  const r = window.E3.render(sc, i, u), fade = eo(seg(u, 0, .35));
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.globalAlpha = fade; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(r.canvas, 0, 0, W, H); ctx.restore();
+  const g = ctx.createLinearGradient(0, H * .62, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * .62, W, H * .38);
+  for (const l of r.labels) { if (!l.vis || l.a <= 0) continue; ctx.save(); ctx.globalAlpha = l.a * fade; ctx.font = mono(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const x = clamp(l.x, 140, W - 140), y = clamp(l.y - 40, 220, 1350), w = ctx.measureText(l.text).width + 34;
+    ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(clamp(l.x, 0, W), clamp(l.y, 0, H)); ctx.lineTo(x, y + 26); ctx.stroke();
+    ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 52, 12); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[l.c] || P.white; ctx.fillText(l.text, x, y + 2); ctx.restore() }
+  if (sc.caption) caption(sc.caption, u);
+  ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(T[i] / TOTAL + u / TOTAL), 8);
+}
 const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, fact: sFact, outro: sOutro };
 function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
-  const sc = S.scenes[i], u = t - T[i]; bg(t, i);
+  const sc = S.scenes[i], u = t - T[i];
+  if (sc.type === 's3d') return s3d(sc, u, i);
+  bg(t, i);
   ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); SC[sc.type](sc, u); ctx.restore();
 }
 window.init = init; window.draw = draw;

@@ -20,11 +20,32 @@ def _fonts(brand):
     return out
 
 
+GL_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]   # GPU'suz sunucuda yazılımsal WebGL
+TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json"}
+
+
 def _launch(p):
     try:
-        return p.chromium.launch()
+        return p.chromium.launch(args=GL_ARGS)
     except Exception:                      # indirilmiş chromium yoksa runner'daki Chrome'u dene
-        return p.chromium.launch(channel="chrome")
+        return p.chromium.launch(channel="chrome", args=GL_ARGS)
+
+
+def _open(b):
+    """engine.html'i sahte bir http kökünden aç: ES modülleri (three.js) file:// üzerinden yüklenmez."""
+    pg = b.new_page(viewport={"width": 1080, "height": 1920})
+    base = Path(__file__).parent
+
+    def serve(route):
+        rel = route.request.url.split("fabrika.local/", 1)[1].split("?")[0]
+        f = (base / rel).resolve()
+        if base not in f.parents or not f.is_file():
+            return route.fulfill(status=404, body="")
+        route.fulfill(status=200, body=f.read_bytes(), headers={"content-type": TYPES.get(f.suffix, "application/octet-stream")})
+    pg.route("http://fabrika.local/**", serve)
+    pg.on("console", lambda m: m.type == "error" and print("motor:", m.text[:200]))
+    pg.goto("http://fabrika.local/engine.html")
+    return pg
 
 
 def render_spec(spec, out_path, audio_path=None):
@@ -34,8 +55,7 @@ def render_spec(spec, out_path, audio_path=None):
     frames = tempfile.mkdtemp()
     with sync_playwright() as p:
         b = _launch(p)
-        pg = b.new_page(viewport={"width": 1080, "height": 1920})
-        pg.goto("file://" + str(Path(__file__).with_name("engine.html")))
+        pg = _open(b)
         total = pg.evaluate("spec => init(spec)", full)
         n = int(total * FPS)
         for i in range(n):
@@ -66,8 +86,7 @@ def contact_sheet(spec, out_path):
         t0 += sc["dur"]
     with sync_playwright() as p:
         b = _launch(p)
-        pg = b.new_page(viewport={"width": 1080, "height": 1920})
-        pg.goto("file://" + str(Path(__file__).with_name("engine.html")))
+        pg = _open(b)
         pg.evaluate("spec => init(spec)", full)
         for i, t in enumerate(times):
             pg.evaluate(f"draw({t})")
