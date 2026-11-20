@@ -2,10 +2,10 @@
 channels:
   - id: demiryolu_tr
     niche: >-
-      genel mühendislik "nasıl çalışır": ulaşım (demiryolu, havacılık, denizcilik, otomotiv, metro),
-      enerji (santraller, rüzgar, güneş, şebeke, batarya), makine (motor, pompa, dişli, rulman, hidrolik),
-      elektrik-elektronik, inşaat ve yapılar (köprü, baraj, tünel, gökdelen), gündelik teknoloji
-      (asansör, klima, buzdolabı, fren, kilit). Konuyu kendin seç, alanları dönüşümlü kullan, tekrar etme
+      şaşırtıcı ve doğrulanabilir bilgiler, "bunu biliyor muydun?" tadında: uzay (gezegenler, yıldızlar, kara delikler,
+      uzay görevleri), bilim (fizik, kimya, biyoloji, insan vücudu, teknoloji ve mühendislik harikaları), okyanus (derin deniz
+      canlıları, akıntılar, keşifler) ve tarih (antik mühendislik, keşifler, buluşlar, kayıp uygarlıklar).
+      Alanları dönüşümlü kullan, tekrar etme; her video tek bir şaşırtıcı bilgiyi çizerek açıklasın
     language: tr                 # videolar Türkçe (İngilizce içerik için ayrı kanal var)
     tone: "meraklı, enerjik, ilk cümlede güçlü kanca; sade, günlük Türkçe"
     videos_per_day: 1
@@ -23,7 +23,7 @@ channels:
       voice: true                # true = ücretsiz Türkçe seslendirme (edge-tts); olmazsa sessiz devam eder
       duration_sec: 24
       aspect: "9:16"
-      style: "mühendislik çizimi (blueprint)"
+      style: "çizerek anlatan bilim illüstrasyonu (blueprint)"
 
   # - id: ikinci_kanal
   #   niche: "..."

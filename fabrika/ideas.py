@@ -82,7 +82,7 @@ Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
     ex = EXAMPLE.read_text(encoding="utf-8")
-    p = f"""Sen bir mühendislik (\"nasıl çalışır\") kanalının senaristisin: mühendislik çizimi (blueprint) tarzında, çizerek anlatan kısa dikey videolar.
+    p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.
 Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
 Niş: {ch['niche']}
 Dil: {ch['language']}   Ton: {ch['tone']}
