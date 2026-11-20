@@ -10,7 +10,8 @@ sources:
   - code: channels.yaml
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
-verified_at: 431ae42
+  - code: fabrika/video.py
+verified_at: de14a63
 ---
 
 # Çalışma akışı
@@ -67,6 +68,17 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 
 > ⚠️ Telegram komutları (`/youtube`, `/uret`) yalnızca bir çalışma sırasında okunur. Harici
 > zamanlayıcı yokken komut saatlerce bekleyebilir; `step=review` ile elle tetiklemek gerekir.
+
+## Kalite döngüsü
+
+Öz denetim (`fabrika/ideas.py` critique) her videoya 1-10 puan ve en zayıf 1-3 yön verir. `fabrika/main.py`
+`_record_score` bunu `meta["scores"]` içinde son 30 video olarak saklar. Sonraki fikir isteminde önceki puan ve
+zayıf yönler "bu video önceki videodan daha iyi olmalı" hedefiyle verilir. Otomatik yayında `meta["best"]`, son 10
+videonun en yüksek puanlısından seçilir. `step=preview` bir test videosunu yayınlamadan sadece Telegram'a gönderir.
+
+> ⚠️ Telegram'a yazılan her komut olmayan mesaj kalıcı not olur ve fikir istemine "hepsine MUTLAKA uy" diye girer.
+> 20 Kasım'da tek not "Durdur" idi; Claude bu yüzden senaryo yazmayı reddetti ve her gün yedek şablon üretildi.
+> Notları `/notlar` ile gör, `/notsil` ile temizle.
 
 İlgili: depolama GitHub Releases'te (`fabrika/storage.py`), çizim motoru
 `fabrika/engine.html`; bunların sayfaları henüz yok.

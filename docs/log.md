@@ -17,3 +17,4 @@ Append-only. Newest entries at the bottom.
 ## [2026-11-20] fix | YouTube token, Claude CLI kurulumu, yedek şablon
 
 - `calisma-akisi` sayfasına 4 tuzak eklendi (yedek şablon, npm allow-scripts, OAuth Testing modu, Telegram komut gecikmesi).
+- [2026-11-20] Kalite puanı döngüsü ve preview adımı eklendi; yedek şablonun asıl nedeni: 'Durdur' notu.
