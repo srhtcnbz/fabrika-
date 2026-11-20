@@ -80,6 +80,25 @@ Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); 
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 
+FORMATS = [
+    "TEK MEKANİZMA: tek bir şaşırtıcı olguyu adım adım, hareketli bir kesit/diyagramla çöz",
+    "BOYUT KARŞILAŞTIRMA: akıl almaz bir ölçeği bilinen nesnelerle yan yana göstererek hissettir",
+    "MİT ve GERÇEK: yaygın bir yanlış inanışı çürüt, gerçeği çizerek göster",
+    "ZAMAN ÇİZELGESİ: bir olayın/keşfin saniye saniye ya da yıl yıl nasıl geliştiğini anlat",
+    "YA ŞÖYLE OLSAYDI: bir varsayım (ör. Ay olmasaydı) ve bilimsel sonuçlarını göster",
+    "SAYIYLA ŞOK: tek bir inanılmaz rakamla aç, o rakamın nereden geldiğini çizerek açıkla",
+    "İÇ YAPI: bir şeyin (gezegen, canlı, antik yapı) içini katman katman açarak göster",
+]
+
+
+def _variety(history):
+    """Her gün farklı anlatım kalıbı + önceki videoların yapısını tekrar etmeme talimatı (videolar birbirinin kopyası olmasın)."""
+    f = FORMATS[len(history) % len(FORMATS)]
+    return (f"\nBU VİDEONUN ANLATIM KALIBI (zorunlu): {f}.\n"
+            "Önceki videolara BENZEMESİN: farklı hook cümlesi kalıbı, farklı sahne sırası ve sahne sayısı, farklı renk ağırlığı, "
+            "farklı kamera/hareket fikri kullan. Aynı açılış kelimesiyle ('Biliyor muydun' gibi) art arda iki video başlatma.\n")
+
+
 def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.
@@ -96,7 +115,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_extras(notes, best, scores)}
+{_variety(history)}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -117,7 +136,7 @@ def _extras(notes, best, scores=None):
                 f"Bu video önceki videodan DAHA İYİ olmalı. Önceki videonun zayıf yönleri, bunları mutlaka düzelt:\n- "
                 + "\n- ".join(last.get("weak") or ["(yok)"]) + "\n")
     if best:
-        out += ("\nKANAL SAHİBİNİN ONAYLADIĞI SON VİDEO (bu kalite ve tarzı hedefle, konuyu kopyalama):\n"
+        out += ("\nKANAL SAHİBİNİN ONAYLADIĞI SON VİDEO (bu KALİTE seviyesini hedefle; konusunu, yapısını ve sahne sırasını KOPYALAMA):\n"
                 + json.dumps(best, ensure_ascii=False)[:9000] + "\n")
     if notes:
         out += "\nKANAL SAHİBİNİN GERİ BİLDİRİMLERİ (hepsine MUTLAKA uy, en yenisi en önemli):\n- " + "\n- ".join(notes[-15:]) + "\n"
