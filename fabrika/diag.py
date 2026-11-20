@@ -49,3 +49,10 @@ if T and (C or os.environ.get("GITHUB_REPOSITORY")):
         notify.info(msg)
     except Exception:
         pass
+
+# Claude (fikir üretimi) gerçekten cevap veriyor mu?
+try:
+    from . import ideas
+    print("✅ Claude cevap verdi:", ideas._ask("Sadece OK yaz.").strip()[:40])
+except Exception as e:
+    print("❌ Claude çalışmıyor:", type(e).__name__, str(e)[:300])
