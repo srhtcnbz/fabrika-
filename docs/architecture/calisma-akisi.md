@@ -11,7 +11,7 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: de14a63
+verified_at: 5246957
 ---
 
 # Çalışma akışı
@@ -74,7 +74,8 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 Öz denetim (`fabrika/ideas.py` critique) her videoya 1-10 puan ve en zayıf 1-3 yön verir. `fabrika/main.py`
 `_record_score` bunu `meta["scores"]` içinde son 30 video olarak saklar. Sonraki fikir isteminde önceki puan ve
 zayıf yönler "bu video önceki videodan daha iyi olmalı" hedefiyle verilir. Otomatik yayında `meta["best"]`, son 10
-videonun en yüksek puanlısından seçilir. `step=preview` bir test videosunu yayınlamadan sadece Telegram'a gönderir.
+videonun en yüksek puanlısından seçilir. Videolar birbirine benzemesin diye `fabrika/ideas.py` `FORMATS` listesinden her gün sırayla farklı bir anlatım kalıbı
+(mit/gerçek, boyut karşılaştırma, zaman çizelgesi…) zorunlu tutulur. `step=preview` bir test videosunu yayınlamadan sadece Telegram'a gönderir.
 
 > ⚠️ Telegram'a yazılan her komut olmayan mesaj kalıcı not olur ve fikir istemine "hepsine MUTLAKA uy" diye girer.
 > 20 Kasım'da tek not "Durdur" idi; Claude bu yüzden senaryo yazmayı reddetti ve her gün yedek şablon üretildi.
