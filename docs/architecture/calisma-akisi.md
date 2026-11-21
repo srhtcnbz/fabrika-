@@ -75,6 +75,12 @@ Bota iletilen (forward) bir video, sonraki `review` adımında indirilir ve baş
 > ⚠️ Telegram botları en fazla 20 MB indirebilir; daha büyük video elle yüklenmeli. Elle yüklenen videonun `day` alanı
 > `-elle` ile biter ki günlük kotaya sayılmasın.
 
+## Gündem ve bilgi doğrulama
+
+`meta["gundem"]` (radarın bulduğu tarihli konular) fikir istemine girer; tarihi 0-3 gün içindeki konu varsa video ona ayrılır
+(`fabrika/ideas.py` `_gundem_note`). Her senaryo üretimden önce Claude'a web araçlarıyla doğrulatılır (`fact_check`); düzeltmeler
+Telegram'a "📚 Bilgi doğrulaması düzeltti" olarak gelir. Doğrulama ~3-5 dk ekler; çalışma ~21 dk.
+
 ## Kalite döngüsü
 
 Öz denetim (`fabrika/ideas.py` critique) her videoya 1-10 puan ve en zayıf 1-3 yön verir. `fabrika/main.py`
