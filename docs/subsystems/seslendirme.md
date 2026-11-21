@@ -7,7 +7,7 @@ sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: 0d87bf2
+verified_at: 0cf50f4
 ---
 
 # Seslendirme ve ses karışımı

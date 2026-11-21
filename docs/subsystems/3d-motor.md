@@ -10,7 +10,7 @@ sources:
   - code: fabrika/spec.py
   - code: fabrika/ideas.py
   - code: fabrika/assets3d/KAYNAK.txt
-verified_at: 771ea64
+verified_at: 0cf50f4
 ---
 
 # Gerçek 3D motor
