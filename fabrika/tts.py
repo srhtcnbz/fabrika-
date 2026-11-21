@@ -161,7 +161,10 @@ def _whisper_words(path):
         return None
     try:
         m = WhisperModel(os.environ.get("FABRIKA_ASR_MODEL", "base"), device="cpu", compute_type="int8")
-        segs, _ = m.transcribe(path, language="tr", word_timestamps=True, vad_filter=False, beam_size=1)
+        import numpy as np                     # sesi ffmpeg ile çöz: faster-whisper'ın PyAV yolu yeni PyAV ile bozuk (metadata_errors)
+        raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                             capture_output=True, check=True).stdout
+        segs, _ = m.transcribe(np.frombuffer(raw, np.float32).copy(), language="tr", word_timestamps=True, vad_filter=False, beam_size=1)
         return [(w.start, w.end, w.word.strip()) for sg in segs for w in (sg.words or []) if w.word.strip()]
     except Exception as e:
         import traceback
