@@ -7,7 +7,7 @@ sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: 771ea64
+verified_at: 0d87bf2
 ---
 
 # Seslendirme ve ses karışımı
@@ -48,3 +48,6 @@ harf sayısına göre konuşma süresine yayılır (`_proportional`). edge-tts y
 Sonuç her sahnede `words` alanına yazılır (`_assemble`).
 
 > ⚠️ Ekranda Whisper'ın duyduğu değil, senaryodaki yazım gösterilir; Whisper yalnızca zamanlama içindir (Türkçe tanıma hataları altyazıya sızmaz).
+
+> ⚠️ faster-whisper dosyayı PyAV ile açar; yeni PyAV sürümünde `open()` artık `metadata_errors` almıyor ve tanıma TypeError ile düşüyordu.
+> `_whisper_words` sesi ffmpeg ile 16 kHz float diziye çevirip modele dizi olarak verir. `step=asr` yalnızca tanımayı test eder.
