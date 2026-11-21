@@ -8,14 +8,16 @@ from . import spec as specmod
 EXAMPLE = Path(__file__).with_name("example_spec.json")
 
 
-def _ask(prompt, image=None):
-    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or image:
-        cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "4" if image else "1"]
+def _ask(prompt, image=None, web=False):
+    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or image or web:
+        cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "20" if web else "4" if image else "1"]
         if image:
             cmd += ["--allowedTools", "Read"]
+        if web:
+            cmd += ["--allowedTools", "WebSearch,WebFetch"]
         if os.environ.get("FABRIKA_MODEL"):
             cmd += ["--model", os.environ["FABRIKA_MODEL"]]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600 if web else 300)
         if r.returncode != 0:
             raise RuntimeError(f"claude CLI hata: {r.stderr[:500]}")
         return r.stdout
@@ -130,6 +132,60 @@ def _theme_note(ch):
 
 
 LAST_FORMAT = [None]
+GUNDEM = [[]]   # radarın bulduğu gündem konuları [{"konu","tarih","not"}] (main.generate doldurur)
+
+
+def _gundem_note(history):
+    import datetime as dt
+    today = dt.date.today()
+    items = []
+    for g in GUNDEM[0] or []:
+        try:
+            d = dt.date.fromisoformat(str(g.get("tarih", ""))[:10])
+        except ValueError:
+            d = None
+        if d and not (-3 <= (d - today).days <= 10):
+            continue
+        if any(str(g.get("konu", ""))[:20].lower() in h.lower() for h in history):
+            continue
+        items.append(f"- {g.get('konu')} (tarih: {g.get('tarih', '?')}){': ' + g['not'] if g.get('not') else ''}")
+    if not items:
+        return ""
+    return ("\nGÜNDEM (insanların şu günlerde aradığı konular; izlenme için çok değerli):\n" + "\n".join(items[:6])
+            + f"\nBugün {today.isoformat()}. Tarihi 0-3 gün içinde olan bir gündem konusu varsa bu videoyu ona ayır ve başlıkta "
+              "zamanlamayı kullan (ör. 'Bu gece...', 'Yarın gökyüzünde...'). Yoksa normal konu seç. Gündem bilgileri doğrulanmamış olabilir, "
+              "yalnızca emin olduğun bilgileri kullan.\n")
+
+
+FACT = """Aşağıda kısa bir bilgi videosunun senaryosu (JSON) var. Videodaki her somut iddiayı (tarih, rakam, isim, olay) web'de
+güvenilir kaynaklardan (NASA, ESA, üniversite, ansiklopedi, resmi kurumlar) DOĞRULA. Bugün {today}.
+Hepsi doğruysa yalnızca {{"ok": true}} döndür.
+Yanlış ya da doğrulanamayan iddia varsa onu düzelt ya da çıkar ve TAM düzeltilmiş JSON'u döndür:
+{{"ok": false, "fixes": ["kısa: ne düzeltildi (kaynak)"], "title": "...", "caption": "...", "claims": [...], "scenes": [...]}}
+(aynı biçim, aynı dil, aynı sahne yapısı; yalnızca hatalı bilgileri değiştir). Sadece JSON döndür.
+Senaryo:
+{idea}"""
+
+
+def fact_check(idea, ch):
+    """Senaryodaki iddiaları web'de doğrular; düzeltilmiş fikri ve düzeltme listesini döndürür. Hata olursa fikri olduğu gibi bırakır."""
+    import datetime as dt
+    try:
+        src = {k: idea.get(k) for k in ("title", "caption", "claims", "scenes")}
+        res = _json(_ask(FACT.format(today=dt.date.today().isoformat(), idea=json.dumps(src, ensure_ascii=False)), web=True))
+        if res.get("ok") or not res.get("scenes"):
+            print("doğrulama: iddialar doğru bulundu")
+            return idea, []
+        specmod.validate({"scenes": res["scenes"], "brand_id": theme_of(ch)})       # bozuk dönerse kullanma
+        for k in ("title", "caption", "claims", "scenes"):
+            if res.get(k):
+                idea[k] = res[k]
+        fixes = [str(f)[:160] for f in res.get("fixes", [])][:6]
+        print("doğrulama düzeltti:", fixes)
+        return idea, fixes
+    except Exception as e:
+        print(f"doğrulama atlandı ({type(e).__name__}: {str(e)[:160]})")
+        return idea, []
 PERF = [""]   # analytics.prompt_block: gerçek izleyici verisi (main.generate doldurur)
 
 
@@ -158,7 +214,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_variety(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
+{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -241,6 +297,11 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             continue
         last = idea
         try:
+            specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
+            if ch.get("fact_check", True):
+                idea, fx = fact_check(idea, ch)
+                if fx:
+                    idea["fact_fixes"] = fx
             idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
             idea["spec"]["lang"] = ch.get("language", "tr")
             idea.pop("scenes", None)

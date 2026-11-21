@@ -26,7 +26,10 @@ GÖREV: Web'de araştır (son 1-2 hafta öncelikli) ve şu başlıklarda Fabrika
 Uydurma; her maddeye kaynak bağlantısı koy. Emin olmadığın şeyi yazma.
 
 ÇIKTI: Yalnızca Telegram'a gidecek Türkçe düz metin rapor (en fazla 3.500 karakter, markdown tablo yok). Her madde için:
-"• Ne: ... | Fayda: ... | Zorluk: kolay/orta/zor | Kaynak: <link>". En sona "ÖNERİM:" satırıyla bu hafta uygulanmaya en değer tek şeyi yaz."""
+"• Ne: ... | Fayda: ... | Zorluk: kolay/orta/zor | Kaynak: <link>". En sona "ÖNERİM:" satırıyla bu hafta uygulanmaya en değer tek şeyi yaz.
+EN SONA, raporun dışında, 4. başlıktaki gündem konularını önümüzdeki 2 haftayı da kapsayacak şekilde (5-10 konu; gök olayları,
+yıl dönümleri, uzay görevleri, gündemdeki bilim haberleri) şu satırla makine okunur olarak ekle; tarihleri web'den doğrula:
+GUNDEM_JSON: [{{"konu": "kısa konu", "tarih": "YYYY-AA-GG", "not": "doğrulanmış kısa bilgi + kaynak"}}]"""
 
 
 def run():
@@ -40,10 +43,23 @@ def run():
     if r.returncode != 0 or len(text) < 200:
         notify.info(f"⚠️ Teknoloji radarı bu hafta çalışmadı ({(r.stderr or text)[:200]})")
         return
+    import json, re
+    gundem = []
+    m = re.search(r"GUNDEM_JSON:\s*(\[.*\])", text, re.S)
+    if m:
+        try:
+            gundem = [g for g in json.loads(m.group(1)) if isinstance(g, dict) and g.get("konu")][:12]
+        except Exception as e:
+            print("gündem okunamadı:", type(e).__name__)
+        text = text[:m.start()].strip()
     meta = storage.load_meta()
     meta["radar"] = {"date": today, "text": text[:6000]}
+    if gundem:
+        meta["gundem"] = gundem
     storage.save_meta(meta)
     head = f"🛰 Haftalık teknoloji radarı ({today})\nBeğendiğini Claude'a söyle, uygulasın.\n\n"
+    if gundem:
+        text += "\n\n🗓 Video gündemine eklenen konular:\n" + "\n".join(f"- {g.get('tarih', '?')}: {g['konu']}" for g in gundem)
     body = head + text
     for i in range(0, len(body), 3800):                  # Telegram mesaj sınırı ~4096
         notify.info(body[i:i + 3800])

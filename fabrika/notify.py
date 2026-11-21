@@ -56,6 +56,8 @@ def send_for_review(item, video_path, auto=False, label=None):
     extra = []
     if item.get("fallback"):
         extra.append("ℹ️ Sahne çizimi doğrulanamadı, basit şablon kullanıldı.")
+    if item.get("fact_fixes"):
+        extra.append("📚 Bilgi doğrulaması düzeltti:\n- " + "\n- ".join(item["fact_fixes"]))
     if item.get("fixes"):
         extra.append("🔧 Öz denetim düzeltti:\n- " + "\n- ".join(item["fixes"]))
     if item.get("claims"):

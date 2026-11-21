@@ -65,6 +65,7 @@ def generate():
                 break
             notes = meta.get("notes", [])
             ideas.PERF[0] = analytics.prompt_block(meta)
+            ideas.GUNDEM[0] = meta.get("gundem", [])
             idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                                    notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
@@ -83,7 +84,7 @@ def generate():
                         status="approved" if auto else "pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
-                        fixes=idea.get("fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
+                        fixes=idea.get("fixes", []), fact_fixes=idea.get("fact_fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         score=idea.get("score"), prev_score=idea.get("prev_score"),
                         theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
@@ -147,6 +148,8 @@ def preview():
         os.environ["FABRIKA_THEME"] = th[(dt.date.today().toordinal() + 1) % len(th)]
     meta = storage.load_meta()
     q = storage.load_queue()
+    ideas.PERF[0] = analytics.prompt_block(meta)
+    ideas.GUNDEM[0] = meta.get("gundem", [])
     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                            notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
     idea["notes"] = meta.get("notes", [])
