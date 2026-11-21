@@ -8,7 +8,7 @@ sources:
   - code: fabrika/main.py
   - code: fabrika/ideas.py
   - code: fabrika/yt_auth.py
-verified_at: f00c29d
+verified_at: 7cdb0be
 ---
 
 # Kanal analizi
@@ -26,3 +26,6 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
 
 > ⚠️ `git commit -a` yeni dosyaları eklemez: `analytics.py` ilk seferde commit'e girmedi ve main bir çalışma boyunca ImportError verdi.
 > Yeni modül eklerken `git add` et.
+
+> ⚠️ İzin tek başına yetmez: Google Cloud projesinde **YouTube Analytics API** ayrıca etkinleştirilmeli, yoksa sorgu
+> 403 "has not been used in project ... or it is disabled" döner. Hata nedeni log'da "analiz sorgusu olmadı" satırında.
