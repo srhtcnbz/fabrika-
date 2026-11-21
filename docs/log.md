@@ -19,3 +19,4 @@ Append-only. Newest entries at the bottom.
 - `calisma-akisi` sayfasına 4 tuzak eklendi (yedek şablon, npm allow-scripts, OAuth Testing modu, Telegram komut gecikmesi).
 - [2026-11-20] Kalite puanı döngüsü ve preview adımı eklendi; yedek şablonun asıl nedeni: 'Durdur' notu.
 - [2026-11-20] Gerçek 3D motor (three.js) eklendi; sayfa: `subsystems/3d-motor`.
+- [2026-11-21] Seslendirme tek parça + kelime zamanlı kesime geçti; sayfa: `subsystems/seslendirme`.

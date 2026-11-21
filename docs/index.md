@@ -24,6 +24,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 
 ## subsystems
 
+- [[seslendirme]] -- doğal Türkçe seslendirme, sahne senkronu, ses karışımı
 - [[3d-motor]] -- three.js ile gerçekçi 3D sahneler (s3d): ortamlar, gezegenler, hareket, hız
 
 ## decisions

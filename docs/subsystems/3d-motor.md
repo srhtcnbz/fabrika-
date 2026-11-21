@@ -9,7 +9,7 @@ sources:
   - code: fabrika/render_scenes.py
   - code: fabrika/spec.py
   - code: fabrika/ideas.py
-verified_at: 19221a0
+verified_at: 6d78253
 ---
 
 # Gerçek 3D motor
