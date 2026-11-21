@@ -39,7 +39,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 
 ## operations
 
-(henüz sayfa yok)
+- [[teknoloji-radari]] -- haftalık yenilik araştırması, Telegram raporu
 
 ## history
 

@@ -23,3 +23,4 @@ Append-only. Newest entries at the bottom.
 - [2026-11-21] Gerçek dokular, HDRI, kelime altyazısı, 3D kanca (dal: gercekcilik).
 - [2026-11-21] Görsel temalar eklendi; sayfa: `subsystems/gorsel-temalar`.
 - [2026-11-21] Kanal analizi ve günlük rapor eklendi; sayfa: `subsystems/kanal-analizi`.
+- [2026-11-21] Haftalık teknoloji radarı eklendi; sayfa: `operations/teknoloji-radari`.
