@@ -11,7 +11,7 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: 0d87bf2
+verified_at: 591f097
 ---
 
 # Çalışma akışı
@@ -68,6 +68,12 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 
 > ⚠️ Telegram komutları (`/youtube`, `/uret`) yalnızca bir çalışma sırasında okunur. Harici
 > zamanlayıcı yokken komut saatlerce bekleyebilir; `step=review` ile elle tetiklemek gerekir.
+
+Bota iletilen (forward) bir video, sonraki `review` adımında indirilir ve başlığı/açıklamasıyla onaylı olarak kuyruğa girer;
+`publish` kanala yükler (`fabrika/main.py` `_queue_forwarded`). Beğenilen test videosunu yayınlamanın yolu budur.
+
+> ⚠️ Telegram botları en fazla 20 MB indirebilir; daha büyük video elle yüklenmeli. Elle yüklenen videonun `day` alanı
+> `-elle` ile biter ki günlük kotaya sayılmasın.
 
 ## Kalite döngüsü
 
