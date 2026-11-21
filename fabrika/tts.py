@@ -164,7 +164,9 @@ def _whisper_words(path):
         segs, _ = m.transcribe(path, language="tr", word_timestamps=True, vad_filter=False, beam_size=1)
         return [(w.start, w.end, w.word.strip()) for sg in segs for w in (sg.words or []) if w.word.strip()]
     except Exception as e:
-        print(f"altyazı: konuşma tanıma olmadı ({type(e).__name__})")
+        import traceback
+        print(f"altyazı: konuşma tanıma olmadı ({type(e).__name__}: {str(e)[:300]})")
+        print("".join(traceback.format_exc().splitlines(True)[-6:]))
         return None
 
 
