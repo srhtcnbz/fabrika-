@@ -7,7 +7,7 @@ sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: f00c29d
+verified_at: 7d8eeb5
 ---
 
 # Seslendirme ve ses karışımı
@@ -51,3 +51,7 @@ Sonuç her sahnede `words` alanına yazılır (`_assemble`).
 
 > ⚠️ faster-whisper dosyayı PyAV ile açar; yeni PyAV sürümünde `open()` artık `metadata_errors` almıyor ve tanıma TypeError ile düşüyordu.
 > `_whisper_words` sesi ffmpeg ile 16 kHz float diziye çevirip modele dizi olarak verir. `step=asr` yalnızca tanımayı test eder.
+
+> ⚠️ Ücretsiz katmanda dakika başına istek sınırı düşük: art arda 3 istekte `gemini-3.1-flash-tts-preview` HTTP 429 verdi.
+> Model listesinde sıradakine (`gemini-3.8-flash-tts`, ücretsiz anahtarla çalışıyor) geçilir. 3.8'in istek biçimi farklı (`_body`).
+> `step=tts_compare` 3.1 ve 3.8'i aynı seslerle karşılaştırır.
