@@ -2,14 +2,15 @@
 title: Gerçek 3D motor (s3d sahneleri, three.js)
 type: subsystem
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-11-21
 sources:
   - code: fabrika/engine3d.js
   - code: fabrika/engine.html
   - code: fabrika/render_scenes.py
   - code: fabrika/spec.py
   - code: fabrika/ideas.py
-verified_at: 6d78253
+  - code: fabrika/assets3d/KAYNAK.txt
+verified_at: 771ea64
 ---
 
 # Gerçek 3D motor
@@ -21,6 +22,12 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 - Ortamlar (`env`): `space`, `ocean`, `sky`, `studio` (`fabrika/engine3d.js` `environment`).
 - Nesneler: prosedürel gezegenler (`earth`, `mars`, `venus`, `jupiter`, `saturn`, `neptune`, `moon`, `sun`, `ice`, `lava`, `rock`),
   temel geometriler, parçacıklar, yörünge çizgisi, ok. Hareket: `spin`, `orbit`, `move`, `grow`, `bob`, `at`.
+- Gerçek dokular: Dünya (gündüz haritası, normal, okyanus parlaklığı, bulut) ve Ay `fabrika/assets3d/` içinden
+  (NASA kaynaklı, three.js örnekleri). `studio` ve `sky` ortamları Poly Haven HDRI'larıyla (CC0) aydınlatılır. Dokular `setup`
+  sırasında yüklenir; yüklenemezse prosedürel dokuya düşülür.
+- `hook` sahnesi de `env`/`objects` alabilir: ilk kare 3D açılır, kanca yazısı üstüne biner.
+- Kelime kelime altyazı: sahnede `words` (`[[başlangıç, bitiş, kelime]]`, sahne saniyesi) varsa `engine.html` `wordCaps`
+  3-4 kelimelik öbekler çizer, konuşulan kelime turuncu ve hafif büyür; sahne `caption`'ı üstte küçük etiket olur (`topTag`).
 - Kamera verilmezse en büyük nesne ekran genişliğine sığdırılır (`build`).
 - Doğrulama `fabrika/spec.py` `_obj3d`; Claude'a anlatım `fabrika/ideas.py` `DSL` içinde.
 
@@ -35,3 +42,7 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 
 > ⚠️ Dikey (9:16) kadrajda yatay görüş açısı dardır; dikey FOV 40 iken gezegen ekrandan taşıyordu. Varsayılan FOV 60
 > ve otomatik çerçeveleme bunun için var.
+
+> ⚠️ Dokular eşzamansız yüklenir; `setup` bitmeden render edilirse ilk kareler dokusuz çıkar. `init` bu yüzden `await E3.setup`.
+
+> ⚠️ İlk sahnede (kanca) siyahtan açılma yapılmaz: ilk kare siyah olursa izleyici kaydırıp geçer ve kapak karesi boş görünür.

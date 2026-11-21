@@ -7,7 +7,7 @@ sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: 091293e
+verified_at: 771ea64
 ---
 
 # Seslendirme ve ses karışımı
@@ -39,3 +39,12 @@ Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır.
 
 > ⚠️ Gemini TTS modelleri sık isim değiştiriyor (2.5 → 3.1 → 3.8). `FABRIKA_TTS_MODEL` değişkeniyle yeni model öne eklenebilir;
 > 3.8 modellerinin istek biçimi (`voiceConfig.voice`, `speech_metadata`) farklı ve ücretsiz katmanı belirsiz.
+
+## Kelime zamanları (altyazı için)
+
+Gemini yolunda seslendirme ücretsiz `faster-whisper` (model `FABRIKA_ASR_MODEL`, varsayılan `base`) ile dinlenir; duyulan kelimelerin
+zamanları metindeki kelimelere `difflib` ile eşlenir (`_align`), eşleşmeyenler komşulardan aradeğerlenir. Whisper yoksa kelimeler
+harf sayısına göre konuşma süresine yayılır (`_proportional`). edge-tts yolunda zamanlar doğrudan `WordBoundary`'den gelir.
+Sonuç her sahnede `words` alanına yazılır (`_assemble`).
+
+> ⚠️ Ekranda Whisper'ın duyduğu değil, senaryodaki yazım gösterilir; Whisper yalnızca zamanlama içindir (Türkçe tanıma hataları altyazıya sızmaz).

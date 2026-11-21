@@ -20,3 +20,4 @@ Append-only. Newest entries at the bottom.
 - [2026-11-20] Kalite puanı döngüsü ve preview adımı eklendi; yedek şablonun asıl nedeni: 'Durdur' notu.
 - [2026-11-20] Gerçek 3D motor (three.js) eklendi; sayfa: `subsystems/3d-motor`.
 - [2026-11-21] Seslendirme tek parça + kelime zamanlı kesime geçti; sayfa: `subsystems/seslendirme`.
+- [2026-11-21] Gerçek dokular, HDRI, kelime altyazısı, 3D kanca (dal: gercekcilik).
