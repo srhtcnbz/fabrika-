@@ -126,7 +126,12 @@ def voice_test():
     from . import tts
     text = ("Venüs'te bir gün, bir yıldan daha uzun sürer. Gezegen kendi etrafında iki yüz kırk üç günde döner, "
             "ama Güneş'in etrafındaki turunu iki yüz yirmi beş günde tamamlar. Üstelik Güneş orada batıdan doğar!")
-    for v in ("tr-TR-AhmetNeural", "tr-TR-EmelNeural"):
+    voices = ["tr-TR-AhmetNeural"]
+    if tts.GEMINI_KEY:
+        voices = ["gemini:Charon", "gemini:Puck", "gemini:Fenrir", "gemini:Kore", "gemini:Orus"] + voices
+    else:
+        notify.info("ℹ️ GEMINI_API_KEY secret'ı yok, yalnızca ücretsiz Microsoft sesi denendi.")
+    for v in voices:
         try:
             notify.audio(tts.sample(text, v), f"🎙 Ses örneği: {v} (hız {tts.RATE})")
         except Exception as e:
@@ -141,6 +146,7 @@ KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-toke
         ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
         ("YT_CLIENT_ID", "Google Cloud OAuth (TV türü)"), ("YT_CLIENT_SECRET", "Google Cloud OAuth (TV türü)"),
         ("YT_REFRESH_DEMIRYOLU_YT", "youtube-auth iş akışı Telegram'a gönderir"),
+        ("GEMINI_API_KEY", "Gemini seslendirme (aistudio.google.com/apikey, ücretsiz)"),
         ("FAL_KEY", "yalnızca engine: ai için (isteğe bağlı)")]
 
 

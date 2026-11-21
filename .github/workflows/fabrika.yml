@@ -20,6 +20,8 @@ jobs:
     env:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       FAL_KEY: ${{ secrets.FAL_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      FABRIKA_GEMINI_VOICE: ${{ vars.FABRIKA_GEMINI_VOICE }}
       FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TG_TOKEN: ${{ secrets.TG_TOKEN }}

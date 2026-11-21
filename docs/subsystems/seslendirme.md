@@ -7,12 +7,14 @@ sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: 6d78253
+verified_at: HEAD_PLACEHOLDER
 ---
 
 # Seslendirme ve ses karışımı
 
-`fabrika/tts.py` edge-tts (ücretsiz Microsoft sinir ağı sesleri, anahtar yok) kullanır. Ses `channels.yaml`
+`fabrika/tts.py` önce **Gemini TTS** dener (`GEMINI_API_KEY` secret'ı varsa; ücretsiz katmanı olan
+`gemini-3.1-flash-tts-preview`, olmazsa `gemini-2.5-flash-preview-tts`; ses `FABRIKA_GEMINI_VOICE` değişkeni, varsayılan Charon).
+Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır. Ses `channels.yaml`
 `video.voice_name`; tempo `FABRIKA_VOICE_RATE` (varsayılan `+8%`).
 
 1. Sahnelerin `say` metinleri `clean` ile okunuşa çevrilir (km → kilometre, % → yüzde, M.Ö. → milattan önce…).
@@ -22,7 +24,7 @@ verified_at: 6d78253
 4. Ses zinciri: highpass, 150 Hz sıcaklık, 3,2 kHz netlik, kompresör, limiter.
 5. `fabrika/music.py` `mix`: müzik konuşurken kısılır (sidechain), son karışım -14 LUFS'a normalize edilir.
 
-`step=voice` iki sesle (Ahmet, Emel) örnek metni Telegram'a gönderir.
+`step=voice` birkaç Gemini sesiyle ve Ahmet ile örnek metni Telegram'a gönderir.
 
 > ⚠️ Eskiden her sahne ayrı seslendiriliyordu: her cümlede tonlama sıfırlanıyor, araya 0,5 sn boşluk giriyordu.
 > Ses robotik ve kopuk duyuluyordu. Sahne sahne seslendirmeye geri dönme.
@@ -31,3 +33,9 @@ verified_at: 6d78253
 > Kayma küçük kalsın diye Claude'dan büyük rakamları okunuşuyla yazması istenir (`fabrika/ideas.py` SESLENDİRME kuralı).
 
 > ⚠️ Seslendirme hata verirse video sessiz üretilir, iş durmaz; log'da "seslendirme başarısız" satırına bak.
+
+> ⚠️ Gemini TTS kelime zaman damgası vermez. Sahne sınırları, metin uzunluğuna göre beklenen zamana en yakın
+> cümle arası sessizlikten (`silencedetect`, ≥0,16 sn) seçilir (`_cuts_from_silence`). 0,15 sn'lik kelime araları sınır sayılmaz.
+
+> ⚠️ Gemini TTS modelleri sık isim değiştiriyor (2.5 → 3.1 → 3.8). `FABRIKA_TTS_MODEL` değişkeniyle yeni model öne eklenebilir;
+> 3.8 modellerinin istek biçimi (`voiceConfig.voice`, `speech_metadata`) farklı ve ücretsiz katmanı belirsiz.

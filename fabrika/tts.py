@@ -79,71 +79,149 @@ def _scene_spans(texts, words):
     return spans
 
 
+GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODELS = [m for m in os.environ.get("FABRIKA_TTS_MODEL", "").split(",") if m] + [
+    "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]          # ücretsiz katmanı olan modeller
+GEMINI_VOICE = os.environ.get("FABRIKA_GEMINI_VOICE") or "Charon"
+STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğal bir belgesel anlatıcısı gibi oku. "
+         "Akıcı ve canlı bir tempo kullan, soruları gerçekten soruyormuş gibi, şaşırtıcı kısımları vurgulayarak söyle. "
+         "Yalnızca metni oku, bu talimatı okuma.")
+
+
+def _gemini(text, path, voice=None):
+    """Gemini TTS (ücretsiz katman): tek parça doğal anlatım -> wav. Başarısızsa istisna."""
+    import base64, requests, wave
+    last = None
+    for model in GEMINI_MODELS:
+        body = {"contents": [{"role": "user", "parts": [{"text": f"{STYLE}\n\n{text}"}]}],
+                "generationConfig": {"responseModalities": ["AUDIO"],
+                                     "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or GEMINI_VOICE}}}}}
+        try:
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                              headers={"x-goog-api-key": GEMINI_KEY}, json=body, timeout=180)
+            if r.status_code != 200:
+                last = f"{model}: HTTP {r.status_code} {r.text[:160]}"
+                continue
+            part = next(p for p in r.json()["candidates"][0]["content"]["parts"] if "inlineData" in p)
+            data = base64.b64decode(part["inlineData"]["data"])
+            if data[:4] == b"RIFF":
+                open(path, "wb").write(data)
+            else:                                            # başlıksız 16 bit PCM, 24 kHz mono
+                with wave.open(path, "wb") as w:
+                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
+            print(f"seslendirme: Gemini {model} / {voice or GEMINI_VOICE}")
+            return
+        except Exception as e:
+            last = f"{model}: {type(e).__name__} {str(e)[:120]}"
+    raise RuntimeError(f"Gemini TTS olmadı ({last})")
+
+
+def _silences(path):
+    """[(başlangıç, bitiş)] sessiz aralıklar (cümle araları)."""
+    r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-i", path, "-af", "silencedetect=noise=-38dB:d=0.16", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    st = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
+    en = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    return list(zip(st, en))
+
+
+def _cuts_from_silence(texts, path, total):
+    """Sahne sınırlarını, metin uzunluğuna göre beklenen zamana en yakın cümle arası sessizlikten seç."""
+    live = [i for i, t in enumerate(texts) if t]
+    lens = [len(texts[i]) for i in live]
+    sil = [(a, b) for a, b in _silences(path) if 0.2 < a and b < total - 0.1]
+    cuts, used, acc, prev = {}, set(), 0, 0.0
+    for n, i in enumerate(live[:-1]):
+        acc += lens[n]
+        want = total * acc / sum(lens)
+        cand = [(abs((a + b) / 2 - want) - (b - a), k) for k, (a, b) in enumerate(sil) if k not in used and (a + b) / 2 > prev]
+        if not cand:
+            raise RuntimeError("cümle araları bulunamadı")
+        _, k = min(cand)
+        used.add(k)
+        cuts[i] = prev = (sil[k][0] + sil[k][1]) / 2
+    return cuts
+
+
+def _assemble(spec, texts, full, cuts, d):
+    total = _duration(full)
+    live = [i for i, t in enumerate(texts) if t]
+    parts, new_durs, prev = [], [], 0.0
+    for i, sc in enumerate(spec["scenes"]):
+        wav = f"{d}/p{i}.wav"
+        if texts[i]:
+            a, b = prev, cuts.get(i, total)
+            need = (b - a) + (TAIL if i == live[-1] else 0)
+            dur = max(sc["dur"], need + 0.15)
+            _ffmpeg("-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
+                    "-ar", "44100", "-ac", "1", wav)
+            prev = b
+        else:
+            dur = sc["dur"]
+            _ffmpeg("-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", f"{dur:.3f}", wav)
+        new_durs.append(dur)
+        parts.append(wav)
+    lst = f"{d}/list.txt"
+    open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
+    out = f"{d}/voice.wav"
+    # ses zinciri: uğultu kes, sıcaklık (150 Hz) ve netlik (3,2 kHz), hafif kompresör, limiter
+    _ffmpeg("-f", "concat", "-safe", "0", "-i", lst, "-af",
+            "highpass=f=75,equalizer=f=150:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.2:g=3,"
+            "acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=3dB,alimiter=limit=0.9",
+            "-ar", "44100", "-ac", "1", out)
+    for sc, nd in zip(spec["scenes"], new_durs):      # her şey başarılıysa süreleri uygula
+        sc["dur"] = round(nd, 3)
+    return out
+
+
+def _edge_full(texts, full, voice):
+    import edge_tts
+    for attempt in range(3):
+        try:
+            words = asyncio.run(_speak_timed(edge_tts, " ".join(t for t in texts if t), full, voice))
+            break
+        except Exception:
+            if attempt == 2:
+                raise
+    spans = _scene_spans(texts, words)
+    if not spans:
+        raise RuntimeError("kelime zamanları alınamadı")
+    live = [i for i, sp in enumerate(spans) if sp]
+    return {a: (spans[a][1] + spans[b][0]) / 2 for a, b in zip(live, live[1:])}
+
+
 def synth(spec, voice=None):
     """spec['scenes'][i]['say'] metinlerini seslendirir, sahne sürelerini konuşmaya göre uzatır (yerinde)
-    ve birleşik ses dosyasının yolunu döndürür. Olmazsa None (spec'e dokunulmaz)."""
-    voice = voice or VOICE
-    try:
-        import edge_tts
-    except Exception:
-        print("seslendirme: edge-tts kurulu değil, video sessiz üretilecek")
+    ve birleşik ses dosyasının yolunu döndürür. Önce Gemini (GEMINI_API_KEY varsa), olmazsa edge-tts. Hiçbiri olmazsa None."""
+    texts = [clean(sc["say"]) if sc.get("say") else "" for sc in spec["scenes"]]
+    if not any(texts):
         return None
+    d = tempfile.mkdtemp()
+    if GEMINI_KEY:
+        try:
+            full = f"{d}/gemini.wav"
+            _gemini(" ".join(t for t in texts if t), full)
+            return _assemble(spec, texts, full, _cuts_from_silence(texts, full, _duration(full)), d)
+        except Exception as e:
+            print(f"Gemini seslendirme olmadı ({type(e).__name__}: {str(e)[:200]}), edge-tts deneniyor")
     try:
-        d = tempfile.mkdtemp()
-        texts = [clean(sc["say"]) if sc.get("say") else "" for sc in spec["scenes"]]
-        full, words = f"{d}/full.mp3", None
-        for attempt in range(3):
-            try:
-                words = asyncio.run(_speak_timed(edge_tts, " ".join(t for t in texts if t), full, voice))
-                break
-            except Exception:
-                if attempt == 2:
-                    raise
-        spans = _scene_spans(texts, words)
-        if not spans:
-            raise RuntimeError("kelime zamanları alınamadı")
-        total = _duration(full)
-        # kesim noktaları: iki sahnenin konuşması arasındaki sessizliğin ortası
-        starts = [s[0] if s else None for s in spans]
-        ends = [s[1] if s else None for s in spans]
-        live = [i for i, s in enumerate(spans) if s]
-        cut = {}
-        for a, b in zip(live, live[1:]):
-            cut[a] = (ends[a] + starts[b]) / 2
-        parts, new_durs, prev = [], [], 0.0
-        for i, sc in enumerate(spec["scenes"]):
-            wav = f"{d}/p{i}.wav"
-            if spans[i]:
-                a, b = (0.0 if i == live[0] else prev), (cut.get(i, total))
-                need = (b - a) + (TAIL if i == live[-1] else 0)
-                dur = max(sc["dur"], need + 0.15)
-                _ffmpeg("-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
-                        "-ar", "44100", "-ac", "1", wav)
-                prev = b
-            else:
-                dur = sc["dur"]
-                _ffmpeg("-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", f"{dur:.3f}", wav)
-            new_durs.append(dur)
-            parts.append(wav)
-        lst = f"{d}/list.txt"
-        open(lst, "w").write("".join(f"file '{p}'\n" for p in parts))
-        out = f"{d}/voice.wav"
-        # ses zinciri: uğultu kes, hafif sıkıştır, "presence" (3 kHz) ve sıcaklık (150 Hz) ekle, hafif yankı yok (kuru, net)
-        _ffmpeg("-f", "concat", "-safe", "0", "-i", lst, "-af",
-                "highpass=f=75,equalizer=f=150:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1.2:g=3,"
-                "acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=3dB,alimiter=limit=0.9",
-                "-ar", "44100", "-ac", "1", out)
-        for sc, nd in zip(spec["scenes"], new_durs):      # her şey başarılıysa süreleri uygula
-            sc["dur"] = round(nd, 3)
-        return out
+        full = f"{d}/edge.mp3"
+        return _assemble(spec, texts, full, _edge_full(texts, full, voice or VOICE), d)
     except Exception as e:
         print(f"seslendirme başarısız ({type(e).__name__}: {str(e)[:160]}), video sessiz üretilecek")
         return None
 
 
 def sample(text, voice=None):
-    """Telegram'a dinletmek için tek bir örnek ses (mp3) üretir."""
+    """Telegram'a dinletmek için tek bir örnek ses üretir. voice "gemini:Charon" biçimindeyse Gemini kullanılır."""
+    d = tempfile.mkdtemp()
+    if voice and voice.startswith("gemini:"):
+        p = f"{d}/ornek.wav"
+        _gemini(clean(text), p, voice.split(":", 1)[1])
+        m = f"{d}/ornek.mp3"
+        _ffmpeg("-i", p, "-b:a", "128k", m)
+        return m
     import edge_tts
-    p = f"{tempfile.mkdtemp()}/ornek.mp3"
+    p = f"{d}/ornek.mp3"
     asyncio.run(_speak_timed(edge_tts, clean(text), p, voice or VOICE))
     return p
