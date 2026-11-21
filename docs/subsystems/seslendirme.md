@@ -7,7 +7,7 @@ sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: HEAD_PLACEHOLDER
+verified_at: 091293e
 ---
 
 # Seslendirme ve ses karışımı
