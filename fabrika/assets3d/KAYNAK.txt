@@ -1,0 +1,3 @@
+Kaynak: three.js r170 deposu (examples/textures), MIT lisanslı depo.
+- earth_*.jpg/png, moon_1024.jpg: NASA kaynaklı Dünya/Ay haritaları (three.js örnek dokuları).
+- *.hdr: Poly Haven HDRI'ları (CC0), three.js örneklerinden.

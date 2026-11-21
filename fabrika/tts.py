@@ -149,7 +149,68 @@ def _cuts_from_silence(texts, path, total):
     return cuts
 
 
-def _assemble(spec, texts, full, cuts, d):
+def _norm(w):
+    return re.sub(r"[^\w]", "", w.replace("I", "ı").replace("İ", "i").lower())
+
+
+def _whisper_words(path):
+    """Ücretsiz konuşma tanıma (faster-whisper) ile kelime zamanları; kurulu değilse None."""
+    try:
+        from faster_whisper import WhisperModel
+    except Exception:
+        return None
+    try:
+        m = WhisperModel(os.environ.get("FABRIKA_ASR_MODEL", "base"), device="cpu", compute_type="int8")
+        segs, _ = m.transcribe(path, language="tr", word_timestamps=True, vad_filter=False, beam_size=1)
+        return [(w.start, w.end, w.word.strip()) for sg in segs for w in (sg.words or []) if w.word.strip()]
+    except Exception as e:
+        print(f"altyazı: konuşma tanıma olmadı ({type(e).__name__})")
+        return None
+
+
+def _align(script_words, heard):
+    """Metindeki kelimelere (doğru yazım) duyulan kelimelerin zamanlarını eşle; eşleşmeyenleri komşulardan aradeğerle."""
+    from difflib import SequenceMatcher
+    a, b = [_norm(w) for w in script_words], [_norm(w[2]) for w in heard]
+    t = [None] * len(script_words)
+    for blk in SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(blk.size):
+            t[blk.a + k] = (heard[blk.b + k][0], heard[blk.b + k][1])
+    known = [k for k, x in enumerate(t) if x]
+    if len(known) < max(2, len(t) // 3):
+        return None
+    for k in range(len(t)):
+        if t[k]:
+            continue
+        lo = max([j for j in known if j < k], default=None)
+        hi = min([j for j in known if j > k], default=None)
+        s0 = t[lo][1] if lo is not None else (t[hi][0] - .3 * (hi - k))
+        s1 = t[hi][0] if hi is not None else (t[lo][1] + .3 * (k - lo))
+        n0 = (lo if lo is not None else k - 1)
+        n1 = (hi if hi is not None else k + 1)
+        f0, f1 = (k - n0 - 1) / max(1, n1 - n0 - 1), (k - n0) / max(1, n1 - n0 - 1)
+        t[k] = (s0 + (s1 - s0) * f0, s0 + (s1 - s0) * f1)
+    return [(x[0], x[1], w) for x, w in zip(t, script_words)]
+
+
+def _proportional(script_words, total):
+    """Konuşma tanıma yoksa: kelimeleri harf sayısına göre konuşma süresine yay (sessizlikleri kırp)."""
+    sil = _SIL[0]
+    s0 = next((b for a, b in sil if a < .05), 0.0)
+    s1 = next((a for a, b in reversed(sil) if b > total - .05), total)
+    L = [len(w) + 1 for w in script_words]
+    T, acc, out = sum(L), 0, []
+    for w, l in zip(script_words, L):
+        a = s0 + (s1 - s0) * acc / T
+        acc += l
+        out.append((a, s0 + (s1 - s0) * acc / T, w))
+    return out
+
+
+_SIL = [[]]
+
+
+def _assemble(spec, texts, full, cuts, d, wt=None):
     total = _duration(full)
     live = [i for i, t in enumerate(texts) if t]
     parts, new_durs, prev = [], [], 0.0
@@ -161,6 +222,8 @@ def _assemble(spec, texts, full, cuts, d):
             dur = max(sc["dur"], need + 0.15)
             _ffmpeg("-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
                     "-ar", "44100", "-ac", "1", wav)
+            if wt:                                   # kelime altyazısı: sahne saniyesine çevrilmiş zamanlar
+                sc["words"] = [[round(x - a, 3), round(min(y - a, dur), 3), w] for x, y, w in wt if a <= (x + y) / 2 < b]
             prev = b
         else:
             dur = sc["dur"]
@@ -180,7 +243,7 @@ def _assemble(spec, texts, full, cuts, d):
     return out
 
 
-def _edge_full(texts, full, voice):
+def _edge_full(texts, full, voice, out_words=None):
     import edge_tts
     for attempt in range(3):
         try:
@@ -192,6 +255,8 @@ def _edge_full(texts, full, voice):
     spans = _scene_spans(texts, words)
     if not spans:
         raise RuntimeError("kelime zamanları alınamadı")
+    if out_words is not None:                       # edge kelimeleri noktalamasız; metindeki yazımla eşle
+        out_words.extend(_align(" ".join(t for t in texts if t).split(), words) or words)
     live = [i for i, sp in enumerate(spans) if sp]
     return {a: (spans[a][1] + spans[b][0]) / 2 for a, b in zip(live, live[1:])}
 
@@ -206,13 +271,21 @@ def synth(spec, voice=None):
     if GEMINI_KEY:
         try:
             full = f"{d}/gemini.wav"
-            _gemini(" ".join(t for t in texts if t), full)
-            return _assemble(spec, texts, full, _cuts_from_silence(texts, full, _duration(full)), d)
+            text = " ".join(t for t in texts if t)
+            _gemini(text, full)
+            total = _duration(full)
+            _SIL[0] = _silences(full)
+            words = text.split()
+            heard = _whisper_words(full)
+            wt = (_align(words, heard) if heard else None) or _proportional(words, total)
+            print(f"altyazı: {'konuşma tanıma' if heard else 'orantılı'} zamanlama, {len(wt)} kelime")
+            return _assemble(spec, texts, full, _cuts_from_silence(texts, full, total), d, wt)
         except Exception as e:
             print(f"Gemini seslendirme olmadı ({type(e).__name__}: {str(e)[:200]}), edge-tts deneniyor")
     try:
-        full = f"{d}/edge.mp3"
-        return _assemble(spec, texts, full, _edge_full(texts, full, voice or VOICE), d)
+        full, wt = f"{d}/edge.mp3", []
+        cuts = _edge_full(texts, full, voice or VOICE, wt)
+        return _assemble(spec, texts, full, cuts, d, wt)
     except Exception as e:
         print(f"seslendirme başarısız ({type(e).__name__}: {str(e)[:160]}), video sessiz üretilecek")
         return None

@@ -47,6 +47,9 @@ Gerçek dışı/uydurma bilgi verme; emin olmadığın rakamı yazma."""
 
 DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-7, "say" = o sahnenin seslendirme cümlesi):
 - hook:    {"type":"hook","dur":3.4,"lines":["EN FAZLA 4 satır","her biri ≤18 karakter"],"sub":"≤34 karakter alt başlık","say":"..."}
+   HOOK'A MUTLAKA 3D ARKA PLAN VER (ilk kare aksiyonla açılsın): hook'a s3d gibi "env", "objects" (ve istersen "camera") ekle,
+   ör. {"type":"hook",...,"env":"space","objects":[{"k":"planet","preset":"venus","r":1.6,"spin":-15}],"camera":{"pos":[0,0.5,5],"to":{"pos":[0,0.3,3.6]}}}.
+   Kanca satırları kısa ve şok edici olsun (ilk satır tek başına merak uyandırmalı).
 - diagram: {"type":"diagram","dur":5,"caption":["en fazla 2 satır, her biri ≤28 karakter, *vurgu* için yıldız"],"elements":[...],"say":"..."}
 - compare: {"type":"compare","dur":5,"left":{"title":"≤24","tone":"bad","items":["≤30 (en çok 3)"]},"right":{"title":"..","tone":"good","items":[".."]},"caption":[".."],"say":"..."}
 - steps:   {"type":"steps","dur":6,"title":"≤30","items":["2-4 madde, her biri ≤80"],"say":"..."}
@@ -75,7 +78,7 @@ HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0
  ray üzerinde yana salınan dingil {"move":{"dx":40,"at":1,"dur":1.2,"yoyo":true}}; aşağı inen yük {"k":"rect",...,"move":{"dy":60,"at":1.5,"dur":1}}.
  Bağlı parçalara (ör. tekerlek + aks + etiket) AYNI move'u ver ki birlikte hareket etsinler.
 GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en etkileyici kısmı BUNLAR olsun):
- {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["en fazla 2 satır, ≤28 karakter, *vurgu*"],"objects":[...],"camera":{...},"say":"..."}
+ {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["sahnenin kısa başlığı, 1 satır ≤28 karakter (ekranın üstünde etiket olur; konuşma zaten kelime kelime altyazılanır)"],"objects":[...],"camera":{...},"say":"..."}
  env: space = yıldızlı uzay + güneş ışığı | ocean = su altı (sis, ışık hüzmeleri, kabarcıklar, kum zemin) |
       sky = gökyüzü + çöl/arazi zemini, gölgeli (antik yapılar, yeryüzü ölçekleri) | studio = koyu stüdyo, spot ışık, yansıyan zemin (nesneler, makineler).
  Birimler metre gibi düşün; sahne merkezi [0,0,0], y yukarı. Kamera verilmezse nesneler otomatik çerçevelenir (çoğu zaman camera VERME).

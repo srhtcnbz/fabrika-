@@ -5,12 +5,14 @@ import { EffectComposer } from './vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/jsm/postprocessing/OutputPass.js';
+import { RGBELoader } from './vendor/jsm/loaders/RGBELoader.js';
 
 const W = 1080, H = 1920, D2R = Math.PI / 180, RS = .72;   // RS: iç render ölçeği (yazılımsal WebGL hızı için), 2D katmanda 1080x1920'ye büyütülür
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 };
 const seg = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
 let renderer, composer, bloom, rpass, canvas, PAL = {};
+const A = {};   // gerçek dokular (NASA Dünya/Ay haritaları) ve HDRI ışık ortamları (Poly Haven, CC0)
 
 // ---------- gürültü (tohumlu 3D değer gürültüsü, küre üstünde dikişsiz doku için)
 function hash(x, y, z, s) { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + s * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
@@ -120,12 +122,15 @@ function environment(scene, env, seed) {
       ray.position.set((hash(k, 1, 0, seed) - .5) * 16, 6, -4 - hash(k, 2, 0, seed) * 6); ray.rotation.z = .25; ray.userData.ray = k; scene.add(ray) }
   } else if (env === 'sky') {
     scene.add(skyDome('#3a7bd5', '#e9d8b4')); scene.fog = new THREE.Fog('#d8d2c0', 30, 140);
-    L.sun = new THREE.DirectionalLight('#fff1d6', 3); L.sun.position.set(-10, 14, 8); L.sun.castShadow = true; scene.add(L.sun, new THREE.HemisphereLight('#bcd7ff', '#6b5a3e', 1.2));
+    if (A.envSky) { scene.environment = A.envSky; scene.environmentIntensity = .7 }
+    L.sun = new THREE.DirectionalLight('#fff1d6', 3); L.sun.position.set(-10, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(L.sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 120 }); scene.add(L.sun, new THREE.HemisphereLight('#bcd7ff', '#6b5a3e', 1.2));
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 160, 160), new THREE.MeshStandardMaterial({ color: '#c2a878', roughness: 1 }));
     const pos = ground.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, (fbm(pos.getX(i) * .03, pos.getY(i) * .03, 0, seed, 4) - .5) * 6 * clamp(Math.hypot(pos.getX(i), pos.getY(i)) / 40));
     ground.geometry.computeVertexNormals(); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   } else {   // studio: koyu stüdyo, yumuşak gölgeli zemin (tarih/teknoloji nesneleri)
     scene.background = new THREE.Color('#0b0f16'); scene.fog = new THREE.Fog('#0b0f16', 20, 60);
+    if (A.envStudio) { scene.environment = A.envStudio; scene.environmentIntensity = .55 }
     L.sun = new THREE.SpotLight('#ffffff', 600, 0, .5, .6); L.sun.position.set(6, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(1024, 1024);
     const rim = new THREE.DirectionalLight('#7fc8ff', 1.4); rim.position.set(-8, 4, -6); scene.add(L.sun, rim, new THREE.HemisphereLight('#9fb4c8', '#101418', .5));
     const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: '#1a2230', roughness: .55, metalness: .2 }));
@@ -139,13 +144,16 @@ function makeObject(o, i, seed) {
   const mat = () => new THREE.MeshStandardMaterial({ color: color(o.c || 'muted'), metalness: o.metal ?? .1, roughness: o.rough ?? .5,
     emissive: o.glow ? color(o.c || 'amber') : new THREE.Color(0), emissiveIntensity: o.glow ? 1.2 : 0 });
   if (k === 'planet') {
-    const p = PRESETS[o.preset] ? o.preset : 'rock', [map, bump] = presetTex(p, seed + i * 7);
+    const p = PRESETS[o.preset] ? o.preset : 'rock', real = (p === 'earth' && A.earth) || (p === 'moon' && A.moon);
+    const [map, bump] = real ? [null, null] : presetTex(p, seed + i * 7);
     const sun = p === 'sun', lava = p === 'lava';
-    const mm = sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(2.2, 1.6, 1.1) })
+    const mm = p === 'earth' && A.earth ? new THREE.MeshPhongMaterial({ map: A.earth, normalMap: A.earthN, normalScale: new THREE.Vector2(.85, .85), specularMap: A.earthS, specular: new THREE.Color('#3a4a5a'), shininess: 22 })
+      : p === 'moon' && A.moon ? new THREE.MeshStandardMaterial({ map: A.moon, bumpMap: A.moon, bumpScale: 3, roughness: 1, metalness: 0 })
+      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(2.2, 1.6, 1.1) })
       : new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: p === 'moon' || p === 'rock' || p === 'mars' ? 2.5 : .6, roughness: p === 'earth' ? .75 : .95, metalness: 0,
         emissive: lava ? new THREE.Color('#ff5a1a') : new THREE.Color(0), emissiveMap: lava ? map : null, emissiveIntensity: lava ? .9 : 0 });
     m = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(r, 128, 64), mm); body.castShadow = body.receiveShadow = !sun; m.add(body); m.userData.body = body;
-    if (p === 'earth') { const cl = new THREE.Mesh(new THREE.SphereGeometry(r * 1.015, 96, 48), new THREE.MeshStandardMaterial({ map: presetTex('clouds', seed)[0], transparent: true, depthWrite: false, roughness: 1 })); m.add(cl); m.userData.clouds = cl; m.add(atmosphere(r, '#5fb2ff')) }
+    if (p === 'earth') { const cl = new THREE.Mesh(new THREE.SphereGeometry(r * 1.015, 96, 48), new THREE.MeshStandardMaterial({ map: A.clouds || presetTex('clouds', seed)[0], transparent: true, opacity: A.clouds ? .9 : 1, depthWrite: false, roughness: 1 })); m.add(cl); m.userData.clouds = cl; m.add(atmosphere(r, '#5fb2ff')) }
     else if (p === 'venus') m.add(atmosphere(r, '#ffd28a'));
     else if (p === 'neptune') m.add(atmosphere(r, '#6fb0ff'));
     else if (p === 'mars') m.add(atmosphere(r * .99, '#ff9a6a'));
@@ -172,7 +180,20 @@ function makeObject(o, i, seed) {
   return m;
 }
 
-export function setup(palette) {
+async function preload() {
+  const tl = new THREE.TextureLoader(), rl = new RGBELoader(), pm = new THREE.PMREMGenerator(renderer), u = f => './assets3d/' + f;
+  const col = t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t };
+  const jobs = {
+    earth: tl.loadAsync(u('earth_atmos_2048.jpg')).then(col), earthN: tl.loadAsync(u('earth_normal_2048.jpg')),
+    earthS: tl.loadAsync(u('earth_specular_2048.jpg')), clouds: tl.loadAsync(u('earth_clouds_1024.png')).then(col),
+    moon: tl.loadAsync(u('moon_1024.jpg')).then(col),
+    envSky: rl.loadAsync(u('quarry_01_1k.hdr')).then(t => pm.fromEquirectangular(t).texture),
+    envStudio: rl.loadAsync(u('royal_esplanade_1k.hdr')).then(t => pm.fromEquirectangular(t).texture),
+  };
+  for (const [k, pr] of Object.entries(jobs)) { try { A[k] = await pr } catch (e) { console.error('doku yüklenemedi: ' + k) } }
+}
+
+export async function setup(palette) {
   PAL = palette || {};
   canvas = document.createElement('canvas'); canvas.width = Math.round(W * RS); canvas.height = Math.round(H * RS);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' });
@@ -182,6 +203,7 @@ export function setup(palette) {
   composer = new EffectComposer(renderer); rpass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
   bloom = new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .55, .5, .82);
   composer.addPass(rpass); composer.addPass(bloom); composer.addPass(new OutputPass());
+  await preload();
   return canvas;
 }
 

@@ -219,6 +219,36 @@ def _obj3d(o, i, dur):
     return out
 
 
+def _parse3d(sc, out, w):
+    out["env"] = sc.get("env") if sc.get("env") in ENVS else "space"
+    objs = sc.get("objects")
+    if not isinstance(objs, list):
+        raise SpecError(f"{w}.objects liste olmalı")
+    good = []
+    for i, o in enumerate(objs[:16]):
+        try:
+            good.append(_obj3d(o, i, out["dur"]))
+        except SpecError as ex:
+            WARN.append(f"{w}.objects[{i}] atıldı: {ex}")
+    if not any(o["k"] not in ("particles", "arrow", "orbitline") for o in good):
+        raise SpecError(f"{w}: en az bir katı 3D nesne olmalı")
+    out["objects"] = good
+    cam = sc.get("camera")
+    if isinstance(cam, dict):
+        c = {}
+        for key in ("pos", "look"):
+            if key in cam:
+                c[key] = _vec(cam[key], f"{w}.camera.{key}")
+        if isinstance(cam.get("to"), dict):
+            c["to"] = {k: _vec(cam["to"][k], f"{w}.camera.to.{k}") for k in ("pos", "look") if k in cam["to"]}
+        if "orbit" in cam:
+            c["orbit"] = _num(cam["orbit"], -360, 360, f"{w}.camera.orbit")
+        if "fov" in cam:
+            c["fov"] = _num(cam["fov"], 25, 90, f"{w}.camera.fov")
+        if c:
+            out["camera"] = c
+
+
 def _scene(sc, idx):
     if not isinstance(sc, dict) or sc.get("type") not in TYPES:
         raise SpecError(f"scenes[{idx}].type şunlardan biri olmalı: {sorted(TYPES)}")
@@ -230,6 +260,13 @@ def _scene(sc, idx):
         out["lines"] = _lines(sc.get("lines"), 1, 4, 18, f"{w}.lines")
         if sc.get("sub"):
             out["sub"] = _text(sc["sub"], 34, f"{w}.sub")
+        if sc.get("objects"):                         # 3D arka planlı kanca: ilk kare aksiyonla açılsın
+            try:
+                _parse3d(sc, out, w)
+            except SpecError as ex:
+                WARN.append(f"{w}: 3D arka plan atıldı: {ex}")
+                for k in ("env", "objects", "camera"):
+                    out.pop(k, None)
     elif t == "diagram":
         els = sc.get("elements")
         if not isinstance(els, list):
@@ -265,33 +302,7 @@ def _scene(sc, idx):
         out["big"] = _lines(sc.get("big"), 1, 2, 14, f"{w}.big")
         out["text"] = _text(sc.get("text"), 120, f"{w}.text")
     elif t == "s3d":
-        out["env"] = sc.get("env") if sc.get("env") in ENVS else "space"
-        objs = sc.get("objects")
-        if not isinstance(objs, list):
-            raise SpecError(f"{w}.objects liste olmalı")
-        good = []
-        for i, o in enumerate(objs[:16]):
-            try:
-                good.append(_obj3d(o, i, out["dur"]))
-            except SpecError as ex:
-                WARN.append(f"{w}.objects[{i}] atıldı: {ex}")
-        if not any(o["k"] not in ("particles", "arrow", "orbitline") for o in good):
-            raise SpecError(f"{w}: en az bir katı 3D nesne olmalı")
-        out["objects"] = good
-        cam = sc.get("camera")
-        if isinstance(cam, dict):
-            c = {}
-            for key in ("pos", "look"):
-                if key in cam:
-                    c[key] = _vec(cam[key], f"{w}.camera.{key}")
-            if isinstance(cam.get("to"), dict):
-                c["to"] = {k: _vec(cam["to"][k], f"{w}.camera.to.{k}") for k in ("pos", "look") if k in cam["to"]}
-            if "orbit" in cam:
-                c["orbit"] = _num(cam["orbit"], -360, 360, f"{w}.camera.orbit")
-            if "fov" in cam:
-                c["fov"] = _num(cam["fov"], 25, 90, f"{w}.camera.fov")
-            if c:
-                out["camera"] = c
+        _parse3d(sc, out, w)
         if sc.get("caption"):
             out["caption"] = _lines(sc["caption"], 1, 2, 28, f"{w}.caption")
     elif t == "outro":

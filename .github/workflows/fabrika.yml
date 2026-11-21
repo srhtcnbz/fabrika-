@@ -47,6 +47,10 @@ jobs:
         timeout-minutes: 3
         continue-on-error: true
         run: pip install edge-tts
+      - name: Altyazı için konuşma tanıma (isteğe bağlı)
+        timeout-minutes: 4
+        continue-on-error: true
+        run: pip install faster-whisper
       - name: Claude Code CLI
         timeout-minutes: 5
         # npm artık kurulum betiklerini izinsiz çalıştırmıyor; izin verilmezse `claude` komutu bozuk kalır
