@@ -92,6 +92,28 @@ def generate():
             storage.save_queue(q)
 
 
+def _queue_forwarded(q, v):
+    """Bota iletilen videoyu (ör. beğenilen test videosu) başlığı ve açıklamasıyla onaylı olarak kuyruğa koy; publish yükler."""
+    import re, tempfile
+    if v.get("size", 0) > 20 * 1024 * 1024:
+        notify.info("⚠️ Video 20 MB'tan büyük, Telegram botu indiremiyor. YouTube Studio'dan elle yüklemen gerekiyor.")
+        return
+    lines = [l.strip() for l in v["caption"].splitlines()]
+    head = next((l for l in lines if l.startswith("[") and "]" in l), "")
+    title = re.sub(r"^\[[^\]]*\]\s*", "", head).replace("🧪 TEST:", "").strip() or "Bunu biliyor muydun?"
+    rest = [l for l in lines[lines.index(head) + 1:] if l] if head in lines else []
+    tags = [w for l in rest for w in l.split() if w.startswith("#")]
+    cap = " ".join(l for l in rest if not l.startswith("#"))
+    ch = load_channels()[0]
+    path = notify.download(v["file_id"], f"{tempfile.mkdtemp()}/iletilen.mp4")
+    key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
+    storage.put_file(path, key)
+    q.append(dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=dt.datetime.now(TR).date().isoformat() + "-elle", status="approved",
+                  notified=True, title=title[:95], caption=cap, hashtags=tags[:10], claims=[], lang=ch.get("language", "tr"),
+                  video_key=key, created=dt.datetime.now(TR).isoformat()))
+    notify.info(f"📥 Video alındı, kanala yükleniyor: {title}")
+
+
 def _record_score(meta, idea, day):
     """Her videonun öz denetim puanını sakla; sonraki video bu puanı geçmeye çalışır.
     Otomatik yayında onay olmadığı için 'iyi örnek' (best) son 10 videonun en yüksek puanlısından seçilir."""
@@ -200,6 +222,8 @@ def review():
                     if it.get("spec"):
                         meta["best"] = it["spec"]                  # son onaylanan = Claude'a iyi örnek
                     notify.info(f"✅ Onaylandı: {it['title']}\nYouTube'a yükleniyor.")
+    for v in notify.VIDEOS:                                      # bota iletilen video = "bunu kanala yükle"
+        _queue_forwarded(q, v)
     for t in texts:                                              # komut olmayan her mesaj = kalıcı geri bildirim notu
         note = t.strip()[:300]
         if meta.get("await_note"):

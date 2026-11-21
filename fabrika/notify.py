@@ -71,6 +71,20 @@ def set_commands(cmds):
         pass
 
 
+VIDEOS = []   # bota iletilen videolar: kanala yüklenmek üzere (ör. beğenilen test videosu)
+
+
+def download(file_id, path):
+    """Bota gönderilen/iletilen bir dosyayı indir (Telegram bot sınırı 20 MB)."""
+    j = requests.get(f"{API}/getFile", params={"file_id": file_id}, timeout=60).json()
+    if not j.get("ok"):
+        raise RuntimeError(j.get("description", "getFile hatası"))
+    r = requests.get(f"https://api.telegram.org/file/bot{TOKEN}/{j['result']['file_path']}", timeout=300)
+    r.raise_for_status()
+    open(path, "wb").write(r.content)
+    return path
+
+
 def poll():
     """Telegram güncellemeleri: (onay/red kararları, komutlar). Komutlar yalnızca TG_CHAT_ID sohbetinden kabul edilir."""
     j = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json()
@@ -92,6 +106,9 @@ def poll():
         msg = u.get("message") or {}
         txt = (msg.get("text") or "").strip()
         cid = msg.get("chat", {}).get("id")
+        vid = msg.get("video") or msg.get("document")
+        if vid and str(cid) == chat() and (msg.get("video") or str(vid.get("mime_type", "")).startswith("video")):
+            VIDEOS.append({"file_id": vid["file_id"], "size": vid.get("file_size", 0), "caption": msg.get("caption") or ""})
         if txt.startswith("/") and not chat() and msg.get("chat", {}).get("type") == "private":
             _claim(cid)
         if txt.startswith("/") and str(cid) == chat():
