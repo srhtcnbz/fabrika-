@@ -13,7 +13,7 @@ verified_at: 7d8eeb5
 # Seslendirme ve ses karışımı
 
 `fabrika/tts.py` önce **Gemini TTS** dener (`GEMINI_API_KEY` secret'ı varsa; ücretsiz katmanı olan
-`gemini-3.1-flash-tts-preview`, olmazsa `gemini-2.5-flash-preview-tts`; ses her gün sırayla Charon, Puck, Fenrir, Orus, Kore; `FABRIKA_GEMINI_VOICE` değişkeni verilirse hep o ses).
+`gemini-3.8-flash-tts` (ana), olmazsa `gemini-3.1-flash-tts-preview`, sonra `gemini-2.5-flash-preview-tts`; ses her gün sırayla Charon, Puck, Fenrir, Orus, Kore; `FABRIKA_GEMINI_VOICE` değişkeni verilirse hep o ses).
 Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır. Ses `channels.yaml`
 `video.voice_name`; tempo `FABRIKA_VOICE_RATE` (varsayılan `+8%`).
 
