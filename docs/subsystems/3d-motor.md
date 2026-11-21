@@ -46,3 +46,7 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 > ⚠️ Dokular eşzamansız yüklenir; `setup` bitmeden render edilirse ilk kareler dokusuz çıkar. `init` bu yüzden `await E3.setup`.
 
 > ⚠️ İlk sahnede (kanca) siyahtan açılma yapılmaz: ilk kare siyah olursa izleyici kaydırıp geçer ve kapak karesi boş görünür.
+
+> ⚠️ Shorts arayüzü videonun alt ~%25'ini (başlık, kanal adı, "tanıt" balonu) ve sağdaki butonlarla sağ ~%15'ini kapatır.
+> Altyazı bu yüzden y≈1250'de ve x 70-870 arasında (`engine.html` `CAP_Y`, `CAP_X`, `CAP_W`); etiketler y≤1150, x≤880.
+> Önemli hiçbir yazıyı y>1400'e ya da sağ kenara koyma.
