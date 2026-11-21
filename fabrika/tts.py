@@ -82,7 +82,13 @@ def _scene_spans(texts, words):
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODELS = [m for m in os.environ.get("FABRIKA_TTS_MODEL", "").split(",") if m] + [
     "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]          # ücretsiz katmanı olan modeller
-GEMINI_VOICE = os.environ.get("FABRIKA_GEMINI_VOICE") or "Charon"
+GEMINI_VOICES = ["Charon", "Puck", "Fenrir", "Orus", "Kore"]
+
+
+def _rotating_voice():
+    """FABRIKA_GEMINI_VOICE verilmişse hep o; yoksa her gün sıradaki ses (videolar aynı sesle bıktırmasın)."""
+    import datetime as dt
+    return os.environ.get("FABRIKA_GEMINI_VOICE") or GEMINI_VOICES[dt.date.today().toordinal() % len(GEMINI_VOICES)]
 STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğal bir belgesel anlatıcısı gibi oku. "
          "Akıcı ve canlı bir tempo kullan, soruları gerçekten soruyormuş gibi, şaşırtıcı kısımları vurgulayarak söyle. "
          "Yalnızca metni oku, bu talimatı okuma.")
@@ -91,11 +97,11 @@ STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğ
 def _gemini(text, path, voice=None):
     """Gemini TTS (ücretsiz katman): tek parça doğal anlatım -> wav. Başarısızsa istisna."""
     import base64, requests, wave
-    last = None
+    voice, last = voice or _rotating_voice(), None
     for model in GEMINI_MODELS:
         body = {"contents": [{"role": "user", "parts": [{"text": f"{STYLE}\n\n{text}"}]}],
                 "generationConfig": {"responseModalities": ["AUDIO"],
-                                     "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or GEMINI_VOICE}}}}}
+                                     "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
         try:
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                               headers={"x-goog-api-key": GEMINI_KEY}, json=body, timeout=180)
@@ -109,7 +115,7 @@ def _gemini(text, path, voice=None):
             else:                                            # başlıksız 16 bit PCM, 24 kHz mono
                 with wave.open(path, "wb") as w:
                     w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
-            print(f"seslendirme: Gemini {model} / {voice or GEMINI_VOICE}")
+            print(f"seslendirme: Gemini {model} / {voice}")
             return
         except Exception as e:
             last = f"{model}: {type(e).__name__} {str(e)[:120]}"
