@@ -81,7 +81,7 @@ def _scene_spans(texts, words):
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODELS = [m for m in os.environ.get("FABRIKA_TTS_MODEL", "").split(",") if m] + [
-    "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]          # ücretsiz katmanı olan modeller
+    "gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"]          # ücretsiz katmanı olan modeller
 LAST_VOICE = [None]
 GEMINI_VOICES = ["Charon", "Puck", "Fenrir", "Orus", "Kore"]
 
