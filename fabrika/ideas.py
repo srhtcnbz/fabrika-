@@ -129,9 +129,14 @@ def _theme_note(ch):
     return f"\nBU VİDEONUN GÖRSEL TEMASI: {b.get('desc', theme_of(ch))}. Sahneleri ve renk vurgularını bu temaya yakışacak şekilde düşün (renk adları aynı kalır).\n"
 
 
+LAST_FORMAT = [None]
+PERF = [""]   # analytics.prompt_block: gerçek izleyici verisi (main.generate doldurur)
+
+
 def _variety(history):
     """Her gün farklı anlatım kalıbı + önceki videoların yapısını tekrar etmeme talimatı (videolar birbirinin kopyası olmasın)."""
     f = FORMATS[len(history) % len(FORMATS)]
+    LAST_FORMAT[0] = f.split(":")[0]
     return (f"\nBU VİDEONUN ANLATIM KALIBI (zorunlu): {f}.\n"
             "Önceki videolara BENZEMESİN: farklı hook cümlesi kalıbı, farklı sahne sırası ve sahne sayısı, farklı renk ağırlığı, "
             "farklı kamera/hareket fikri kullan. Aynı açılış kelimesiyle ('Biliyor muydun' gibi) art arda iki video başlatma.\n")
@@ -153,7 +158,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_variety(history)}{_theme_note(ch)}{_extras(notes, best, scores)}
+{_variety(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],

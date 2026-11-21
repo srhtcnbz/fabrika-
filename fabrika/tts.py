@@ -82,6 +82,7 @@ def _scene_spans(texts, words):
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODELS = [m for m in os.environ.get("FABRIKA_TTS_MODEL", "").split(",") if m] + [
     "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]          # ücretsiz katmanı olan modeller
+LAST_VOICE = [None]
 GEMINI_VOICES = ["Charon", "Puck", "Fenrir", "Orus", "Kore"]
 
 
@@ -116,6 +117,7 @@ def _gemini(text, path, voice=None):
                 with wave.open(path, "wb") as w:
                     w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
             print(f"seslendirme: Gemini {model} / {voice}")
+            LAST_VOICE[0] = voice
             return
         except Exception as e:
             last = f"{model}: {type(e).__name__} {str(e)[:120]}"
@@ -289,6 +291,7 @@ def synth(spec, voice=None):
             print(f"Gemini seslendirme olmadı ({type(e).__name__}: {str(e)[:200]}), edge-tts deneniyor")
     try:
         full, wt = f"{d}/edge.mp3", []
+        LAST_VOICE[0] = voice or VOICE
         cuts = _edge_full(texts, full, voice or VOICE, wt)
         return _assemble(spec, texts, full, cuts, d, wt)
     except Exception as e:

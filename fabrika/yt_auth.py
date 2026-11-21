@@ -4,12 +4,16 @@ Kullanım: python -m fabrika.yt_auth <hesap>   (env: YT_CLIENT_ID, YT_CLIENT_SEC
 import os, sys, time, requests
 from . import notify
 
-SCOPE = "https://www.googleapis.com/auth/youtube"
+SCOPE = "https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/yt-analytics.readonly"   # yükleme + izlenme analizi
+SCOPE_MIN = "https://www.googleapis.com/auth/youtube"
 
 
 def main(account):
     cid, sec = os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"]
     d = requests.post("https://oauth2.googleapis.com/device/code", data={"client_id": cid, "scope": SCOPE}, timeout=60)
+    if d.status_code != 200:                     # cihaz akışı analiz iznini kabul etmezse yalnızca yükleme izni
+        print("analiz izni reddedildi, yalnızca YouTube izni isteniyor:", d.text[:200])
+        d = requests.post("https://oauth2.googleapis.com/device/code", data={"client_id": cid, "scope": SCOPE_MIN}, timeout=60)
     d.raise_for_status()
     d = d.json()
     notify.info(f"🔑 YouTube yetkisi ({account})\n1) Aç: {d['verification_url']}\n2) Aşağıdaki kodu gir (dokununca kopyalanır)\n"

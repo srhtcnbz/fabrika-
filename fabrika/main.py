@@ -1,6 +1,6 @@
 """Fabrika: tek pipeline, çok kanal. Komutlar: generate | review | publish"""
 import os, sys, yaml, json, uuid, datetime as dt
-from . import ideas, video, storage, notify, publish_yt, publish_tt
+from . import ideas, video, storage, notify, publish_yt, publish_tt, analytics
 
 TR = dt.timezone(dt.timedelta(hours=3))
 
@@ -64,6 +64,7 @@ def generate():
                 print(f"[{ch['id']}] bugün {MAX_FAILS_PER_DAY} başarısız deneme oldu, durduruldu")
                 break
             notes = meta.get("notes", [])
+            ideas.PERF[0] = analytics.prompt_block(meta)
             idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                                    notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
@@ -84,12 +85,22 @@ def generate():
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         fixes=idea.get("fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         score=idea.get("score"), prev_score=idea.get("prev_score"),
+                        theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
             notify.send_for_review(item, clip, auto=auto)
             item["notified"] = True
             storage.save_queue(q)
+
+
+def _voice():
+    from . import tts
+    return tts.LAST_VOICE[0]
+
+
+def report():
+    analytics.run(force=True)
 
 
 def _queue_forwarded(q, v):
@@ -171,7 +182,7 @@ def voice_test():
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
 HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
-        "/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/notlar: geri bildirim notların\n/notsil: notları temizle\n"
+        "/rapor: kanal performans raporu\n/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/notlar: geri bildirim notların\n/notsil: notları temizle\n"
         "Komut olmayan her mesajın kalıcı not olarak kaydedilir ve sonraki videolara uygulanır.\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
 KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-token`"),
         ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
@@ -205,10 +216,10 @@ def review():
     q = storage.load_queue()
     decisions, cmds, texts = notify.poll()
     meta0 = storage.load_meta()
-    if not meta0.get("commands_v4"):                      # Telegram'da "/" menüsünü bir kez kur
-        notify.set_commands([("durum", "Eksik ayarlar, kuyruk, son hata"), ("uret", "Şimdi 1 video üret"),
+    if not meta0.get("commands_v5"):                      # Telegram'da "/" menüsünü bir kez kur
+        notify.set_commands([("durum", "Eksik ayarlar, kuyruk, son hata"), ("uret", "Şimdi 1 video üret"), ("rapor", "Kanal performans raporu"),
                              ("anahtarlar", "Anahtarlar nereye girilir"), ("youtube", "YouTube bağlantısını yenile"), ("notlar", "Geri bildirim notlarım"), ("notsil", "Notları temizle"), ("yardim", "Komut listesi")])
-        meta0["commands_v4"] = True
+        meta0["commands_v5"] = True
         storage.save_meta(meta0)
     meta = storage.load_meta()
     for item_id, decision in decisions:
@@ -247,6 +258,11 @@ def review():
                         "gelen bağlantıda izin ver ve yeni anahtarı YT_REFRESH_DEMIRYOLU_YT secret'ına yapıştır.")
             meta["yt_remind"] = day
             storage.save_meta(meta)
+    if dt.datetime.now(TR).hour >= 12:                            # günde bir kez kanal raporu + öğrenme verisi
+        try:
+            analytics.run()
+        except Exception as e:
+            print(f"analiz atlandı ({type(e).__name__}: {str(e)[:160]})")
     if not cmds:
         return
     for c in dict.fromkeys(cmds):
@@ -256,6 +272,11 @@ def review():
             meta["force_generate"] = True
             storage.save_meta(meta)
             notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum.")
+        elif c in ("rapor", "report"):
+            try:
+                analytics.run(force=True)
+            except Exception as e:
+                notify.info(f"⚠️ Rapor alınamadı: {type(e).__name__}")
         elif c in ("notlar", "notes"):
             ns = meta.get("notes", [])
             notify.info("📝 Kayıtlı notlar:\n" + ("\n".join(f"{k + 1}. {x}" for k, x in enumerate(ns)) or "(henüz not yok)"))
@@ -301,6 +322,7 @@ def publish():
             try:
                 path = path or storage.get_file(it["video_key"])
                 results[name] = mod.upload(acct, path, it)
+                it.setdefault("published_at", dt.datetime.now(TR).isoformat())
                 notify.info(f"Yayınlandı [{name}]: {it['title']} -> {results[name]}")
             except Exception as e:
                 notify.info(f"⚠️ {name} yüklemesi başarısız ({it['title']}): {type(e).__name__}")
@@ -317,4 +339,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preview": preview, "voice": voice_test}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preview": preview, "voice": voice_test, "report": report}[sys.argv[1]]()
