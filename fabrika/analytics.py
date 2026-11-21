@@ -54,7 +54,7 @@ def collect(account="demiryolu_yt"):
                                          dimensions="video", filters="video==" + ",".join(perf), maxResults=50).execute()
                 break
             except Exception as e:
-                print(f"analiz sorgusu olmadı ({metrics.split(',')[1]}): {str(e)[:220]}")
+                print(f"analiz sorgusu olmadı: {getattr(e, 'reason', '') or str(e)[-300:]}")
                 rep = None
         if rep:
             print(f"analiz: {len(rep.get('rows', []))} video için oran verisi")
