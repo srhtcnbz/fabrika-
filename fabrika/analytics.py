@@ -53,9 +53,11 @@ def collect(account="demiryolu_yt"):
                 rep = ya.reports().query(ids="channel==MINE", startDate=start, endDate=dt.date.today().isoformat(), metrics=metrics,
                                          dimensions="video", filters="video==" + ",".join(perf), maxResults=50).execute()
                 break
-            except Exception:
+            except Exception as e:
+                print(f"analiz sorgusu olmadı ({metrics.split(',')[1]}): {str(e)[:220]}")
                 rep = None
         if rep:
+            print(f"analiz: {len(rep.get('rows', []))} video için oran verisi")
             cols = [c["name"] for c in rep["columnHeaders"]]
             for row in rep.get("rows", []):
                 d = dict(zip(cols, row))
