@@ -131,6 +131,9 @@ def _record_score(meta, idea, day):
 def preview():
     """Test: ilk kanal için bir video üretir, kuyruğa koymadan yalnızca Telegram'a gönderir (motor denemeleri için)."""
     ch = load_channels()[0]
+    th = ch.get("themes") or []
+    if th and not os.environ.get("FABRIKA_THEME"):                 # test: yarının temasını göster
+        os.environ["FABRIKA_THEME"] = th[(dt.date.today().toordinal() + 1) % len(th)]
     meta = storage.load_meta()
     q = storage.load_queue()
     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],

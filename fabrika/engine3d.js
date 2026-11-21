@@ -11,7 +11,7 @@ const W = 1080, H = 1920, D2R = Math.PI / 180, RS = .72;   // RS: iç render öl
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 };
 const seg = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
-let renderer, composer, bloom, rpass, canvas, PAL = {};
+let renderer, composer, bloom, rpass, canvas, PAL = {}, TH = {};
 const A = {};   // gerçek dokular (NASA Dünya/Ay haritaları) ve HDRI ışık ortamları (Poly Haven, CC0)
 
 // ---------- gürültü (tohumlu 3D değer gürültüsü, küre üstünde dikişsiz doku için)
@@ -108,9 +108,15 @@ function skyDome(top, bottom) {
 
 function environment(scene, env, seed) {
   const L = {};
+  if (TH.mat === 'wire') {   // hologram sahnesi: koyu zemin, dönen projektör halkaları, ışık yok (çizgiler kendi parlıyor)
+    scene.background = new THREE.Color(PAL.bg || '#03100D');
+    const grid = new THREE.PolarGridHelper(8, 16, 6, 64, PAL.cyan || '#38F2C2', PAL.cyan || '#38F2C2'); grid.position.y = -2.2; grid.material.transparent = true; grid.material.opacity = .25; scene.add(grid);
+    scene.add(new THREE.AmbientLight('#ffffff', 1)); if (env === 'space') scene.add(points('stars', 900, seed)); return L;
+  }
   if (env === 'space') {
     scene.background = new THREE.Color('#02030a'); scene.add(points('stars', 2500, seed));
     L.sun = new THREE.DirectionalLight('#fff4e0', 3.2); L.sun.position.set(-8, 3, 6); scene.add(L.sun, new THREE.AmbientLight('#4060a0', .12));
+    if (TH.cold) { scene.background = new THREE.Color('#000'); L.sun.color.set('#cfe6ff'); const rim = new THREE.DirectionalLight('#7fb8ff', 2.5); rim.position.set(6, 2, -8); scene.add(rim) }
   } else if (env === 'ocean') {
     scene.background = new THREE.Color('#03243a'); scene.fog = new THREE.FogExp2('#06395a', .06);
     L.sun = new THREE.DirectionalLight('#bfe8ff', 2.2); L.sun.position.set(2, 10, 3); scene.add(L.sun, new THREE.HemisphereLight('#3fa7d6', '#02121e', 1.1));
@@ -176,6 +182,7 @@ function makeObject(o, i, seed) {
   if (m.isMesh) m.castShadow = m.receiveShadow = true;
   if (k !== 'arrow') m.position.set(...(o.pos || [0, 0, 0]));
   if (o.rot) m.rotation.set(...o.rot.map(x => x * D2R));
+  stylize(m, o);
   m.userData.o = o; m.userData.base = m.position.clone(); m.userData.r = r;
   return m;
 }
@@ -193,8 +200,29 @@ async function preload() {
   for (const [k, pr] of Object.entries(jobs)) { try { A[k] = await pr } catch (e) { console.error('doku yüklenemedi: ' + k) } }
 }
 
-export async function setup(palette) {
-  PAL = palette || {};
+// Tema: toon = düz poster gölgelemesi (iki ton, sert geçiş), wire = hologram tel kafes (ışıktan çizgiler + soluk dolgu)
+let TOON = null;
+function stylize(root, o) {
+  if (!TH.mat || TH.mat === 'std') return;
+  root.traverse(n => {
+    if (!n.isMesh || n.material.isShaderMaterial || n.material.isMeshBasicMaterial && n.material.blending === THREE.AdditiveBlending) return;
+    const old = n.material;
+    if (TH.mat === 'toon') {
+      if (!TOON) { TOON = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 255, 255, 255, 255]), 2, 1); TOON.minFilter = TOON.magFilter = THREE.NearestFilter; TOON.needsUpdate = true }
+      n.material = new THREE.MeshToonMaterial({ color: old.color || new THREE.Color('#fff'), map: old.map || null, gradientMap: TOON, transparent: old.transparent, opacity: old.opacity ?? 1, side: old.side });
+    } else if (TH.mat === 'wire') {
+      const hue = color(o.c && o.c !== 'muted' ? o.c : 'cyan');
+      n.material = new THREE.MeshBasicMaterial({ color: hue, transparent: true, opacity: .07, depthWrite: false, side: THREE.DoubleSide });
+      const g = n.geometry.type === 'SphereGeometry' ? new THREE.SphereGeometry(n.geometry.parameters.radius, 28, 18) : n.geometry;
+      const lines = new THREE.LineSegments(n.geometry.type === 'SphereGeometry' || n.geometry.type === 'RingGeometry' ? new THREE.WireframeGeometry(g) : new THREE.EdgesGeometry(g, 12),
+        new THREE.LineBasicMaterial({ color: hue, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false }));
+      n.add(lines); n.castShadow = false;
+    }
+  });
+}
+
+export async function setup(palette, theme) {
+  PAL = palette || {}; TH = (theme && theme.d3) || {};
   canvas = document.createElement('canvas'); canvas.width = Math.round(W * RS); canvas.height = Math.round(H * RS);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(canvas.width, canvas.height, false);
@@ -249,7 +277,7 @@ export function render(sc, idx, u) {
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
-  rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = S.env === 'space' ? .7 : .35;
+  rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (S.env === 'space' ? .7 : .35);
   composer.render();
   return { canvas, labels: labels.map(l => { const v = l.v.clone().project(S.cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, text: l.text, c: l.c, a: l.a, vis: v.z < 1 } }) };
 }

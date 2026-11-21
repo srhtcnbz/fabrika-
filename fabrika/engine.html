@@ -18,7 +18,7 @@ async function init(spec) {
     const f = new FontFace(fam, `url(data:font/${fmt};base64,${b64})`); await f.load(); document.fonts.add(f);
   }
   T = [0]; for (const sc of S.scenes) T.push(T[T.length - 1] + sc.dur); TOTAL = T[T.length - 1];
-  if (S.scenes.some(sc => sc.type === 's3d' || sc.objects)) { await window.__3dReady; await window.E3.setup(P) }
+  if (S.scenes.some(sc => sc.type === 's3d' || sc.objects)) { await window.__3dReady; await window.E3.setup(P, B.theme || {}) }
   draw(0); return TOTAL;
 }
 const parseHL = s => String(s).split('*').map((t, i) => ({ t, hl: i % 2 === 1 })).filter(x => x.t);
@@ -46,7 +46,45 @@ function richLine(str, x, y, font, align, prog, hlCol, baseCol) {
 
 const LABELS = { tr: { drawing: 'TEKNİK ÇİZİM', scale: 'ÖLÇEK 1:1', section: 'KESİT' }, en: { drawing: 'TECHNICAL DRAWING', scale: 'SCALE 1:1', section: 'SECTION' } };
 const LBL = () => LABELS[(S && S.lang) || 'tr'] || LABELS.tr;
+const TH = () => (B && B.theme) || {};
+// Tema arka planları (blueprint dışı): düz poster, siyah belgesel, hologram sahnesi
+function themedBg(t, idx) {
+  const th = TH(), k = th.bg; ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
+  if (k === 'flat') {   // düz poster: iki sert halka "parıltı", sabit yıldız noktaları, gradyan yok
+    const R = rng(5); for (let i = 0; i < 70; i++) { ctx.fillStyle = [P.muted, P.white, P.amber][i % 3]; ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(R() * W, R() * H, 1.5 + R() * 2.5, 0, 7); ctx.fill() } ctx.globalAlpha = 1;
+    ctx.fillStyle = P.grid; ctx.beginPath(); ctx.arc(W * .5, H * .42, 560, 0, 7); ctx.fill(); ctx.fillStyle = P.bg; ctx.beginPath(); ctx.arc(W * .5, H * .42, 470, 0, 7); ctx.fill();
+  } else if (k === 'holo') {   // hologram: nokta ızgara (yavaş kayar), merkez ışıması, köşe parantezleri
+    const g = ctx.createRadialGradient(W / 2, H * .45, 50, W / 2, H * .45, 900); g.addColorStop(0, P.cyan + '22'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = P.cyan; const off = (t * 6) % 54; for (let y = -54 + off; y < H; y += 54) for (let x = 27; x < W; x += 54) { ctx.globalAlpha = .12; ctx.fillRect(x, y, 3, 3) } ctx.globalAlpha = 1;
+    hudFrame(t, idx);
+  } else {   // black: belgesel; ince yatay ufuk çizgisi ve soluk ölçek
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#000'); g.addColorStop(.6, P.bg); g.addColorStop(1, '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .12; ctx.lineWidth = 1.5; for (let r = 220; r < 1400; r += 180) { ctx.beginPath(); ctx.arc(W / 2, H * .45, r, 0, 7); ctx.stroke() } ctx.restore();
+  }
+  ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
+}
+function hudFrame(t, idx) {
+  ctx.save(); ctx.strokeStyle = P.cyan; ctx.lineWidth = 3; ctx.globalAlpha = .8; const m = 60, L = 70;
+  for (const [x, y, dx, dy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + L * dy); ctx.lineTo(x, y); ctx.lineTo(x + L * dx, y); ctx.stroke() }
+  ctx.font = mono(22); ctx.fillStyle = P.cyan; ctx.globalAlpha = .7; ctx.textBaseline = 'middle'; ctx.fillText('SCAN ' + String(idx + 1).padStart(2, '0') + ' // ' + (t).toFixed(2) + 's', m + 14, m + 100);
+  ctx.textAlign = 'right'; ctx.fillText('LOCK ◉', W - m - 14, m + 100); ctx.restore();
+}
+// Son işlem: tema ton ayarı (gümüş arşiv), gren, titreşim, vinyet, tarama çizgileri, radar süpürmesi. Deterministik (t'ye bağlı).
+let GRAIN = null, TMP = null;
+function post(t, u) {
+  const p = TH().post || {};
+  if (p.grade === 'silver') { TMP = TMP || Object.assign(document.createElement('canvas'), { width: W, height: H }); const tg = TMP.getContext('2d'); tg.filter = 'none'; tg.drawImage(ctx.canvas, 0, 0);
+    ctx.save(); ctx.filter = 'grayscale(1) sepia(.18) contrast(1.12) brightness(' + (1 + (p.flicker || 0) * Math.sin(t * 47.3) * Math.sin(t * 13.1)).toFixed(3) + ')'; ctx.drawImage(TMP, 0, 0); ctx.restore() }
+  if (p.grain) { if (!GRAIN) { GRAIN = document.createElement('canvas'); GRAIN.width = 540; GRAIN.height = 960; const g = GRAIN.getContext('2d'), im = g.createImageData(540, 960), R = rng(99); for (let k = 0; k < im.data.length; k += 4) { const v = R() * 255; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255 } g.putImageData(im, 0, 0) }
+    const f = Math.floor(t * 24), ox = (f * 137) % 540, oy = (f * 251) % 960; ctx.save(); ctx.globalAlpha = p.grain; ctx.globalCompositeOperation = 'overlay';
+    for (const [dx, dy] of [[-ox, -oy], [540 - ox, -oy], [-ox, 960 - oy], [540 - ox, 960 - oy]]) ctx.drawImage(GRAIN, dx * 2, dy * 2, 1080, 1920); ctx.restore();
+    if ((f * 7919) % 23 === 0) { ctx.save(); ctx.strokeStyle = 'rgba(240,235,225,.35)'; ctx.lineWidth = 1.5; const x = (f * 331) % W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 8, H); ctx.stroke(); ctx.restore() } }
+  if (p.scan) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2); const y0 = (t * 260) % (H + 400) - 200; const g = ctx.createLinearGradient(0, y0 - 120, 0, y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, P.cyan + '30'); ctx.fillStyle = g; ctx.fillRect(0, y0 - 120, W, 120); ctx.restore() }
+  if (p.sweep && u < 1.2) { const y = H * eo(u / 1.2); ctx.save(); const g = ctx.createLinearGradient(0, y - 220, 0, y); g.addColorStop(0, 'rgba(179,219,255,0)'); g.addColorStop(1, 'rgba(179,219,255,.28)'); ctx.fillStyle = g; ctx.fillRect(0, y - 220, W, 220); ctx.fillStyle = '#fff'; ctx.globalAlpha = .8; ctx.fillRect(0, y - 2, W, 3); ctx.restore() }
+  if (p.vignette) { const g = ctx.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${p.vignette})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+}
 function bg(t, idx) {
+  if (TH().bg && TH().bg !== 'grid') return themedBg(t, idx);
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.strokeStyle = P.grid;
   ctx.globalAlpha = .07; ctx.lineWidth = 1; ctx.beginPath();
@@ -353,6 +391,7 @@ function wordCaps(sc, u, y = 1480) {
 function s3d(sc, u, i) {
   const r = window.E3.render(sc, i, u), fade = i === 0 ? 1 : eo(seg(u, 0, .35));   // ilk kare siyah olmasın
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.globalAlpha = fade; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(r.canvas, 0, 0, W, H); ctx.restore();
+  if (TH().bg === 'holo') hudFrame(T[i] + u, i);
   const g = ctx.createLinearGradient(0, H * .62, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * .62, W, H * .38);
   for (const l of r.labels) { if (!l.vis || l.a <= 0) continue; ctx.save(); ctx.globalAlpha = l.a * fade; ctx.font = mono(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const x = clamp(l.x, 140, W - 140), y = clamp(l.y - 40, 220, 1350), w = ctx.measureText(l.text).width + 34;
@@ -377,10 +416,11 @@ const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, f
 function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
   const sc = S.scenes[i], u = t - T[i];
-  if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) return s3d(sc, u, i);
+  if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); return post(t, u) }
   bg(t, i);
   ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption; if (sc.words && sc.type !== 'hook') sc.caption = null;
   SC[sc.type](sc, u); sc.caption = cap; ctx.restore(); if (sc.type !== 'outro') wordCaps(sc, u, sc.type === 'hook' ? 1560 : 1500);
+  post(t, u);
 }
 window.init = init; window.draw = draw;
 </script>

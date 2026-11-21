@@ -16,6 +16,7 @@ channels:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
+    themes: [tema_poster, hat_atolyesi, tema_radar, tema_holo, tema_arsiv]   # her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
       music: true                # kodla üretilen telifsiz arka plan müziği + geçiş sesleri

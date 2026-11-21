@@ -1,0 +1,33 @@
+{
+  "id": "tema_poster",
+  "name": "",
+  "tagline": "",
+  "cta": "",
+  "desc": "düz poster bilim anlatımı: gece mavisi zemin, düz opak renkler, gradyan/parlama yok",
+  "colors": {
+    "bg": "#1D2052",
+    "grid": "#30367C",
+    "cyan": "#4D7CFE",
+    "amber": "#FFC84A",
+    "white": "#FFF4E2",
+    "muted": "#9298D4",
+    "red": "#FF6B5E",
+    "green": "#3FD8AE",
+    "blue": "#4D7CFE"
+  },
+  "fonts": {
+    "display": "assets/fonts/Poppins-Bold.ttf",
+    "mono": "assets/fonts/Poppins-Medium.ttf"
+  },
+  "theme": {
+    "bg": "flat",
+    "frame": false,
+    "post": {
+      "vignette": 0
+    },
+    "d3": {
+      "mat": "toon",
+      "bloom": 0
+    }
+  }
+}

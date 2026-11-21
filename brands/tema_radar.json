@@ -1,0 +1,35 @@
+{
+  "id": "tema_radar",
+  "name": "",
+  "tagline": "",
+  "cta": "",
+  "desc": "karanlık belgesel: siyah zemin, soğuk mavi-beyaz çizgiler, tarayan ışık, tek sıcak vurgu",
+  "colors": {
+    "bg": "#05070A",
+    "grid": "#B3DBFF",
+    "cyan": "#B3DBFF",
+    "amber": "#F2C48D",
+    "white": "#EEF2F6",
+    "muted": "#96A2B0",
+    "red": "#FF8C78",
+    "green": "#9FE0C0",
+    "blue": "#7FB8FF"
+  },
+  "fonts": {
+    "display": "assets/fonts/Poppins-Light.ttf",
+    "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
+  },
+  "theme": {
+    "bg": "black",
+    "frame": false,
+    "post": {
+      "vignette": 0.55,
+      "sweep": true
+    },
+    "d3": {
+      "mat": "std",
+      "bloom": 0.5,
+      "cold": true
+    }
+  }
+}

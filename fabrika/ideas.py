@@ -115,6 +115,20 @@ FORMATS = [
 ]
 
 
+def theme_of(ch):
+    """Görsel tema: kanalda "themes" listesi varsa her gün sıradaki (videolar aynı görünmesin), yoksa "brand"."""
+    import datetime as dt
+    th = ch.get("themes") or [ch.get("brand", "hat_atolyesi")]
+    return os.environ.get("FABRIKA_THEME") or th[dt.date.today().toordinal() % len(th)]
+
+
+def _theme_note(ch):
+    import json as _j
+    from pathlib import Path as _P
+    b = _j.loads((_P(__file__).resolve().parent.parent / "brands" / f"{theme_of(ch)}.json").read_text(encoding="utf-8"))
+    return f"\nBU VİDEONUN GÖRSEL TEMASI: {b.get('desc', theme_of(ch))}. Sahneleri ve renk vurgularını bu temaya yakışacak şekilde düşün (renk adları aynı kalır).\n"
+
+
 def _variety(history):
     """Her gün farklı anlatım kalıbı + önceki videoların yapısını tekrar etmeme talimatı (videolar birbirinin kopyası olmasın)."""
     f = FORMATS[len(history) % len(FORMATS)]
@@ -139,7 +153,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_variety(history)}{_extras(notes, best, scores)}
+{_variety(history)}{_theme_note(ch)}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -222,7 +236,7 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             continue
         last = idea
         try:
-            idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": ch.get("brand", "hat_atolyesi")})
+            idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
             idea["spec"]["lang"] = ch.get("language", "tr")
             idea.pop("scenes", None)
             idea["fallback"] = False
@@ -232,7 +246,7 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             print(f"spec geçersiz (deneme {attempt + 1}): {err}")
     idea = last or {"title": "Rayların altındaki mühendislik", "caption": "", "hashtags": [], "points": []}
     idea.setdefault("title", "Demiryolu mühendisliği")
-    idea["spec"] = specmod.fallback_spec(idea, ch.get("brand", "hat_atolyesi"), ch.get("language", "tr"))
+    idea["spec"] = specmod.fallback_spec(idea, theme_of(ch), ch.get("language", "tr"))
     idea.pop("scenes", None)
     idea["fallback"] = True
     return _finish(idea)

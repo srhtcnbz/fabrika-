@@ -18,5 +18,6 @@
     "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
   },
   "cta": "",
-  "_not": "name/cta boşsa videoda kanal adı ve takip çağrısı yazmaz. Kanal adını görmek istersen name'e yaz."
+  "_not": "name/cta boşsa videoda kanal adı ve takip çağrısı yazmaz. Kanal adını görmek istersen name'e yaz.",
+  "desc": "teknik çizim (blueprint): lacivert ızgara, çizgiler kendini çiziyor"
 }

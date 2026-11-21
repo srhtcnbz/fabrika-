@@ -1,0 +1,34 @@
+{
+  "id": "tema_holo",
+  "name": "",
+  "tagline": "",
+  "cta": "",
+  "desc": "bilimkurgu hologram arayüzü: koyu sahne, ışıktan tel kafes nesneler, köşe çerçeveleri, tarama çizgileri",
+  "colors": {
+    "bg": "#03100D",
+    "grid": "#38F2C2",
+    "cyan": "#38F2C2",
+    "amber": "#FF9F43",
+    "white": "#E8FFF8",
+    "muted": "#6FB8A6",
+    "red": "#FF5E5E",
+    "green": "#38F2C2",
+    "blue": "#5CC8FF"
+  },
+  "fonts": {
+    "display": "assets/fonts/Poppins-Medium.ttf",
+    "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
+  },
+  "theme": {
+    "bg": "holo",
+    "frame": false,
+    "post": {
+      "vignette": 0.6,
+      "scan": true
+    },
+    "d3": {
+      "mat": "wire",
+      "bloom": 0.5
+    }
+  }
+}
