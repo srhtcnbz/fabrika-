@@ -1,0 +1,117 @@
+"""Kanal performansı: YouTube'dan her videonun izlenme/beğeni/yorum sayısını (Data API) ve varsa izlenme oranlarını
+(Analytics API) çeker, meta["perf"]'e yazar, Telegram'a günlük rapor gönderir ve fikir istemine "ne tuttu, ne tutmadı"
+bloğunu hazırlar. Amaç: Claude'un öz puanı değil, gerçek izleyici davranışı.
+
+Analytics API (izlenip geçilmeme, izleme yüzdesi) için YouTube yetkisinde yt-analytics.readonly izni gerekir;
+yoksa yalnızca Data API sayılarıyla çalışır."""
+import datetime as dt
+import os
+from . import notify, storage
+
+SCOPES_NOTE = "yt-analytics.readonly"
+
+
+def _creds(account):
+    from google.oauth2.credentials import Credentials
+    return Credentials(None, refresh_token=os.environ[f"YT_REFRESH_{account.upper()}"],
+                       client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
+                       token_uri="https://oauth2.googleapis.com/token")
+
+
+def _age_h(pub):
+    t = dt.datetime.fromisoformat(pub.replace("Z", "+00:00"))
+    return max(1.0, (dt.datetime.now(dt.timezone.utc) - t).total_seconds() / 3600)
+
+
+def collect(account="demiryolu_yt"):
+    from googleapiclient.discovery import build
+    q = storage.load_queue()
+    vids = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")}
+    if not vids:
+        return None
+    creds = _creds(account)
+    yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    perf, ids = {}, list(vids)[-50:]
+    r = yt.videos().list(part="statistics,snippet", id=",".join(ids)).execute()
+    for v in r.get("items", []):
+        st, it = v.get("statistics", {}), vids[v["id"]]
+        age = _age_h(v["snippet"]["publishedAt"])
+        views = int(st.get("viewCount", 0))
+        perf[v["id"]] = {"title": v["snippet"]["title"].replace(" #Shorts", "")[:70], "views": views,
+                         "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0)),
+                         "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
+                         "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format")}
+    ch = yt.channels().list(part="statistics", mine=True).execute().get("items", [{}])[0].get("statistics", {})
+    subs = int(ch.get("subscriberCount", 0))
+    # İzleme oranları (varsa): Analytics API
+    try:
+        ya = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
+        start = (dt.date.today() - dt.timedelta(days=60)).isoformat()
+        for metrics in ("views,engagedViews,averageViewPercentage,averageViewDuration,subscribersGained",
+                        "views,averageViewPercentage,averageViewDuration,subscribersGained"):
+            try:
+                rep = ya.reports().query(ids="channel==MINE", startDate=start, endDate=dt.date.today().isoformat(), metrics=metrics,
+                                         dimensions="video", filters="video==" + ",".join(perf), maxResults=50).execute()
+                break
+            except Exception:
+                rep = None
+        if rep:
+            cols = [c["name"] for c in rep["columnHeaders"]]
+            for row in rep.get("rows", []):
+                d = dict(zip(cols, row))
+                p = perf.get(d["video"])
+                if p:
+                    p["avg_pct"] = round(float(d.get("averageViewPercentage", 0)), 1)
+                    p["avg_sec"] = round(float(d.get("averageViewDuration", 0)), 1)
+                    p["subs"] = int(d.get("subscribersGained", 0))
+                    if "engagedViews" in d and d.get("views"):
+                        p["engaged_pct"] = round(100 * float(d["engagedViews"]) / max(1, float(d["views"])), 1)
+    except Exception as e:
+        print(f"analiz: Analytics API kullanılamadı ({type(e).__name__}); yalnızca sayılar")
+    return perf, subs
+
+
+def prompt_block(meta):
+    """Fikir istemine eklenecek gerçek performans özeti (en az 24 saatlik videolar)."""
+    perf = [p for p in (meta.get("perf") or {}).values() if p.get("age_h", 0) >= 24]
+    if len(perf) < 3:
+        return ""
+    key = lambda p: p["per_day"] * (1 + (p.get("avg_pct") or 50) / 100)
+    perf.sort(key=key, reverse=True)
+    fmt = lambda p: (f"- \"{p['title']}\": günde ~{p['per_day']:.0f} izlenme" + (f", ortalama %{p['avg_pct']} izlendi" if p.get("avg_pct") else "")
+                     + (f", izlenip geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
+                     + (f" [kalıp: {p['format']}]" if p.get("format") else ""))
+    n = min(3, len(perf) // 2)                        # az videoda iyi/kötü listeleri çakışmasın
+    top, low = perf[:n], perf[-n:]
+    return ("\nGERÇEK İZLEYİCİ VERİSİ (en önemli kural bu: izleyicinin sevdiğini yap):\nEN İYİ GİDENLER:\n" + "\n".join(map(fmt, top))
+            + "\nEN KÖTÜ GİDENLER:\n" + "\n".join(map(fmt, low))
+            + "\nİyi gidenlerin konu türüne, kanca tarzına ve merak unsuruna benzer bir video yap (konuyu tekrar etme); "
+              "kötü gidenlerin kalıplarından kaçın.\n")
+
+
+def run(force=False):
+    """Günde bir kez: veriyi topla, meta'ya yaz, Telegram'a rapor gönder."""
+    meta = storage.load_meta()
+    today = dt.date.today().isoformat()
+    if meta.get("perf_at") == today and not force:
+        return
+    got = collect()
+    if not got:
+        return
+    perf, subs = got
+    meta["perf"], meta["perf_at"] = perf, today
+    hist = meta.setdefault("subs_hist", {})
+    hist[today] = subs
+    meta["subs_hist"] = dict(sorted(hist.items())[-60:])
+    storage.save_meta(meta)
+    prev = [v for k, v in sorted(hist.items()) if k < today]
+    rows = sorted(perf.values(), key=lambda p: -p["per_day"])
+    total = sum(p["views"] for p in perf.values())
+    lines = [f"📊 Kanal raporu: {subs} abone" + (f" ({subs - prev[-1]:+d})" if prev else "") + f", son {len(perf)} videoda {total} izlenme"]
+    for p in rows[:8]:
+        extra = (f", %{p['avg_pct']} izlendi" if p.get("avg_pct") else "") + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
+        lines.append(f"• {p['views']} izl. ({p['per_day']:.0f}/gün){extra} - {p['title'][:45]}")
+    if not any(p.get("avg_pct") for p in perf.values()):
+        lines.append("\nℹ️ İzlenme oranlarını (videonun ne kadarının izlendiği) göremiyorum. YouTube bağlantısını /youtube ile yenileyince "
+                     "analiz izni de istenecek; ver ki sistem neyin tuttuğunu daha iyi öğrensin.")
+    notify.info("\n".join(lines)[:3900])
