@@ -121,6 +121,18 @@ def preview():
     notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
 
 
+def voice_test():
+    """Seslendirme örneği: farklı seslerle aynı metni Telegram'a gönderir (hangisi daha iyi, dinleyip seç)."""
+    from . import tts
+    text = ("Venüs'te bir gün, bir yıldan daha uzun sürer. Gezegen kendi etrafında iki yüz kırk üç günde döner, "
+            "ama Güneş'in etrafındaki turunu iki yüz yirmi beş günde tamamlar. Üstelik Güneş orada batıdan doğar!")
+    for v in ("tr-TR-AhmetNeural", "tr-TR-EmelNeural"):
+        try:
+            notify.audio(tts.sample(text, v), f"🎙 Ses örneği: {v} (hız {tts.RATE})")
+        except Exception as e:
+            notify.info(f"⚠️ {v} örneği üretilemedi: {type(e).__name__}")
+
+
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
 HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
         "/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/notlar: geri bildirim notların\n/notsil: notları temizle\n"
@@ -266,4 +278,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preview": preview}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preview": preview, "voice": voice_test}[sys.argv[1]]()

@@ -105,3 +105,10 @@ def poll():
 
 def poll_decisions():
     return poll()[0]
+
+
+def audio(path, caption=""):
+    if not (TOKEN and chat()):
+        return
+    with open(path, "rb") as f:
+        requests.post(f"{API}/sendAudio", data={"chat_id": chat(), "caption": caption[:1000]}, files={"audio": f}, timeout=120).raise_for_status()

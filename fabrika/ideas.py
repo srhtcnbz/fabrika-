@@ -91,6 +91,9 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
   "label": nesnenin üstünde etiket (≤26 karakter).
  KAMERA (isteğe bağlı): {"pos":[0,2,9],"look":[0,0,0],"to":{"pos":[0,1,5]}} (sahne boyunca yaklaş) ya da "orbit":40 (sahne boyunca etrafında 40° dön).
  Boyut karşılaştırmada nesneleri GERÇEK oranlarında ver (ör. Dünya r=1 ise Jüpiter r=11) ve kamerayı geriye al ya da grow kullan.
+SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
+ Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 8-22 kelime. Sembol, kısaltma, parantez KULLANMA;
+ büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
 KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
  s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
 HER diagram sahnesinde en az bir hareketli eleman (move) olsun: konunun mekanizmasını hareketle göster (kayma, dönme, salınım, akış).

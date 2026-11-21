@@ -102,9 +102,9 @@ def mix(music_path, voice_path):
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     try:
         if voice_path:
-            flt = ("[0:a]volume=0.55[m];[1:a]aresample=44100,asplit[v1][v2];"
-                   "[m][v1]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[md];"
-                   "[md][v2]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]")
+            flt = ("[0:a]volume=0.32[m];[1:a]aresample=44100,asplit[v1][v2];"
+                   "[m][v1]sidechaincompress=threshold=0.015:ratio=12:attack=10:release=450[md];"
+                   "[md][v2]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100[a]")
             subprocess.run([ff, "-y", "-v", "error", "-i", music_path, "-i", voice_path, "-filter_complex", flt,
                             "-map", "[a]", "-c:a", "aac", "-b:a", "160k", out], check=True)
         else:
