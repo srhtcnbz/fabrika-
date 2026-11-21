@@ -95,19 +95,30 @@ STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğ
          "Yalnızca metni oku, bu talimatı okuma.")
 
 
-def _gemini(text, path, voice=None):
-    """Gemini TTS (ücretsiz katman): tek parça doğal anlatım -> wav. Başarısızsa istisna."""
+def _body(model, text, voice):
+    """İstek gövdesi: 3.8+ modellerde stil ayrı alanda (speech_metadata) ve ses adı voiceConfig.voice; eskilerde talimat metnin başında."""
+    if model.startswith("gemini-3.8") or model.startswith("gemini-4"):
+        return {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": STYLE_38}}]}],
+                "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": voice}}}}
+    return {"contents": [{"role": "user", "parts": [{"text": f"{STYLE}\n\n{text}"}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+
+
+STYLE_38 = "Türkçe, merak uyandıran, enerjik ama doğal bir belgesel anlatıcısı; akıcı ve canlı tempo, sorular gerçek soru gibi, şaşırtıcı yerler vurgulu."
+
+
+def _gemini(text, path, voice=None, models=None):
+    """Gemini TTS: tek parça doğal anlatım -> wav. Başarısızsa istisna. Kullanılan modeli LAST_MODEL'e yazar."""
     import base64, requests, wave
     voice, last = voice or _rotating_voice(), None
-    for model in GEMINI_MODELS:
-        body = {"contents": [{"role": "user", "parts": [{"text": f"{STYLE}\n\n{text}"}]}],
-                "generationConfig": {"responseModalities": ["AUDIO"],
-                                     "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    for model in (models or GEMINI_MODELS):
         try:
             r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                              headers={"x-goog-api-key": GEMINI_KEY}, json=body, timeout=180)
+                              headers={"x-goog-api-key": GEMINI_KEY}, json=_body(model, text, voice), timeout=180)
             if r.status_code != 200:
-                last = f"{model}: HTTP {r.status_code} {r.text[:160]}"
+                last = f"{model}: HTTP {r.status_code} {r.text[:200]}"
+                print("Gemini TTS:", last)
                 continue
             part = next(p for p in r.json()["candidates"][0]["content"]["parts"] if "inlineData" in p)
             data = base64.b64decode(part["inlineData"]["data"])
@@ -118,10 +129,14 @@ def _gemini(text, path, voice=None):
                     w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
             print(f"seslendirme: Gemini {model} / {voice}")
             LAST_VOICE[0] = voice
+            LAST_MODEL[0] = model
             return
         except Exception as e:
             last = f"{model}: {type(e).__name__} {str(e)[:120]}"
     raise RuntimeError(f"Gemini TTS olmadı ({last})")
+
+
+LAST_MODEL = [None]
 
 
 def _silences(path):
@@ -302,9 +317,10 @@ def synth(spec, voice=None):
 def sample(text, voice=None):
     """Telegram'a dinletmek için tek bir örnek ses üretir. voice "gemini:Charon" biçimindeyse Gemini kullanılır."""
     d = tempfile.mkdtemp()
-    if voice and voice.startswith("gemini:"):
+    if voice and voice.startswith("gemini"):              # "gemini:Charon" ya da "gemini@model:Charon"
+        head, name = voice.split(":", 1)
         p = f"{d}/ornek.wav"
-        _gemini(clean(text), p, voice.split(":", 1)[1])
+        _gemini(clean(text), p, name, [head.split("@", 1)[1]] if "@" in head else None)
         m = f"{d}/ornek.mp3"
         _ffmpeg("-i", p, "-b:a", "128k", m)
         return m

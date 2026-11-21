@@ -169,13 +169,15 @@ def voice_test():
         notify.info("ℹ️ GEMINI_API_KEY secret'ı yok, yalnızca ücretsiz Microsoft sesi denendi.")
     if os.environ.get("FABRIKA_ASR_ONLY"):
         voices = voices[:1]
+    if os.environ.get("FABRIKA_TTS_COMPARE"):                   # yeni Gemini TTS modelini mevcutla karşılaştır
+        voices = [f"gemini@{m}:{v}" for v in ("Charon", "Puck") for m in ("gemini-3.1-flash-tts-preview", "gemini-3.8-flash-tts")]
     for v in voices:
         try:
             sm = tts.sample(text, v)
             if os.environ.get("FABRIKA_ASR_ONLY"):
                 print("ASR:", tts._whisper_words(sm))
                 continue
-            notify.audio(sm, f"🎙 Ses örneği: {v} (hız {tts.RATE})")
+            notify.audio(sm, f"🎙 Ses örneği: {v.replace('gemini@', '').replace('-flash-tts-preview', '').replace('-flash-tts', '')}")
         except Exception as e:
             notify.info(f"⚠️ {v} örneği üretilemedi: {type(e).__name__}")
 
