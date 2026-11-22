@@ -27,20 +27,35 @@ def collect(account="demiryolu_yt"):
     from googleapiclient.discovery import build
     q = storage.load_queue()
     vids = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")}
-    if not vids:
-        return None
     creds = _creds(account)
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
-    perf, ids = {}, list(vids)[-50:]
+    # Kanaldaki TÜM videolar (Fabrika + diğer sistem): öğrenme ve konu tekrarını önleme ikisini de kapsasın
+    up = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    allv = yt.playlistItems().list(part="contentDetails", playlistId=up, maxResults=50).execute().get("items", [])
+    ids = [i["contentDetails"]["videoId"] for i in allv] or list(vids)[-50:]
+    if not ids:
+        return None
+    perf = {}
     r = yt.videos().list(part="statistics,snippet", id=",".join(ids)).execute()
     for v in r.get("items", []):
-        st, it = v.get("statistics", {}), vids[v["id"]]
+        st, it = v.get("statistics", {}), vids.get(v["id"], {"source": "diğer"})
         age = _age_h(v["snippet"]["publishedAt"])
         views = int(st.get("viewCount", 0))
         perf[v["id"]] = {"title": v["snippet"]["title"].replace(" #Shorts", "")[:70], "views": views,
                          "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0)),
                          "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
-                         "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format")}
+                         "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
+                         "series": it.get("series"), "source": it.get("source", "fabrika")}
+    try:                                                   # serilere yerleştir (diğer sistemin videoları dahil)
+        import yaml
+        from . import series as seriesmod
+        sers = yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"][0].get("series", [])
+        meta = storage.load_meta()
+        added = seriesmod.sweep(yt, meta, sers, [(k, p["title"]) for k, p in perf.items()])
+        if added:
+            print(f"seri listelerine {added} video eklendi")
+    except Exception as e:
+        print(f"seri taraması atlandı ({type(e).__name__}: {str(e)[:120]})")
     ch = yt.channels().list(part="statistics", mine=True).execute().get("items", [{}])[0].get("statistics", {})
     subs = int(ch.get("subscriberCount", 0))
     # İzleme oranları (varsa): Analytics API
@@ -136,6 +151,7 @@ def run(force=False):
         return
     perf, subs = got
     meta["perf"], meta["perf_at"] = perf, today
+    meta["channel_titles"] = [p["title"] for p in perf.values()][:50]
     hist = meta.setdefault("subs_hist", {})
     hist[today] = subs
     meta["subs_hist"] = dict(sorted(hist.items())[-60:])

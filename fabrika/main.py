@@ -66,7 +66,7 @@ def generate():
             notes = meta.get("notes", [])
             ideas.PERF[0] = analytics.prompt_block(meta)
             ideas.GUNDEM[0] = meta.get("gundem", [])
-            idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
+            idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
                                    notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
             recent = [x["score"] for x in meta.get("scores", [])[-5:]]
@@ -88,6 +88,11 @@ def generate():
                 storage.save_meta(meta)
                 raise
             _record_score(meta, idea, today)
+            from . import series as seriesmod
+            names = [x["name"] for x in ch.get("series", [])]
+            sname = idea.get("series") if idea.get("series") in names else seriesmod.classify(ch.get("series", []), idea["title"])
+            sno = seriesmod.next_no(meta, sname) if sname else None
+            storage.save_meta(meta)
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
             auto = bool(ch.get("auto_publish")) and not idea.get("fallback")   # yedek şablon asla kendiliğinden yayınlanmaz
@@ -99,6 +104,7 @@ def generate():
                         score=idea.get("score"), prev_score=idea.get("prev_score"),
                         theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
+                        series=sname, series_no=sno,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir

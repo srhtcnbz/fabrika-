@@ -16,6 +16,13 @@ channels:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
+    series:                      # kanal serileri (YouTube oynatma listeleri); Fabrika ve Grokbot videoları başlığa göre yerleşir
+      - {name: "Ya Böyle Olsaydı?", desc: "Bir varsayım, bilimsel sonuçları: Ay yok olsaydı, Dünya dönmeyi bıraksaydı...", keys: ["olsaydı", "olsa ne olur"]}
+      - {name: "Tarihin Gizemleri", desc: "Antik mühendislik, kayıp uygarlıklar, keşifler ve buluşlar.", keys: ["tarih", "antik", "piramit", "kleopatra", "antikythera", "yıl önce", "darwin"]}
+      - {name: "Uzayın Sırları", desc: "Gezegenler, yıldızlar, kara delikler, uzay görevleri.", keys: ["uzay", "gezegen", "venüs", "mars", "jüpiter", "satürn", "titan", "kara delik", "yıldız", "güneş", "galaksi", "ay'ın", "ay'da", "ay'a"]}
+      - {name: "Okyanusun Sırları", desc: "Derin denizler, akıntılar, okyanus canlıları ve keşifler.", keys: ["okyanus", "deniz", "köpekbalığı", "mariana", "balina", "şelale"]}
+      - {name: "Bilim Şokları", desc: "Fizik, kimya, biyoloji ve insan vücudundan inanılmaz gerçekler.", keys: ["şimşek", "hücre", "beyin", "vücut", "atom", "ışık", "dna"]}
+      - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
     themes: [tema_poster, hat_atolyesi, tema_radar, tema_holo, tema_arsiv]   # her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)

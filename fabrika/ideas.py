@@ -135,6 +135,14 @@ LAST_FORMAT = [None]
 GUNDEM = [[]]   # radarın bulduğu gündem konuları [{"konu","tarih","not"}] (main.generate doldurur)
 
 
+def _series_note(ch):
+    ss = ch.get("series") or []
+    if not ss:
+        return ""
+    return ("\nKANAL SERİLERİ (videoyu bunlardan birine ait yap, \"series\" alanına adını AYNEN yaz; konu seriye uysun):\n"
+            + "\n".join(f"- {x['name']}: {x.get('desc', '')}" for x in ss) + "\n")
+
+
 def _gundem_note(history):
     import datetime as dt
     today = dt.date.today()
@@ -214,9 +222,9 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
+{_series_note(ch)}{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
-{{"title":"≤70 karakter merak uyandıran başlık","caption":"açıklama 1-2 cümle","hashtags":["#..."],
+{{"series":"seri adı (aşağıdaki listeden)","title":"≤60 karakter merak uyandıran başlık (seri adını yazma, otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
   "claims":["videoda geçen doğrulanabilir her somut iddia/rakam, insan kontrol edebilsin diye tek tek"],
   "scenes":[...]}}
