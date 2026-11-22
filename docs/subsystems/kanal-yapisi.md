@@ -33,3 +33,5 @@ Kanal tek bir yapı gibi görünsün diye:
 > Türkçe "ay" (Ay/ay) ve "ya" (Dünya) gibi kısa anahtarlar yanlış eşleşir; yalnız ekli biçimleri kullan ("ay'ın", "ay'da").
 
 > ⚠️ `channel_apply` "update: ok" dönse de açıklama hemen değişmeyebilir; kontrol için `step=channel_show`.
+
+> ⚠️ YouTube kısa sürede çok oynatma listesi oluşturulursa 429 verir; `sweep` ilk hatada durur, kalanlar ertesi günkü raporda eklenir.
