@@ -1,0 +1,31 @@
+---
+title: Kanal yapısı: seriler ve iki kaynak (Fabrika + Grokbot)
+type: subsystem
+created: 2026-11-22
+updated: 2026-11-22
+sources:
+  - code: fabrika/series.py
+  - code: channels.yaml
+  - code: channel_setup.json
+  - code: fabrika/publish_yt.py
+  - code: fabrika/analytics.py
+verified_at: a631356
+---
+
+# Kanal yapısı
+
+PromptLab kanalına iki sistem video yükler: Fabrika (bu repo, günde 1) ve kullanıcının **Grokbot**'u (dışarıda; bu repodan erişilemez).
+Kanal tek bir yapı gibi görünsün diye:
+
+- **Seriler** (`channels.yaml` `series`): Ya Böyle Olsaydı?, Tarihin Gizemleri, Uzayın Sırları, Okyanusun Sırları, Bilim Şokları, Gökyüzü Takvimi.
+  Claude her videoya bir seri seçer (`series` alanı); başlık "Seri #N: ..." olarak yüklenir (`fabrika/publish_yt.py`), video serinin
+  oynatma listesine eklenir (`fabrika/series.py` `add`, liste yoksa oluşturulur; kimlikler `meta["playlists"]`).
+- **Tarama**: günlük raporda kanaldaki tüm videolar (Grokbot dahil) başlıklarındaki anahtar kelimelere göre serilere yerleştirilir (`sweep`).
+- **Ortak öğrenme**: analiz kanaldaki tüm videoları kapsar (`source`: fabrika/diğer); konu tekrarını önlemek için tüm başlıklar
+  `meta["channel_titles"]` ile fikir geçmişine girer.
+- Kanal açıklaması ve anahtar kelimeler `channel_setup.json`, `step=channel_apply` ile uygulanır.
+
+> ⚠️ Seri sınıflandırmasında sıra önemli: "Kleopatra ... Ay'a ..." başlığı Uzay'a düşüyordu; Tarihin Gizemleri listede Uzay'dan önce.
+> Türkçe "ay" (Ay/ay) ve "ya" (Dünya) gibi kısa anahtarlar yanlış eşleşir; yalnız ekli biçimleri kullan ("ay'ın", "ay'da").
+
+> ⚠️ `channel_apply` "update: ok" dönse de açıklama hemen değişmeyebilir; kontrol için `step=channel_show`.

@@ -24,6 +24,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 
 ## subsystems
 
+- [[kanal-yapisi]] -- seriler, oynatma listeleri, Fabrika + Grokbot ortak yapı
 - [[kanal-analizi]] -- YouTube verisiyle günlük rapor ve izleyiciden öğrenme
 - [[gorsel-temalar]] -- her gün farklı görsel tema (poster, radar, hologram, arşiv, blueprint)
 - [[seslendirme]] -- doğal Türkçe seslendirme, sahne senkronu, ses karışımı

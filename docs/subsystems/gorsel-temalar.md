@@ -14,7 +14,7 @@ sources:
   - code: fabrika/engine3d.js
   - code: fabrika/ideas.py
   - code: assets/fonts/LISANS.txt
-verified_at: f00c29d
+verified_at: a631356
 ---
 
 # Görsel temalar

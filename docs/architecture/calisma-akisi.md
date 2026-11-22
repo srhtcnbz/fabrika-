@@ -11,7 +11,7 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: f00c29d
+verified_at: a631356
 ---
 
 # Çalışma akışı
