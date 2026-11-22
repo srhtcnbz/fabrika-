@@ -26,5 +26,6 @@ Append-only. Newest entries at the bottom.
 - [2026-11-21] Haftalık teknoloji radarı eklendi; sayfa: `operations/teknoloji-radari`.
 - [2026-11-22] Kanal serileri ve Grokbot uyumu; sayfa: `subsystems/kanal-yapisi`.
 - [2026-11-22] Actions dakikası: `fabrika.yml` hafif `poll` (review+publish+preflight) ve ağır `generate` olarak bölündü; yedek cron TR 13:30/20:30; `preflight` komutu, Playwright/whisper önbelleği, `phase` süre günlükleri, isteğe bağlı `video.fps` (varsayılan 30), `tests/test_preflight.py`. README zamanlayıcı: 30 dk, 13-20; cron-job.org'u Serhat panelden değiştirmeli. Sayfa: `architecture/calisma-akisi`.
+- [2026-11-22] Telegram gecikmesi: e8b71ee sonrası GitHub cron hiç tetiklenmedi, 19:08 `/uret` saatlerce yanıtsız kaldı. `workers/telegram-dispatch/` Cloudflare Worker'ı (webhook + cron → `workflow_dispatch`) hazırlandı, deploy edilmedi; `fabrika.yml` `telegram_update` girdisi + `FABRIKA_TELEGRAM_WEBHOOK`; `notify.poll()` env-update/webhook modu, `notify.info` hata günlüğü, `review()` komut günlüğü; yedek cron `0,30 10-20`; `tests/test_notify.py`. Sayfa: `architecture/calisma-akisi`.
 
 

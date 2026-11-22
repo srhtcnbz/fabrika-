@@ -240,7 +240,7 @@ def voice_test():
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
 HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
         "/rapor: kanal performans raporu\n/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/notlar: geri bildirim notların\n/notsil: notları temizle\n"
-        "Komut olmayan her mesajın kalıcı not olarak kaydedilir ve sonraki videolara uygulanır.\n/yardim: bu liste\n(Bot 13:00-20:59 arası yarım saatte bir bakar.)")
+        "Komut olmayan her mesajın kalıcı not olarak kaydedilir ve sonraki videolara uygulanır.\n/yardim: bu liste\n(Cloudflare Worker webhook'u komutu anında Actions'a iletir; Worker yoksa bot yalnızca zamanlayıcı çalışınca bakar, GitHub cron gecikebilir.)")
 KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-token`"),
         ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
         ("YT_CLIENT_ID", "Google Cloud OAuth (TV türü)"), ("YT_CLIENT_SECRET", "Google Cloud OAuth (TV türü)"),
@@ -324,12 +324,14 @@ def review():
     if not cmds:
         return
     for c in dict.fromkeys(cmds):
+        print("telegram komut:", "uret" if c == "üret" else c, flush=True)
         if c in ("durum", "status"):
             notify.info(_status_text(q, meta))
         elif c in ("uret", "üret"):
             meta["force_generate"] = True
             storage.save_meta(meta)
-            notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum.")
+            if not notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum."):
+                print("telegram: /uret onay mesajı gönderilemedi (force_generate yine de kaydedildi)", flush=True)
         elif c in ("rapor", "report"):
             try:
                 from . import analytics

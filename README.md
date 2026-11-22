@@ -24,14 +24,20 @@ Her 30 dk → review: onayları oku → publish: onaylı + `publish_hours` saati
 
 ## Telegram komutları (kontrol paneli)
 /durum (eksik anahtarlar, kuyruk, son hata) · /uret (şimdi 1 video) · /anahtarlar (GitHub secret bağlantısı + liste) · /yardim
-Bot, dış zamanlayıcının tetiklediği saatlerde bakar (aşağıda).
+Komutlar Cloudflare Worker webhook'uyla anında Actions'a iletilir; Worker kurulu değilse bot yalnızca zamanlayıcı çalışınca bakar (aşağıda).
 
 ## Zamanlayıcı
-Tetik GitHub'ın kendi cron'u: `fabrika.yml` içinde `0,30 10-17 * * *` (UTC) = TR 13:00-20:30 arası 30 dk'da bir. Dış servis (cron-job.org) kullanılmıyor.
-GitHub cron birkaç dakika gecikebilir; Shorts için sorun değil. Hemen üretim için Telegram `/uret`.
+GitHub `schedule` güvenilmez: e8b71ee'de cron değişince hiç çalışma tetiklenmedi, `/uret` saatlerce yanıtsız kaldı. Bu yüzden **Cloudflare Worker** öneriliyor
+(`workers/telegram-dispatch/`, kurulum: [workers/telegram-dispatch/README.md](workers/telegram-dispatch/README.md)):
+- Telegram webhook'u: `/uret` yazınca Worker hemen "🛠 Tamam…" yanıtlar ve update'i `workflow_dispatch` (`telegram_update`) ile Actions'a iletir.
+- Cloudflare cron `0,30 10-17 * * *` (UTC) = TR 13:00-20:30, 30 dk'da bir `step=auto` tetikler.
+- Kurulumdan sonra GitHub'da `FABRIKA_TELEGRAM_WEBHOOK=true` değişkeni şart; yoksa `poll` webhook'u siler.
+
+`fabrika.yml` içindeki GitHub cron (`0,30 10-20 * * *`, TR 13:00-23:30) yalnızca gecikmeli yedektir. Dış servis (cron-job.org) kullanılmıyor.
 
 Kota (özel repo ücretsiz 2.000 dk/ay). İş akışı ikiye bölündü: hafif `poll` (review + publish + preflight, ~1 dk) ve yalnızca gerektiğinde çalışan ağır `generate` (~18 dk):
-- 16 hafif poll/gün (30 dk × 13-20) × 1 dk + 1 generate ≈ 1.030 dk/ay.
+- Webhook ile `/uret` = 1 poll dakikası + (kota/saat uygunsa) generate. Worker cron'u 30 dk × 13-20 ≈ 16 hafif poll/gün.
+- 16 hafif poll/gün × 1 dk + 1 generate ≈ 1.030 dk/ay. Worker kurulup kararlı olunca GitHub yedeğini günde 2-3 slota indirin; aksi halde aynı dakikada çift poll olabilir.
 - Günde 2 video (tek generate işinde) + 16 poll ≈ 1.660 dk/ay.
 - Günde 3 video ancak daha az poll (~8, saatlik) ya da self-hosted runner ile sığar.
 - Eski "~35 × 1 dk ≈ 1.100" hesabı yanlıştı: ağır kurulumlu 72 sn'lik poll 2 dk faturalanıyordu (Actions her işi yukarı yuvarlar).

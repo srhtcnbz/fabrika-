@@ -1,0 +1,12 @@
+name = "fabrika-telegram-dispatch"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+GITHUB_REPO = "srhtcnbz/fabrika-"
+GITHUB_WORKFLOW = "fabrika.yml"
+GITHUB_REF = "main"
+
+# UTC 10-17, her 30 dk = TR 13:00-20:30. Sırlar buraya YAZILMAZ (wrangler secret put).
+[triggers]
+crons = ["0,30 10-17 * * *"]
