@@ -32,12 +32,16 @@ def render(ch, idea):
 def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
     from . import render_scenes, tts, ideas
+    from .timing import phase
     spec = idea["spec"]
+    if "fps" not in spec and ch["video"].get("fps"):          # isteğe bağlı kare hızı (varsayılan 30)
+        spec["fps"] = int(ch["video"]["fps"])
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
             sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
             ideas.LAST_SCORE = None
-            fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
+            with phase("self_review"):
+                fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
             if ideas.LAST_SCORE:
                 idea.update(ideas.LAST_SCORE)
                 bar = idea.get("quality_bar")              # son 5 videonun en iyisi - 1
@@ -51,10 +55,11 @@ def _render_blueprint(ch, idea):
             raise
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
-    audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    with phase("tts"):
+        audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
     if audio and ch["video"].get("mascot", True):           # maskotun ağzı yalnızca konuşmayı izlesin (müzik eklenmeden önce)
         try:
-            spec["mouth"] = render_scenes.mouth_envelope(audio)
+            spec["mouth"] = render_scenes.mouth_envelope(audio, render_scenes.resolve_fps(spec))
         except Exception as e:
             print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
     spec["mascot"] = ch["video"].get("mascot", True)
@@ -62,7 +67,8 @@ def _render_blueprint(ch, idea):
         from . import music
         audio = music.mix(music.make(spec, idea.get("title", "")), audio)
     out = f"{tempfile.mkdtemp()}/final.mp4"
-    return render_scenes.render_spec(spec, out, audio)
+    with phase("render"):
+        return render_scenes.render_spec(spec, out, audio)
 
 
 def _render_ai(ch, idea):

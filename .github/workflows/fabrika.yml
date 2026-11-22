@@ -1,20 +1,86 @@
 name: fabrika
 on:
   schedule:
-    # Asıl tetikleyici dış zamanlayıcı (cron-job.org -> workflow_dispatch, step=auto; README).
-    # GitHub'ın kendi zamanlayıcısı saatlerce gecikebildiği için yalnızca yedek: TR 09:30, 13:30, 19:30, 22:30 (UTC).
-    - cron: "30 6,10,16,19 * * *"
+    # Asıl tetikleyici dış zamanlayıcı: cron-job.org -> workflow_dispatch, step=auto (README "Zamanlayıcı").
+    # Onun saatini repo'dan değiştiremeyiz: Serhat cron-job.org panelinden ayarlar (öneri: 30 dk'da bir, TR 13-20).
+    # GitHub'ın kendi zamanlayıcısı gecikebildiği için yalnızca yedek: TR 13:30 ve 20:30 (UTC 10:30, 17:30).
+    - cron: "30 10,17 * * *"
   workflow_dispatch:
     inputs:
-      step: { description: "auto (review+generate+publish) | generate | review | publish", default: "auto" }
+      step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | diag | channel_show | channel_apply", default: "auto" }
 
-concurrency: fabrika
+concurrency: fabrika      # cancel-in-progress YOK: çalışan generate asla iptal edilmesin
 permissions:
   contents: write
   actions: write          # /youtube komutu youtube-auth iş akışını başlatabilsin
 
+env:
+  PYTHONUNBUFFERED: "1"   # `| tee` arkasında günlük satır satır akar (aşama süreleri görünür)
+
 jobs:
-  run:
+  # Hafif iş: her tetiklemede koşar, yalnızca review/publish + preflight. Playwright/whisper/Claude CLI KURMA (dk faturalanır).
+  poll:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.step == '' || inputs.step == 'auto' || inputs.step == 'review' || inputs.step == 'publish'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      generate: ${{ steps.preflight.outputs.generate }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TG_TOKEN: ${{ secrets.TG_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_DEMIRYOLU_YT: ${{ secrets.YT_REFRESH_DEMIRYOLU_YT }}
+      TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
+      TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
+      TT_REFRESH_DEMIRYOLU_TIKTOK: ${{ secrets.TT_REFRESH_DEMIRYOLU_TIKTOK }}
+      STEP: ${{ github.event_name == 'workflow_dispatch' && inputs.step || 'auto' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-poll.txt
+      - name: Python paketleri (hafif)
+        timeout-minutes: 3
+        run: pip install -r requirements-poll.txt
+      - name: Review + publish
+        run: |
+          set -o pipefail
+          {
+          case "${STEP:-auto}" in
+            review)  python -u -m fabrika.main review ;;
+            publish) python -u -m fabrika.main publish ;;
+            *)
+              python -u -m fabrika.main review     # önce onaylar ve Telegram komutları (/durum, /uret ...)
+              python -u -m fabrika.main publish    # onaylananı hemen yükle (üretimi beklemesin)
+              ;;
+          esac
+          } 2>&1 | tee run.log
+      - name: "Üretim gerekli mi? (review'dan sonra: /uret görülsün)"
+        id: preflight
+        run: |
+          case "${STEP:-auto}" in
+            review|publish) echo "generate=false" >> "$GITHUB_OUTPUT" ;;
+            *) python -u -m fabrika.main preflight ;;
+          esac
+      - name: Hata özetini kaydet (gizli değerler silinir)
+        if: failure()
+        run: |
+          touch run.log
+          python -m fabrika.redact 80 < run.log > last-error.log || echo 'günlük alınamadı' > last-error.log
+          gh release view logs -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create logs -R "$GITHUB_REPOSITORY" --title logs --notes "son hata özeti"
+          gh release upload logs last-error.log -R "$GITHUB_REPOSITORY" --clobber
+
+  # Ağır iş: yalnızca üretim gerekince (preflight) ya da elle ağır komut seçilince.
+  generate:
+    needs: poll
+    if: >-
+      always() && (
+      (github.event_name == 'workflow_dispatch' && inputs.step != '' && inputs.step != 'auto' && inputs.step != 'review' && inputs.step != 'publish')
+      || (needs.poll.result == 'success' && needs.poll.outputs.generate == 'true') )
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -32,25 +98,38 @@ jobs:
       TT_CLIENT_KEY: ${{ secrets.TT_CLIENT_KEY }}
       TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
       TT_REFRESH_DEMIRYOLU_TIKTOK: ${{ secrets.TT_REFRESH_DEMIRYOLU_TIKTOK }}
+      EVENT: ${{ github.event_name }}
+      STEP: ${{ github.event_name == 'workflow_dispatch' && inputs.step || 'auto' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Playwright Chromium önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - name: Konuşma tanıma modeli önbelleği
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/whisper
+          key: ${{ runner.os }}-whisper-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-whisper-
       - name: Python paketleri
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: pip install -r requirements.txt
       - name: Chromium (çizim motoru)
         timeout-minutes: 8
         continue-on-error: true      # olmazsa runner'daki Chrome kullanılır
         run: python -m playwright install chromium
-      - name: Seslendirme (isteğe bağlı)
-        timeout-minutes: 3
-        continue-on-error: true
-        run: pip install edge-tts
-      - name: Altyazı için konuşma tanıma (isteğe bağlı)
-        timeout-minutes: 4
-        continue-on-error: true
-        run: pip install faster-whisper
       - name: Claude Code CLI
         timeout-minutes: 5
         # npm artık kurulum betiklerini izinsiz çalıştırmıyor; izin verilmezse `claude` komutu bozuk kalır
@@ -61,20 +140,18 @@ jobs:
         run: |
           set -o pipefail
           {
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.step }}" != "auto" ]; then
-            case "${{ inputs.step }}" in
-              asr) FABRIKA_ASR_ONLY=1 python -m fabrika.main voice ;;
-              tts_compare) FABRIKA_TTS_COMPARE=1 python -m fabrika.main voice ;;
-              diag) python -m fabrika.diag ;;
-              channel_show) python -m fabrika.yt_channel show ;;
-              channel_apply) python -m fabrika.yt_channel apply ;;
-              *) python -m fabrika.main "${{ inputs.step }}" ;;
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$STEP" != "auto" ]; then
+            case "$STEP" in
+              asr) FABRIKA_ASR_ONLY=1 python -u -m fabrika.main voice ;;
+              tts_compare) FABRIKA_TTS_COMPARE=1 python -u -m fabrika.main voice ;;
+              diag) python -u -m fabrika.diag ;;
+              channel_show) python -u -m fabrika.yt_channel show ;;
+              channel_apply) python -u -m fabrika.yt_channel apply ;;
+              *) python -u -m fabrika.main "$STEP" ;;
             esac
           else
-            python -m fabrika.main review     # önce onaylar ve Telegram komutları (/durum, /uret ...)
-            python -m fabrika.main publish    # onaylananı hemen yükle (üretimi beklemesin)
-            python -m fabrika.main generate   # kanalın generate_hour'u geldiyse ve günlük kota eksikse üretir
-            python -m fabrika.main publish    # auto_publish kanallarında yeni videoyu aynı çalışmada yükle
+            python -u -m fabrika.main generate   # review poll işinde yapıldı (/uret meta'da); kota/saat generate()'te yeniden denetlenir
+            python -u -m fabrika.main publish    # auto_publish kanallarında yeni videoyu aynı çalışmada yükle
           fi
           } 2>&1 | tee run.log
       - name: Hata özetini kaydet (gizli değerler silinir)

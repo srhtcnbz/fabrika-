@@ -2,8 +2,10 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-11-20
+updated: 2026-11-22
 sources:
+  - code: requirements-poll.txt
+  - code: fabrika/timing.py
   - code: .github/workflows/fabrika.yml
   - code: fabrika/main.py
   - code: fabrika/notify.py
@@ -11,13 +13,24 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: a631356
+verified_at: pending
 ---
 
 # Çalışma akışı
 
-Fabrika bir sunucuda değil, GitHub Actions'ta çalışır. Her tetiklemede `fabrika`
-iş akışı sırayla dört adımı koşturur (`.github/workflows/fabrika.yml:62`):
+Fabrika bir sunucuda değil, GitHub Actions'ta çalışır. `fabrika` iş akışı (2026-11-22'den beri) iki işe bölünür:
+
+- **`poll`** (hafif, ~1 dk, zaman aşımı 10 dk): `requirements-poll.txt` ile yalnızca pyyaml/requests/Google istemcileri kurulur;
+  `review` → `publish` → `preflight` çalışır. `preflight` (`fabrika/main.py`), `generate()` ile aynı `_due` kararını verir
+  ve `generate=true|false` çıktısı yazar; `force_generate`'i silmez.
+- **`generate`** (ağır, ~18-21 dk, zaman aşımı 40 dk): yalnızca `preflight` true dediyse ya da elle ağır adım
+  (`generate`, `preview`, `voice`, `report`, `asr`, `tts_compare`, `diag`, `channel_*`) seçildiyse koşar. Playwright Chromium,
+  Whisper/HuggingFace modeli `actions/cache@v4` ile önbelleklenir; tek `pip install -r requirements.txt` yeter. Sırayla `generate`, `publish`.
+  Aşama süreleri günlüğe `phase start/end: idea | fact_check | self_review | tts | render | notify` olarak düşer
+  (`python -u` + `PYTHONUNBUFFERED`, `tee` arkasında tamponlanmasın diye).
+
+GitHub `schedule` yedeği yalnızca TR 13:30 ve 20:30 (`30 10,17 * * *`). Asıl tetik cron-job.org'dur; saati repo'dan değil
+cron-job.org panelinden Serhat değiştirir (README "Zamanlayıcı"). Dört adım:
 
 1. **review** (`fabrika/main.py:123`): Telegram'daki onay/red butonlarını, komutları
    (`/durum`, `/uret`, `/notlar`…) ve serbest metin notlarını işler. Notlar `meta["notes"]`
@@ -47,8 +60,22 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 > yeniden denenir; YouTube sonucu `results` içinde tutulduğu için iki kez yüklenmez.
 
 > ⚠️ İş akışındaki GitHub `schedule` tetiği yalnızca yedek: saatlerce gecikir ve çalışma
-> atlar. Asıl tetik README'deki cron-job.org → `workflow_dispatch` (her 15 dk). O kurulmadan
+> atlar. Asıl tetik README'deki cron-job.org → `workflow_dispatch` (öneri: 30 dk'da bir, TR 13-20). O kurulmadan
 > "üretildiği gibi yükle" pratikte günde 1-2 çalışmaya bağlı kalır.
+
+> ⚠️ `/uret` `review()` içinde `meta["force_generate"]`'ı yazar; `preflight` yalnızca review'dan SONRA, aynı `poll` işinde
+> koşarsa görülür. Sırayı değiştirirsen komut bir sonraki tetiklemeye kalır.
+
+> ⚠️ Her Actions işi en az 1 dk faturalanır ve yukarı yuvarlanır: 72 sn'lik bir poll 2 dk tutar. Bu yüzden poll hafif tutulur;
+> ayrı bir "preflight" işi eklemek her poll'a +1 dk daha bindirir (preflight poll'un son adımıdır).
+
+> ⚠️ Poll işine Playwright, Chromium, faster-whisper, edge-tts ya da Claude CLI geri koyma: kurulum ~45 sn ekler ve her poll
+> yeniden 2 dk'ya çıkar. `main.py` içindeki `ideas/video/analytics` içe aktarımları bu yüzden fonksiyon içindedir.
+
+> ⚠️ `concurrency: fabrika` için `cancel-in-progress: true` ASLA kullanma: yeni bir poll çalışan generate'i (20 dk, ödenmiş
+> API çağrıları) iptal ederdi. Sıradaki çalışma bekler.
+
+> ⚠️ `generate` işinin `if` koşulu `always()` içerir: elle ağır adımda `poll` atlanır ama generate yine koşmalı. Poll başarısızsa generate koşmaz.
 
 > ⚠️ `generate` adımı Telegram gönderiminde hata alırsa iş akışı orada durur ve son
 > `publish` koşmaz. Video yine `approved` kaydedildiği için bir sonraki çalışmada yüklenir.
@@ -95,3 +122,5 @@ videonun en yüksek puanlısından seçilir. Videolar birbirine benzemesin diye 
 
 İlgili: depolama GitHub Releases'te (`fabrika/storage.py`), çizim motoru
 `fabrika/engine.html`; bunların sayfaları henüz yok.
+
+

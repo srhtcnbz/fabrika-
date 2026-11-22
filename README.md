@@ -3,8 +3,8 @@
 Tek pipeline, çok kanal, PC'siz. GitHub Actions (cron + depolama: Releases) + Telegram (onay). Ek hesap/kart yok..
 
 ## Akış
-Her 15 dk → generate: kanalın `generate_hour` saati geldiyse günlük kotayı üret (fikir → AI video → Releases → Telegram ✅/❌)
-          → review: onayları oku → publish: onaylı + `publish_hours` saati gelmiş videoyu yükle
+Her 30 dk → review: onayları oku → publish: onaylı + `publish_hours` saati gelmiş videoyu yükle
+          → generate: kanalın `generate_hour` saati geldiyse ve kota dolmadıysa (veya `/uret`) günlük videoyu üret (fikir → video → Releases → Telegram ✅/❌) → gerekirse tekrar publish
 Üretim saatini `channels.yaml` içindeki `generate_hour` ile kanal başına değiştir (cron'a dokunma).
 
 ## Kurulum (bir kez)
@@ -30,10 +30,16 @@ Bot, dış zamanlayıcının tetiklediği saatlerde bakar (aşağıda).
 GitHub'ın kendi cron'u saatlerce gecikebiliyor; asıl tetik cron-job.org:
 1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate: Repository access *Only select* `fabrika-`, Permissions → **Actions: Read and write**. Başka izin verme.
 2. cron-job.org → Create cronjob: URL `https://api.github.com/repos/srhtcnbz/fabrika-/actions/workflows/fabrika.yml/dispatches`,
-   zaman dilimi Europe/Istanbul, her 15 dk, saat 13-20 (+ istersen 08, 10, 22).
+   zaman dilimi Europe/Istanbul, **30 dakikada bir, saat 13-20** (15 dk değil). Günlük kota dolduktan sonra saatlik bakmak da yeter.
    Advanced: method **POST**, headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `Content-Type: application/json`,
    body `{"ref":"main","inputs":{"step":"auto"}}`. Başarılı yanıt: **204**.
-Kota: ~35 çalışma/gün × ~1 dk ≈ 1.100 dk/ay (özel repo ücretsiz kota 2.000 dk).
+⚠️ Bu saati repo değiştiremez: **Serhat cron-job.org panelinden** (Cronjobs → ilgili iş → Schedule) elle değiştirmeli. GitHub'daki `schedule` yalnızca yedek (TR 13:30 ve 20:30).
+
+Kota (özel repo ücretsiz 2.000 dk/ay). İş akışı ikiye bölündü: hafif `poll` (review + publish + preflight, ~1 dk) ve yalnızca gerektiğinde çalışan ağır `generate` (~18 dk):
+- 16 hafif poll/gün (30 dk × 13-20) × 1 dk + 1 generate ≈ 1.030 dk/ay.
+- Günde 2 video (tek generate işinde) + 16 poll ≈ 1.660 dk/ay.
+- Günde 3 video ancak daha az poll (~8, saatlik) ya da self-hosted runner ile sığar.
+- Eski "~35 × 1 dk ≈ 1.100" hesabı yanlıştı: ağır kurulumlu 72 sn'lik poll 2 dk faturalanıyordu (Actions her işi yukarı yuvarlar).
 
 ## Marka ve stil
 `brands/hat_atolyesi.json` (isim, renkler, font) + `fabrika/engine.html` (çizim motoru). Varsayılan motor `blueprint`: Claude sahne spec'ini (hook / diagram / compare / steps / fact / outro) yazar,
@@ -47,3 +53,5 @@ Kota: ~35 çalışma/gün × ~1 dk ≈ 1.100 dk/ay (özel repo ücretsiz kota 2.
 - Seslendirme edge-tts ile isteğe bağlı; Actions'ta ağ erişimi yoksa video sessiz üretilir.
 - YouTube tamamen şablonlu/seri içeriği 'özgün olmayan' sayıp gelir paylaşımını kısıtlayabilir; her videoya gerçek bilgi/anlatım kat, onay kuyruğunu kullan.
 - Hesaplar arası aşırı benzer içerik/spam, platform ban riski yaratır; onay kuyruğu bunun için var.
+
+

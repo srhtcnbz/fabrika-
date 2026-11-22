@@ -4,6 +4,7 @@ engine=blueprint: Claude sahne spec'i (JSON) yazar, spec.py doğrular, olmazsa b
 import json, os, subprocess
 from pathlib import Path
 from . import spec as specmod
+from .timing import phase
 
 EXAMPLE = Path(__file__).with_name("example_spec.json")
 
@@ -315,7 +316,8 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
         try:
             specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
             if ch.get("fact_check", True):
-                idea, fx = fact_check(idea, ch)
+                with phase("fact_check"):
+                    idea, fx = fact_check(idea, ch)
                 if fx:
                     idea["fact_fixes"] = fx
             idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
