@@ -21,9 +21,7 @@ def list_image_models():
 
 def _cloudflare(prompt, path, seed=None):
     """Cloudflare Workers AI (ücretsiz günlük kota, kart yok): FLUX.1 schnell."""
-    body = {"prompt": prompt[:2000], "steps": 8}
-    if seed is not None:
-        body["seed"] = int(seed)
+    body = {"prompt": prompt[:2000], "steps": 8}          # not: Cloudflare 'seed' alanını kabul etmiyor (HTTP 400)
     r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{CF_ACC}/ai/run/{CF_MODEL}",
                       headers={"Authorization": f"Bearer {CF_TOK}"}, json=body, timeout=180)
     if r.status_code != 200:
