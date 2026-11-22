@@ -5,6 +5,8 @@ import os
 import requests
 
 KEY = os.environ.get("GEMINI_API_KEY", "")
+CF_ACC, CF_TOK = os.environ.get("CF_ACCOUNT_ID", ""), os.environ.get("CF_API_TOKEN", "")
+CF_MODEL = os.environ.get("FABRIKA_CF_IMG_MODEL", "@cf/black-forest-labs/flux-1-schnell")
 MODELS = [m for m in os.environ.get("FABRIKA_IMG_MODEL", "").split(",") if m] + [
     "gemini-3.1-flash-image-preview", "gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-2.0-flash-preview-image-generation"]
 STYLE = ("Detailed cinematic digital painting, rich warm lighting, vertical 9:16 composition, the main subject clearly recognizable "
@@ -17,8 +19,29 @@ def list_image_models():
     return [m["name"].split("/")[-1] for m in r.json().get("models", []) if "image" in m["name"]]
 
 
-def generate(prompt, path, style=STYLE):
+def _cloudflare(prompt, path, seed=None):
+    """Cloudflare Workers AI (ücretsiz günlük kota, kart yok): FLUX.1 schnell."""
+    body = {"prompt": prompt[:2000], "steps": 8}
+    if seed is not None:
+        body["seed"] = int(seed)
+    r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{CF_ACC}/ai/run/{CF_MODEL}",
+                      headers={"Authorization": f"Bearer {CF_TOK}"}, json=body, timeout=180)
+    if r.status_code != 200:
+        raise RuntimeError(f"Cloudflare HTTP {r.status_code} {r.text[:200]}")
+    open(path, "wb").write(base64.b64decode(r.json()["result"]["image"]))
+    return CF_MODEL
+
+
+def generate(prompt, path, style=STYLE, seed=None):
     last = None
+    if CF_ACC and CF_TOK:
+        try:
+            m = _cloudflare(f"{prompt}. {style}", path, seed)
+            print(f"görsel: {m} ile üretildi")
+            return m
+        except Exception as e:
+            last = str(e)[:200]
+            print("görsel (Cloudflare):", last)
     for model in MODELS:
         body = {"contents": [{"role": "user", "parts": [{"text": f"{prompt}. {style}"}]}],
                 "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}}

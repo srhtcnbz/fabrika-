@@ -18,6 +18,7 @@ async function init(spec) {
     const f = new FontFace(fam, `url(data:font/${fmt};base64,${b64})`); await f.load(); document.fonts.add(f);
   }
   T = [0]; for (const sc of S.scenes) T.push(T[T.length - 1] + sc.dur); TOTAL = T[T.length - 1];
+  ILL = {}; for (const sc of S.scenes) if (sc.type === 'illus' && sc.src && !ILL[sc.src]) { const im = new Image(); im.src = sc.src; try { await im.decode(); ILL[sc.src] = im } catch (e) { console.error('illüstrasyon yüklenemedi ' + sc.src) } }
   if (S.scenes.some(sc => sc.type === 's3d' || sc.objects)) { await window.__3dReady; await window.E3.setup(P, B.theme || {});
     await window.E3.preloadPhotos([...new Set(S.scenes.flatMap(sc => (sc.objects || []).filter(o => o.k === 'photo' && o.src).map(o => o.src)))]) }
   draw(0); return TOTAL;
@@ -435,6 +436,26 @@ function wordCaps(sc, u, y = CAP_Y) {
   ctx.restore(); return true;
 }
 
+// ---- illüstrasyon sahnesi: yapay zekâ görseli, yavaş kamera hareketi (Ken Burns), ışık tozu, üstte başlık etiketi + kelime altyazı
+let ILL = {};
+function sIllus(sc, u, i) {
+  const im = ILL[sc.src], f = clamp(u / sc.dur), fade = i === 0 ? 1 : eo(seg(u, 0, .35));
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (im) {
+    const base = Math.max(W / im.width, H / im.height), mv = sc.motion || 'zoom_in';
+    const z = base * (mv === 'zoom_in' ? 1.06 + .12 * f : mv === 'zoom_out' ? 1.18 - .12 * f : 1.14);
+    const dw = im.width * z, dh = im.height * z, sx = (dw - W) / 2, sy = (dh - H) / 2;
+    const ox = mv === 'pan_left' ? sx * (1 - 2 * f) * .9 : mv === 'pan_right' ? -sx * (1 - 2 * f) * .9 : 0, oy = mv === 'pan_up' ? sy * (1 - 2 * f) * .9 : 0;
+    ctx.save(); ctx.globalAlpha = fade; ctx.filter = 'blur(28px) brightness(.55)'; ctx.drawImage(im, -40, -40, W + 80, H + 80); ctx.filter = 'none';
+    ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2 + oy, dw, dh); ctx.restore();
+    const R = rng(i * 13 + 3); ctx.save(); ctx.fillStyle = '#fff'; for (let k = 0; k < 40; k++) { const x = (R() * W + u * (8 + R() * 20)) % W, y = (R() * H - u * (14 + R() * 24) + H * 3) % H; ctx.globalAlpha = .12 + .18 * R(); ctx.beginPath(); ctx.arc(x, y, 1 + R() * 2.2, 0, 7); ctx.fill() } ctx.restore();
+  } else { ctx.save(); ctx.globalAlpha = fade; bg(T[i] + u, i); ctx.restore(); if (sc.caption) { richLine(sc.caption[0], 540, 760, disp(78), 'center', eo(seg(u, .1, .7)), P.amber, P.white) } }
+  const g = ctx.createLinearGradient(0, H * .58, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.75)'); ctx.fillStyle = g; ctx.fillRect(0, H * .58, W, H * .42);
+  if (sc.words && sc.caption && im) topTag(sc.caption, u); else if (!sc.words && sc.caption && im) caption(sc.caption, u);
+  wordCaps(sc, u);
+  ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(T[i] / TOTAL + u / TOTAL), 8);
+}
+
 // ---- gerçek 3D sahne (three.js): 3D kare + üstüne etiket ve altyazı
 function s3d(sc, u, i) {
   const r = window.E3.render(sc, i, u), fade = i === 0 ? 1 : eo(seg(u, 0, .35));   // ilk kare siyah olmasın
@@ -465,6 +486,7 @@ function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
   const sc = S.scenes[i], u = t - T[i];
   if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u) }
+  if (sc.type === 'illus') { sIllus(sc, u, i); mascot(t, sc, u); return post(t, u) }
   bg(t, i);
   ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption; if (sc.words && sc.type !== 'hook') sc.caption = null;
   SC[sc.type](sc, u); sc.caption = cap; ctx.restore(); if (sc.type !== 'outro') wordCaps(sc, u, sc.type === 'hook' ? 1320 : CAP_Y);

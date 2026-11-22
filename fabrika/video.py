@@ -33,6 +33,13 @@ def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
     from . import render_scenes, tts, ideas
     spec = idea["spec"]
+    try:                                                   # illüstrasyon sahneleri: tema stilinde yapay zekâ görseli
+        from . import illus, render_scenes as _rs
+        n = illus.resolve(spec, _rs.load_brand(spec.get("brand_id", "hat_atolyesi")).get("img_style", "cinematic digital painting"))
+        if n:
+            idea["ai_images"] = True
+    except Exception as e:
+        print(f"illüstrasyonlar alınamadı ({type(e).__name__}: {str(e)[:120]})")
     try:                                                   # gerçek fotoğrafları (Wikimedia Commons, telifsiz) indir
         from . import photos
         idea["photo_credits"] = photos.resolve(spec)
@@ -50,7 +57,9 @@ def _render_blueprint(ch, idea):
                     raise LowScore(f"{idea['score']}/10 < hedef {bar}/10")
             if fixed:
                 spec = idea["spec"] = fixed
-                try:                                       # denetçi yeni fotoğraf nesnesi eklediyse onları da indir
+                try:                                       # denetçi yeni sahne/fotoğraf eklediyse onları da hazırla
+                    from . import illus, render_scenes as _rs
+                    illus.resolve(spec, _rs.load_brand(spec.get("brand_id", "hat_atolyesi")).get("img_style", "cinematic digital painting"))
                     from . import photos
                     idea["photo_credits"] = list(dict.fromkeys((idea.get("photo_credits") or []) + photos.resolve(spec)))
                 except Exception as e:

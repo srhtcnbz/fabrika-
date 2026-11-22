@@ -79,6 +79,10 @@ HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0
  yoyo:true = gidip gelme (titreşim, salınım, yay gibi). Örnek: tekerlek yuvarlanması {"k":"circle",...,"move":{"dx":300,"rot":360,"at":1,"dur":2}};
  ray üzerinde yana salınan dingil {"move":{"dx":40,"at":1,"dur":1.2,"yoyo":true}}; aşağı inen yük {"k":"rect",...,"move":{"dy":60,"at":1.5,"dur":1}}.
  Bağlı parçalara (ör. tekerlek + aks + etiket) AYNI move'u ver ki birlikte hareket etsinler.
+İLLÜSTRASYON SAHNESİ (illus): yapay zekâ ile üretilen, temanın stilinde tam ekran görsel + yavaş kamera hareketi:
+ {"type":"illus","dur":5,"prompt":"İNGİLİZCE, çok somut sahne tarifi: kim/ne, nerede, ne yapıyor, ışık, kamera açısı","motion":"zoom_in|zoom_out|pan_left|pan_right|pan_up","caption":["kısa sahne başlığı ≤28"],"say":"..."}
+ Gerçek dünyadan kişi, nesne, yer, hayvan, olay, tarihî an anlatılırken BUNU KULLAN (ör. Darwin çalışma odasında, kitabın ilk baskısı
+ kitapçı vitrininde, derin denizde fener balığı). Görselde yazı olmaz; prompt'ta yazı/harf isteme. Ana konu net ve ortada olsun.
 GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en etkileyici kısmı BUNLAR olsun):
  {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["sahnenin kısa başlığı, 1 satır ≤28 karakter (ekranın üstünde etiket olur; konuşma zaten kelime kelime altyazılanır)"],"objects":[...],"camera":{...},"say":"..."}
  env: space = yıldızlı uzay + güneş ışığı | ocean = su altı (sis, ışık hüzmeleri, kabarcıklar, kum zemin) |
@@ -104,8 +108,9 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
  Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 8-22 kelime. Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
-KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
- s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
+KURALLAR: ilk sahne hook, son sahne outro. Sahne türünü konuya göre seç: uzay, gezegen, ölçek, yörünge -> s3d;
+ gerçek dünyadan kişi/nesne/yer/olay -> illus (konu uzay değilse çoğunluk illus olsun); mekanizma/kesit -> diagram.
+ illus + s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
 HER diagram sahnesinde en az bir hareketli eleman (move) olsun: konunun mekanizmasını hareketle göster (kayma, dönme, salınım, akış).
 Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); şekiller dolu malzeme kullansın (solid/stones/earth/hatch), elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin.
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""

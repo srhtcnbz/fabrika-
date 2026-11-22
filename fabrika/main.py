@@ -102,6 +102,8 @@ def generate():
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
             auto = bool(ch.get("auto_publish")) and not idea.get("fallback")   # yedek şablon asla kendiliğinden yayınlanmaz
+            if idea.get("ai_images"):                           # dürüstlük: illüstrasyonlar yapay zekâ ile üretildi
+                idea["caption"] = idea.get("caption", "") + "\n\nİllüstrasyonlar yapay zekâ ile üretilmiştir; bilgiler kaynaklarla doğrulanmıştır."
             if idea.get("photo_credits"):                       # telifsiz fotoğrafların kaynağı açıklamada
                 idea["caption"] = (idea.get("caption", "") + "\n\nGörseller: " + " | ".join(idea["photo_credits"]))[:4500]
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today,
