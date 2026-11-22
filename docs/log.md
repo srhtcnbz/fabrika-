@@ -25,3 +25,6 @@ Append-only. Newest entries at the bottom.
 - [2026-11-21] Kanal analizi ve günlük rapor eklendi; sayfa: `subsystems/kanal-analizi`.
 - [2026-11-21] Haftalık teknoloji radarı eklendi; sayfa: `operations/teknoloji-radari`.
 - [2026-11-22] Kanal serileri ve Grokbot uyumu; sayfa: `subsystems/kanal-yapisi`.
+- [2026-11-22] Actions dakikası: `fabrika.yml` hafif `poll` (review+publish+preflight) ve ağır `generate` olarak bölündü; yedek cron TR 13:30/20:30; `preflight` komutu, Playwright/whisper önbelleği, `phase` süre günlükleri, isteğe bağlı `video.fps` (varsayılan 30), `tests/test_preflight.py`. README zamanlayıcı: 30 dk, 13-20; cron-job.org'u Serhat panelden değiştirmeli. Sayfa: `architecture/calisma-akisi`.
+
+

@@ -1,6 +1,8 @@
-"""Fabrika: tek pipeline, çok kanal. Komutlar: generate | review | publish"""
+"""Fabrika: tek pipeline, çok kanal. Komutlar: generate | review | publish | preflight
+ideas/video/analytics yalnızca gereken komutta içe aktarılır: hafif poll işi Playwright/whisper kurmaz."""
 import os, sys, yaml, json, uuid, datetime as dt
-from . import ideas, video, storage, notify, publish_yt, publish_tt, analytics
+from . import storage, notify, publish_yt, publish_tt
+from .timing import phase
 
 TR = dt.timezone(dt.timedelta(hours=3))
 
@@ -25,9 +27,34 @@ def missing_settings(chans=None):
 MAX_FAILS_PER_DAY = 2     # kanal başına günlük başarısız deneme sınırı (fal bakiyesini korur)
 
 
+def _due(q, now, force):
+    """generate() ve preflight() için ortak karar: (due kanallar, extra). Hiçbir şeyi değiştirmez."""
+    today = now.date().isoformat()
+    chans = load_channels()
+    first = chans[0]["id"]
+    extra = lambda c: 1 if force and c["id"] == first else 0     # /uret: ilk kanala 1 ek video
+    due = [c for c in chans if (now.hour >= c.get("generate_hour", 15) or extra(c))
+           and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"] + extra(c)]
+    return due, extra
+
+
+def preflight():
+    """Ağır generate işi gerekli mi? Poll işinin son adımı (review'dan SONRA: /uret meta'ya yazılmış olur).
+    force_generate'i silmez; onu yalnızca generate() çalışırken tüketir."""
+    meta = storage.load_meta()
+    due, _ = _due(storage.load_queue(), dt.datetime.now(TR), bool(meta.get("force_generate", False)))
+    val = "true" if due else "false"
+    print(f"GENERATE={val}", flush=True)
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"generate={val}\n")
+    return bool(due)
+
+
 def generate():
     """Her kanal için günlük kota kadar video üret. Her adım hemen kaydedilir:
     video üretildikten sonra bir şey patlarsa aynı video için tekrar ödeme yapılmaz."""
+    from . import ideas, video, analytics
     q = storage.load_queue()
     meta = storage.load_meta()
     now = dt.datetime.now(TR)
@@ -35,10 +62,7 @@ def generate():
     force = meta.pop("force_generate", False)
     if force:
         storage.save_meta(meta)                          # tek seferlik: hata olsa da tekrar tetiklenmesin
-    first = load_channels()[0]["id"]
-    extra = lambda c: 1 if force and c["id"] == first else 0     # /uret: ilk kanala 1 ek video
-    due = [c for c in load_channels() if (now.hour >= c.get("generate_hour", 15) or extra(c))
-           and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"] + extra(c)]
+    due, extra = _due(q, now, force)
     missing = missing_settings(due)
     if due and missing:
         print("Eksik ayar:", ", ".join(missing))
@@ -72,8 +96,9 @@ def generate():
                 print("bugünün serisi:", ideas.TARGET[0])
             except Exception as e:
                 print(f"seri seçimi atlandı ({type(e).__name__})")
-            idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
-                                   notes=notes, best=meta.get("best"), scores=meta.get("scores"))
+            with phase("idea"):
+                idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
+                                       notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
             recent = [x["score"] for x in meta.get("scores", [])[-5:]]
             idea["quality_bar"] = max(recent) - 1 if recent else None       # kalite tabanı: son en iyilerin bir puan altı
@@ -114,7 +139,8 @@ def generate():
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
-            notify.send_for_review(item, clip, auto=auto)
+            with phase("notify"):
+                notify.send_for_review(item, clip, auto=auto)
             item["notified"] = True
             storage.save_queue(q)
 
@@ -125,6 +151,7 @@ def _voice():
 
 
 def report():
+    from . import analytics
     analytics.run(force=True)
 
 
@@ -166,6 +193,7 @@ def _record_score(meta, idea, day):
 
 def preview():
     """Test: ilk kanal için bir video üretir, kuyruğa koymadan yalnızca Telegram'a gönderir (motor denemeleri için)."""
+    from . import ideas, video, analytics
     ch = load_channels()[0]
     th = ch.get("themes") or []
     if th and not os.environ.get("FABRIKA_THEME"):                 # test: yarının temasını göster
@@ -212,7 +240,7 @@ def voice_test():
 REPO = os.environ.get("GITHUB_REPOSITORY", "srhtcnbz/fabrika-")
 HELP = ("Fabrika komutları:\n/durum: eksik ayarlar, kuyruk, son hata\n/uret: şimdi 1 video üret (saat ve günlük kotayı beklemez)\n"
         "/rapor: kanal performans raporu\n/anahtarlar: hangi anahtar nereye girilir\n/youtube: YouTube bağlantısını yenile\n/notlar: geri bildirim notların\n/notsil: notları temizle\n"
-        "Komut olmayan her mesajın kalıcı not olarak kaydedilir ve sonraki videolara uygulanır.\n/yardim: bu liste\n(Bot 13:00-20:59 arası 15 dk'da bir bakar.)")
+        "Komut olmayan her mesajın kalıcı not olarak kaydedilir ve sonraki videolara uygulanır.\n/yardim: bu liste\n(Bot 13:00-20:59 arası yarım saatte bir bakar.)")
 KEYS = [("CLAUDE_CODE_OAUTH_TOKEN", "Claude aboneliği: PC'de `claude setup-token`"),
         ("TG_TOKEN", "Telegram bot (BotFather)"), ("TG_CHAT_ID", "Telegram sohbet numaran"),
         ("YT_CLIENT_ID", "Google Cloud OAuth (TV türü)"), ("YT_CLIENT_SECRET", "Google Cloud OAuth (TV türü)"),
@@ -289,6 +317,7 @@ def review():
             storage.save_meta(meta)
     if dt.datetime.now(TR).hour >= 12:                            # günde bir kez kanal raporu + öğrenme verisi
         try:
+            from . import analytics
             analytics.run()
         except Exception as e:
             print(f"analiz atlandı ({type(e).__name__}: {str(e)[:160]})")
@@ -303,6 +332,7 @@ def review():
             notify.info("🛠 Tamam, birkaç dakika içinde 1 video üretiyorum.")
         elif c in ("rapor", "report"):
             try:
+                from . import analytics
                 analytics.run(force=True)
             except Exception as e:
                 notify.info(f"⚠️ Rapor alınamadı: {type(e).__name__}")
@@ -368,4 +398,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preview": preview, "voice": voice_test, "report": report}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "voice": voice_test, "report": report}[sys.argv[1]]()

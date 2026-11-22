@@ -7,3 +7,5 @@ google-auth-oauthlib
 imageio-ffmpeg
 playwright
 numpy
+edge-tts
+faster-whisper

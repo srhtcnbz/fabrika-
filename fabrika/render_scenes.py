@@ -4,8 +4,10 @@ from pathlib import Path
 import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
+from .fps import resolve_fps
+
 ROOT = Path(__file__).resolve().parent.parent
-FPS = 30
+FPS = 30                  # varsayılan; spec["fps"] ile geçersiz kılınır (fabrika/fps.py)
 
 
 def load_brand(brand_id):
@@ -49,22 +51,25 @@ def _open(b):
 
 
 def render_spec(spec, out_path, audio_path=None):
-    """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, 30 fps)."""
+    """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, varsayılan 30 fps; spec["fps"] ile değişir)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
     full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"),
             "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True)}
+    fps = resolve_fps(spec)
+    full["fps"] = fps                                    # engine.html ağız zarfını bu hızla okuyabilsin
     frames = tempfile.mkdtemp()
     with sync_playwright() as p:
         b = _launch(p)
         pg = _open(b)
         total = pg.evaluate("spec => init(spec)", full)
-        n = int(total * FPS)
+        n = int(total * fps)
+        print(f"kareler: {n} @ {fps} fps", flush=True)
         for i in range(n):
-            pg.evaluate(f"draw({i / FPS})")
+            pg.evaluate(f"draw({i / fps})")
             pg.screenshot(path=f"{frames}/f_{i:05d}.jpg", type="jpeg", quality=97)
         b.close()
     ff = imageio_ffmpeg.get_ffmpeg_exe()
-    cmd = [ff, "-y", "-v", "error", "-framerate", str(FPS), "-i", f"{frames}/f_%05d.jpg"]
+    cmd = [ff, "-y", "-v", "error", "-framerate", str(fps), "-i", f"{frames}/f_%05d.jpg"]
     if audio_path:
         cmd += ["-i", audio_path, "-shortest"]
     else:
@@ -76,8 +81,9 @@ def render_spec(spec, out_path, audio_path=None):
     return out_path
 
 
-def mouth_envelope(voice_path, fps=FPS):
+def mouth_envelope(voice_path, fps=None):
     """Seslendirmenin kare başına ses düzeyi (0-1): maskotun ağzı konuşmayla senkron açılıp kapansın."""
+    fps = fps or FPS
     import numpy as np
     raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", voice_path, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
                          capture_output=True, check=True).stdout
@@ -116,3 +122,5 @@ def contact_sheet(spec, out_path):
                     "-vf", f"scale=432:-1,drawtext=text='%{{eif\\:n+1\\:d}}':x=16:y=16:fontsize=44:fontcolor=yellow:box=1:boxcolor=black@0.6,tile={cols}x{rows}:padding=8",
                     "-frames:v", "1", out_path], check=True)
     return out_path
+
+

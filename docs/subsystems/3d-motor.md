@@ -34,6 +34,10 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 > ⚠️ ES modülleri `file://` üzerinden yüklenmez. `fabrika/render_scenes.py` `_open`, motoru sahte
 > `http://fabrika.local/` kökünden Playwright `route` ile sunar. engine.html'i doğrudan dosyadan açmak 3D'yi bozar.
 
+- Kare hızı: varsayılan 30 fps (`render_scenes.FPS`). İsteğe bağlı `channels.yaml` `video.fps` (ör. 24) ya da `spec["fps"]`
+  ile düşürülebilir; kare sayısı ve Actions süresi orantılı azalır (`fabrika/fps.py` `resolve_fps`). Varsayılan değişmedi.
+  Motor ağız zarfını `S.fps || 30` ile okur (`fabrika/engine.html` `mascot`).
+
 > ⚠️ GPU'suz sunucuda WebGL yalnızca SwiftShader ile çalışır: Chromium `--use-angle=swiftshader --enable-unsafe-swiftshader`
 > bayrakları olmadan `WebGLRenderer` oluşturulamaz.
 
@@ -50,3 +54,5 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 > ⚠️ Shorts arayüzü videonun alt ~%25'ini (başlık, kanal adı, "tanıt" balonu) ve sağdaki butonlarla sağ ~%15'ini kapatır.
 > Altyazı bu yüzden y≈1250'de ve x 70-870 arasında (`engine.html` `CAP_Y`, `CAP_X`, `CAP_W`); etiketler y≤1150, x≤880.
 > Önemli hiçbir yazıyı y>1400'e ya da sağ kenara koyma.
+
+
