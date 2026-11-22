@@ -92,6 +92,7 @@ def generate():
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
                 meta["last_error"] = f"{now:%d.%m %H:%M} video üretimi: {type(e).__name__}"
                 storage.save_meta(meta)
+                notify.info(f"⚠️ Video üretimi durduruldu ({type(e).__name__}: {str(e)[:160]}). Kötü video yayınlamak yerine bir sonraki çalışmada yeniden denenecek.")
                 raise
             _record_score(meta, idea, today)
             from . import series as seriesmod
