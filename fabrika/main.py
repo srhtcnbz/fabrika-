@@ -69,8 +69,19 @@ def generate():
             idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                                    notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
+            recent = [x["score"] for x in meta.get("scores", [])[-5:]]
+            idea["quality_bar"] = max(recent) - 1 if recent else None       # kalite tabanı: son en iyilerin bir puan altı
             try:
-                clip = video.render(ch, idea)                  # ücretli adım: yalnızca bunun hatalarını say
+                try:
+                    clip = video.render(ch, idea)
+                except video.LowScore as low:                  # zayıf fikir: bir kez yeni fikirle dene
+                    print("kalite kapısı:", low, "-> yeni fikir")
+                    weak = idea.get("weak") or []
+                    retry_notes = notes + [f"Önceki deneme '{idea['title'][:50]}' {idea.get('score')}/10 aldı; zayıf yönler: {'; '.join(weak)}. Bunları yapma."]
+                    idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:] + [idea["title"]],
+                                           notes=retry_notes, best=meta.get("best"), scores=meta.get("scores"))
+                    idea.update(notes=notes, retried=True)
+                    clip = video.render(ch, idea)
             except Exception as e:
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
                 meta["last_error"] = f"{now:%d.%m %H:%M} video üretimi: {type(e).__name__}"
@@ -87,6 +98,7 @@ def generate():
                         fixes=idea.get("fixes", []), fact_fixes=idea.get("fact_fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         score=idea.get("score"), prev_score=idea.get("prev_score"),
                         theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
+                        engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir

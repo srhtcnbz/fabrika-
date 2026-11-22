@@ -29,3 +29,13 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
 
 > ⚠️ İzin tek başına yetmez: Google Cloud projesinde **YouTube Analytics API** ayrıca etkinleştirilmeli, yoksa sorgu
 > 403 "has not been used in project ... or it is disabled" döner. Hata nedeni log'da "analiz sorgusu olmadı" satırında.
+
+## Her videonun gelişimi
+
+- Her kuyruk kaydı `engine` (GITHUB_SHA) taşır. Günlük rapordaki **gelişim tablosu** (`analytics.progress`) son 7 videoyu sırayla gösterir:
+  öz puan, günlük izlenme, izlenme oranı, 🏆 rekor işareti ve o videodan önce motora giren yenilikler (GitHub compare API'sinden commit başlıkları).
+  Sonunda "son video şimdiye kadarki en iyi mi?" hükmü var.
+- **Kalite kapısı** (`fabrika/main.py` generate, `fabrika/video.py` `LowScore`): öz denetim puanı son 5 videonun en iyisinin 1 puan altından
+  düşükse render edilmeden fikir bir kez yenilenir; zayıf yönler yeni denemeye not olarak verilir.
+
+> ⚠️ Öz puan Claude'un kendi değerlendirmesidir; asıl ölçü 24 saat sonraki gerçek izlenmedir. İkisi çelişirse izleyiciye inan.

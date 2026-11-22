@@ -19,6 +19,10 @@ def _provider_generate(prompt, seconds, aspect, out_path):
     open(out_path, "wb").write(requests.get(url, timeout=300).content)
 
 
+class LowScore(Exception):
+    """Öz denetim puanı son videoların en iyisinin belirgin altında: render etmeden önce fikri yenile."""
+
+
 def render(ch, idea):
     if ch["video"].get("engine", "blueprint") == "blueprint":
         return _render_blueprint(ch, idea)
@@ -36,10 +40,15 @@ def _render_blueprint(ch, idea):
             fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
             if ideas.LAST_SCORE:
                 idea.update(ideas.LAST_SCORE)
+                bar = idea.get("quality_bar")              # son 5 videonun en iyisi - 1
+                if bar and idea["score"] < bar and not idea.get("retried"):
+                    raise LowScore(f"{idea['score']}/10 < hedef {bar}/10")
             if fixed:
                 spec = idea["spec"] = fixed
                 idea["fixes"] = fixes
                 print("öz denetim düzeltti:", fixes)
+        except LowScore:
+            raise
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
     audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir

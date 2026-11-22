@@ -66,8 +66,8 @@ function themedBg(t, idx) {
 function hudFrame(t, idx) {
   ctx.save(); ctx.strokeStyle = P.cyan; ctx.lineWidth = 3; ctx.globalAlpha = .8; const m = 60, L = 70;
   for (const [x, y, dx, dy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + L * dy); ctx.lineTo(x, y); ctx.lineTo(x + L * dx, y); ctx.stroke() }
-  ctx.font = mono(22); ctx.fillStyle = P.cyan; ctx.globalAlpha = .7; ctx.textBaseline = 'middle'; ctx.fillText('SCAN ' + String(idx + 1).padStart(2, '0') + ' // ' + (t).toFixed(2) + 's', m + 14, m + 100);
-  ctx.textAlign = 'right'; ctx.fillText('LOCK ◉', W - m - 14, m + 100); ctx.restore();
+  // (sahne numarası/etiket yazısı yok: videoda çizim no istenmiyor)
+  ctx.restore();
 }
 // Son işlem: tema ton ayarı (gümüş arşiv), gren, titreşim, vinyet, tarama çizgileri, radar süpürmesi. Deterministik (t'ye bağlı).
 let GRAIN = null, TMP = null;
@@ -97,13 +97,6 @@ function bg(t, idx) {
     const R = rng(11); ctx.save(); ctx.fillStyle = P.cyan; for (let i = 0; i < 46; i++) { const x = (R() * W + t * (6 + R() * 14)) % W, y = (R() * H - t * (10 + R() * 18) + H * 4) % H, r = 1.2 + R() * 2.2; ctx.globalAlpha = .08 + .16 * (.5 + .5 * Math.sin(t * 1.6 + i)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill() } ctx.restore() }
   ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .35; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72); ctx.restore();
   ctx.save(); ctx.strokeStyle = P.amber; ctx.lineWidth = 5; for (const [x, y, dx, dy] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + 44 * dy); ctx.lineTo(x, y); ctx.lineTo(x + 44 * dx, y); ctx.stroke() } ctx.restore();
-  ctx.save(); ctx.font = mono(30); ctx.letterSpacing = '5px'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = P.cyan; ctx.fillText(B.name || LBL().drawing, 90, 118);
-  ctx.textAlign = 'right'; ctx.fillStyle = P.amber; ctx.fillText('FIG. ' + String(idx + 1).padStart(2, '0'), W - 90, 118); ctx.restore();
-  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .4; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(90, 160); ctx.lineTo(W - 90, 160); ctx.stroke(); ctx.restore();
-  // alt başlık bloğu
-  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .45; ctx.lineWidth = 2; ctx.strokeRect(90, 1790, W - 180, 56); ctx.beginPath(); ctx.moveTo(90 + 270, 1790); ctx.lineTo(90 + 270, 1846); ctx.moveTo(W - 90 - 270, 1790); ctx.lineTo(W - 90 - 270, 1846); ctx.stroke(); ctx.globalAlpha = 1;
-  ctx.font = mono(21); ctx.fillStyle = P.muted; ctx.textBaseline = 'middle'; ctx.letterSpacing = '2px'; ctx.textAlign = 'center';
-  ctx.fillText(LBL().scale, 90 + 135, 1819); ctx.fillText(B.name || LBL().section, W / 2, 1819); ctx.fillText('REV. A', W - 90 - 135, 1819); ctx.restore();
   ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
 }
 

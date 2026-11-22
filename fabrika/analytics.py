@@ -91,6 +91,40 @@ def prompt_block(meta):
               "kötü gidenlerin kalıplarından kaçın.\n")
 
 
+def _changes(a, b):
+    """İki motor sürümü arasındaki değişikliklerin ilk satırları (GitHub karşılaştırma API'si)."""
+    import subprocess
+    if not (a and b) or a == b:
+        return []
+    r = subprocess.run(["gh", "api", f"repos/{os.environ.get('GITHUB_REPOSITORY', 'srhtcnbz/fabrika-')}/compare/{a}...{b}",
+                        "--jq", ".commits[].commit.message"], capture_output=True, text=True)
+    msgs = [l for l in r.stdout.splitlines() if l and not l.startswith(("Co-Authored", "Claude-Session", "docs:"))]
+    return [m[:70] for m in msgs if not m.startswith(" ")][-3:]
+
+
+def progress(perf):
+    """Gelişim tablosu: her video için motor sürümü, o sürümde ne değişti, öz puan ve gerçek izleyici sonucu."""
+    q = [it for it in storage.load_queue() if it.get("engine") and isinstance(it.get("results"), dict) and it["results"].get("youtube")]
+    if not q:
+        return []
+    out, prev, best_s, best_v = ["\n📈 Gelişim tablosu (en yeni altta):"], None, 0, 0
+    for it in q[-7:]:
+        p = perf.get(it["results"]["youtube"], {})
+        sc, pdays = it.get("score") or 0, p.get("per_day", 0)
+        rec = (" 🏆puan" if sc > best_s and best_s else "") + (" 🏆izlenme" if pdays > best_v and best_v and p.get("age_h", 0) >= 24 else "")
+        best_s, best_v = max(best_s, sc), max(best_v, pdays if p.get("age_h", 0) >= 24 else 0)
+        ch = _changes(prev, it["engine"])
+        out.append(f"{it['day'][5:10]} | öz puan {sc or '-'}/10 | {pdays:.0f} izl./gün" + (f" | %{p['avg_pct']} izlendi" if p.get("avg_pct") else "")
+                   + rec + (f"\n   yenilik: {'; '.join(ch)}" if ch else ""))
+        prev = it["engine"]
+    last = q[-1]
+    lp = perf.get(last["results"]["youtube"], {})
+    verdict = ("✅ Son video öz puanda şimdiye kadarki en iyi." if (last.get("score") or 0) >= best_s
+               else "⚠️ Son video öz puanda önceki en iyinin altında; nedenleri bir sonraki videoya düzeltme olarak verildi.")
+    out.append(verdict + (" (İzlenme karşılaştırması 24 saat sonra.)" if lp.get("age_h", 99) < 24 else ""))
+    return out
+
+
 def run(force=False):
     """Günde bir kez: veriyi topla, meta'ya yaz, Telegram'a rapor gönder."""
     meta = storage.load_meta()
@@ -113,6 +147,10 @@ def run(force=False):
     for p in rows[:8]:
         extra = (f", %{p['avg_pct']} izlendi" if p.get("avg_pct") else "") + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
         lines.append(f"• {p['views']} izl. ({p['per_day']:.0f}/gün){extra} - {p['title'][:45]}")
+    try:
+        lines += progress(perf)
+    except Exception as e:
+        print(f"gelişim tablosu atlandı ({type(e).__name__})")
     if not any(p.get("avg_pct") for p in perf.values()):
         lines.append("\nℹ️ İzlenme oranlarını (videonun ne kadarının izlendiği) göremiyorum. YouTube bağlantısını /youtube ile yenileyince "
                      "analiz izni de istenecek; ver ki sistem neyin tuttuğunu daha iyi öğrensin.")
