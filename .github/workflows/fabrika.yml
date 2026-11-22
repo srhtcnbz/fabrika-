@@ -65,6 +65,7 @@ jobs:
             case "${{ inputs.step }}" in
               asr) FABRIKA_ASR_ONLY=1 python -m fabrika.main voice ;;
               tts_compare) FABRIKA_TTS_COMPARE=1 python -m fabrika.main voice ;;
+              imgtest) python -m fabrika.imggen ;;
               diag) python -m fabrika.diag ;;
               channel_show) python -m fabrika.yt_channel show ;;
               channel_apply) python -m fabrika.yt_channel apply ;;
