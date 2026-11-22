@@ -33,6 +33,11 @@ def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
     from . import render_scenes, tts, ideas
     spec = idea["spec"]
+    try:                                                   # gerçek fotoğrafları (Wikimedia Commons, telifsiz) indir
+        from . import photos
+        idea["photo_credits"] = photos.resolve(spec)
+    except Exception as e:
+        print(f"fotoğraflar alınamadı ({type(e).__name__})")
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
             sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
@@ -45,6 +50,11 @@ def _render_blueprint(ch, idea):
                     raise LowScore(f"{idea['score']}/10 < hedef {bar}/10")
             if fixed:
                 spec = idea["spec"] = fixed
+                try:                                       # denetçi yeni fotoğraf nesnesi eklediyse onları da indir
+                    from . import photos
+                    idea["photo_credits"] = list(dict.fromkeys((idea.get("photo_credits") or []) + photos.resolve(spec)))
+                except Exception as e:
+                    print(f"fotoğraflar alınamadı ({type(e).__name__})")
                 idea["fixes"] = fixes
                 print("öz denetim düzeltti:", fixes)
         except LowScore:

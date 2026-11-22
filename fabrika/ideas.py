@@ -91,6 +91,11 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
      "c": renk adı ya da "#rrggbb", "metal":0-1, "rough":0-1, "glow":true (kendi ışığını yayar), "rot":[x,y,z] derece.
   particles {"k":"particles","kind":"stars|bubbles|dust|snow","n":600}   orbitline {"k":"orbitline","r":4} (yörünge çizgisi)
   arrow {"k":"arrow","from":[x,y,z],"to":[x,y,z],"c":"amber","at":1}
+  photo {"k":"photo","search":"On the Origin of Species 1859 first edition title page","w":3,"pos":[0,0.5,0],"rot":[0,-12,0]}
+     -> GERÇEK FOTOĞRAF (Wikimedia Commons'tan telifsiz). "search" İNGİLİZCE ve çok somut olsun (eser/kişi/yer/hayvan adı + ne gösterdiği).
+     GERÇEK DÜNYADAN BİR ŞEY gösterilecekse (kitap, belge, tarihi kişi, hayvan, bina, gemi, alet, harita, tablo) MUTLAKA photo kullan;
+     kutu/küre/silindirle gerçek nesne TAKLİT ETME (kutu kitaba benzemez). İlkel şekiller yalnızca soyut kavram, ölçek, yörünge ve ok için.
+     Fotoğrafı "move", "grow", "spin" ile hareketlendir, kamerayla yavaşça yaklaş; yanına label ve arrow ekleyerek anlat.
  HAREKET (her nesneye): "spin": derece/sn (kendi ekseninde) | "orbit":{"r":4,"speed":30,"center":[0,0,0]} (yörüngede dolanır) |
   "move":{"to":[x,y,z],"at":1,"dur":2} | "grow":{"from":0.2,"to":1,"at":1,"dur":1.5} (büyüyerek ölçek farkı göster) | "bob":0.3 (süzülme) | "at": saniye (o anda belirir)
   "label": nesnenin üstünde etiket (≤26 karakter).
@@ -263,11 +268,12 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
-Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
+Kontrol et: HER NESNE anlatılan şeye gerçekten benziyor mu (kitap denildiyse kitap gibi mi görünüyor? benzemiyorsa photo nesnesine çevir
+ya da çıkar; kutu/küre ile gerçek nesne taklidi KABUL ETME), yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
 çizim konuyu gerçekten anlatıyor mu, şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.
 {notes}
 Ayrıca videoyu 1-10 arası PUANLA (sert ol; 10 = profesyonel bir mühendislik kanalı kalitesi). Kriterler: ilk karenin çekiciliği (hook),
-konuyu çizimle gerçekten anlatıyor mu, hareket miktarı ve akıcılık, görsel zenginlik ve derinlik (3D), okunabilirlik, bilgi doğruluğu.
+nesneler anlatılan şeye benziyor mu (benzemeyen nesne puanı sert düşürür), konuyu görselle gerçekten anlatıyor mu, hareket miktarı ve akıcılık, görsel zenginlik ve derinlik (3D), okunabilirlik, bilgi doğruluğu.
 "weak" = en zayıf 1-3 yön, kısa ve somut (sonraki video bunları düzeltecek).
 Sorun YOKSA: {{"ok": true, "score": 7, "weak": ["..."]}}
 Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "score": 6, "weak": ["..."], "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}

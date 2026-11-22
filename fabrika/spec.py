@@ -5,7 +5,7 @@ WARN = []
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d"}
 ENVS = {"space", "ocean", "sky", "studio"}
-K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow"}
+K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow", "photo"}
 PRESETS3D = {"earth", "mars", "venus", "jupiter", "saturn", "neptune", "ice", "moon", "rock", "sun", "lava"}
 KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon", "gear"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
@@ -191,6 +191,12 @@ def _obj3d(o, i, dur):
     if o["k"] == "particles":
         out["kind"] = o.get("kind") if o.get("kind") in ("stars", "bubbles", "dust", "snow") else "dust"
         out["n"] = int(_num(o.get("n", 500), 50, 3000, f"{w}.n"))
+    if o["k"] == "photo":
+        q = str(o.get("search", "")).strip()
+        if len(q) < 3:
+            raise SpecError("photo için search (İngilizce arama ifadesi) gerekli")
+        out["search"] = q[:100]
+        out["w"] = _num(o.get("w", 3), .5, 20, f"{w}.w")
     if o["k"] == "arrow" and not ("from" in out and "to" in out):
         raise SpecError("arrow için from ve to gerekli")
     if isinstance(o.get("c"), str) and (o["c"] in COLORS or (o["c"].startswith("#") and len(o["c"]) == 7)):
