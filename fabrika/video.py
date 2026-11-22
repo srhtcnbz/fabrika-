@@ -52,6 +52,12 @@ def _render_blueprint(ch, idea):
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
     audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    if audio and ch["video"].get("mascot", True):           # maskotun ağzı yalnızca konuşmayı izlesin (müzik eklenmeden önce)
+        try:
+            spec["mouth"] = render_scenes.mouth_envelope(audio)
+        except Exception as e:
+            print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
+    spec["mascot"] = ch["video"].get("mascot", True)
     if ch["video"].get("music", True):
         from . import music
         audio = music.mix(music.make(spec, idea.get("title", "")), audio)

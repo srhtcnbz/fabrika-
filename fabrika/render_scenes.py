@@ -51,7 +51,8 @@ def _open(b):
 def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, 30 fps)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr")}
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"),
+            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True)}
     frames = tempfile.mkdtemp()
     with sync_playwright() as p:
         b = _launch(p)
@@ -73,6 +74,21 @@ def render_spec(spec, out_path, audio_path=None):
             "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out_path]
     subprocess.run(cmd, check=True)
     return out_path
+
+
+def mouth_envelope(voice_path, fps=FPS):
+    """Seslendirmenin kare başına ses düzeyi (0-1): maskotun ağzı konuşmayla senkron açılıp kapansın."""
+    import numpy as np
+    raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", voice_path, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True, check=True).stdout
+    a = np.abs(np.frombuffer(raw, np.float32))
+    hop = 16000 // fps
+    n = len(a) // hop
+    rms = np.sqrt((a[:n * hop].reshape(n, hop) ** 2).mean(axis=1))
+    ref = np.percentile(rms[rms > 1e-4], 90) if (rms > 1e-4).any() else 1.0
+    env = np.clip(rms / max(ref, 1e-4), 0, 1)
+    sm = np.convolve(env, [0.25, 0.5, 0.25], mode="same")   # titremesin
+    return [round(float(x), 2) for x in sm]
 
 
 def contact_sheet(spec, out_path):

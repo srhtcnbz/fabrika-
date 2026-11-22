@@ -362,6 +362,58 @@ function sOutro(sc, u) {   // kanal adı / takip çağrısı yalnızca markada t
   if (B.cta) { const pa = eo(seg(u, 1, 1.5)), pulse = 1 + .03 * Math.sin(u * 6); ctx.save(); ctx.globalAlpha = pa; ctx.translate(540, y + 40); ctx.scale(pulse, pulse); ctx.fillStyle = P.amber; ctx.beginPath(); ctx.roundRect(-230, -52, 460, 104, 26); ctx.fill();
     ctx.fillStyle = P.bg; ctx.font = mono(42); ctx.letterSpacing = '4px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(B.cta, 0, 3); ctx.restore() }
 }
+// ---- Prizma: kanalın maskotu (gözlü, meraklı kristal). Kodla çizilir; ağzı seslendirmenin ses zarfıyla (S.mouth, 30 fps) oynar.
+const MC = { a: '#8B5CF6', b: '#22D3EE', c: '#F472B6', ink: '#0B0820' };
+function mood(sc, u) {
+  const say = String(sc.say || '');
+  if (sc.type === 'outro') return 'happy';
+  if (sc.type === 'hook') return u < 1.2 ? 'surprised' : 'curious';
+  if (sc.type === 'fact' || /!/.test(say) && u > sc.dur * .45) return 'surprised';
+  if (/\?/.test(say)) return 'thinking';
+  return 'curious';
+}
+function mascot(t, sc, u) {
+  if (S.mascot === false) return;
+  const fr = Math.floor(t * 30), open = S.mouth ? (S.mouth[Math.min(fr, S.mouth.length - 1)] || 0) : 0, m = mood(sc, u);
+  const enter = eo(clamp(t / .5)), x = 150 + Math.sin(t * 1.3) * 6, y = 440 + Math.sin(t * 2.1) * 10 - (sc.type === 'hook' ? 18 * Math.abs(Math.sin(u * 6)) * clamp(1.4 - u) : 0);
+  const sz = 92 * (m === 'surprised' ? 1.06 : 1) * enter;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * .9) * .06 + (m === 'thinking' ? -.12 : 0)); ctx.globalAlpha = enter;
+  // gölge parıltı
+  const gl = ctx.createRadialGradient(0, 0, sz * .2, 0, 0, sz * 1.9); gl.addColorStop(0, 'rgba(139,92,246,.45)'); gl.addColorStop(1, 'rgba(139,92,246,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, sz * 1.9, 0, 7); ctx.fill();
+  // kristal gövde: üst ve alt yüzeyler (prizma)
+  const top = [-sz * .95, -sz * .25], mid = [[-sz * .78, -sz * .18], [sz * .78, -sz * .18]];
+  const P2 = (pts, f) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = f; ctx.fill() };
+  const g1 = ctx.createLinearGradient(-sz, -sz, sz, sz); g1.addColorStop(0, MC.b); g1.addColorStop(.55, MC.a); g1.addColorStop(1, MC.c);
+  P2([[0, -sz * 1.15], [sz * .82, -sz * .2], [sz * .62, sz * .78], [0, sz * 1.05], [-sz * .62, sz * .78], [-sz * .82, -sz * .2]], g1);
+  P2([[0, -sz * 1.15], [sz * .82, -sz * .2], [0, -sz * .05]], 'rgba(255,255,255,.28)');
+  P2([[0, -sz * 1.15], [-sz * .82, -sz * .2], [0, -sz * .05]], 'rgba(255,255,255,.12)');
+  P2([[-sz * .62, sz * .78], [0, sz * 1.05], [sz * .62, sz * .78], [0, sz * .55]], 'rgba(11,8,32,.25)');
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -sz * 1.15); ctx.lineTo(sz * .82, -sz * .2); ctx.lineTo(sz * .62, sz * .78); ctx.lineTo(0, sz * 1.05); ctx.lineTo(-sz * .62, sz * .78); ctx.lineTo(-sz * .82, -sz * .2); ctx.closePath(); ctx.stroke();
+  // gözler: göz kırpma, bakış yönü, ifade
+  const blink = (t % 3.7) < .12 ? .12 : 1, ey = sz * .12, ex = sz * .3, er = sz * (m === 'surprised' ? .23 : .19);
+  const look = m === 'thinking' ? [-.3, -.55] : m === 'curious' ? [.35, .1] : [0, 0];
+  for (const s2 of [-1, 1]) {
+    ctx.save(); ctx.translate(s2 * ex, ey);
+    if (m === 'happy') { ctx.strokeStyle = MC.ink; ctx.lineWidth = sz * .07; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, er * .3, er * .8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke() }
+    else { ctx.scale(1, blink); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, er, er * 1.15, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = MC.ink; ctx.beginPath(); ctx.arc(look[0] * er * .45, look[1] * er * .45, er * .55, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(look[0] * er * .45 - er * .18, look[1] * er * .45 - er * .2, er * .17, 0, 7); ctx.fill() }
+    ctx.restore();
+    // kaşlar
+    ctx.strokeStyle = MC.ink; ctx.lineWidth = sz * .06; ctx.lineCap = 'round'; const by = ey - er * 1.45 - (m === 'surprised' ? sz * .06 : 0), tilt = m === 'thinking' ? s2 * .15 : m === 'surprised' ? -s2 * .1 : 0;
+    ctx.beginPath(); ctx.moveTo(s2 * ex - er * .8, by + tilt * er); ctx.lineTo(s2 * ex + er * .8, by - tilt * er); ctx.stroke();
+  }
+  // ağız: ses zarfıyla açılır; ifadeye göre biçim
+  const my = sz * .5, mw = sz * (m === 'happy' ? .36 : .24), oh = clamp(open * 1.4) * sz * .26;
+  ctx.fillStyle = MC.ink;
+  if (oh > sz * .02) { ctx.beginPath(); ctx.ellipse(0, my, m === 'surprised' ? mw * .7 : mw, oh + sz * .03, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#F87171'; ctx.beginPath(); ctx.ellipse(0, my + oh * .45, mw * .45, oh * .4, 0, 0, 7); ctx.fill() }
+  else if (m === 'surprised') { ctx.beginPath(); ctx.ellipse(0, my, sz * .08, sz * .1, 0, 0, 7); ctx.fill() }
+  else { ctx.strokeStyle = MC.ink; ctx.lineWidth = sz * .055; ctx.lineCap = 'round'; ctx.beginPath(); if (m === 'thinking') { ctx.moveTo(-mw * .6, my + 4); ctx.lineTo(mw * .6, my - 4) } else ctx.arc(0, my - mw * .5, mw, Math.PI * .2, Math.PI * .8); ctx.stroke() }
+  ctx.restore();
+  // düşünme baloncukları
+  if (m === 'thinking') { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 3; k++) { const ph = (t * 1.5 + k * .3) % 1; ctx.globalAlpha = enter * (1 - ph) * .9; ctx.beginPath(); ctx.arc(x + 70 + k * 22, y - 110 - k * 26 - ph * 10, 6 + k * 4, 0, 7); ctx.fill() } ctx.restore() }
+}
+
 // ---- kelime kelime altyazı (sc.words: [[başlangıç, bitiş, "kelime"], ...] sahne saniyesi). 3-4 kelimelik öbekler, konuşulan kelime vurgulu.
 function chunks(ws) { const out = []; let cur = [];
   for (const w of ws) { cur.push(w); const t = w[2]; if (cur.length >= 4 || /[.!?,;:]$/.test(t) && cur.length >= 2) { out.push(cur); cur = [] } }
@@ -411,11 +463,11 @@ const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, f
 function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
   const sc = S.scenes[i], u = t - T[i];
-  if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); return post(t, u) }
+  if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u) }
   bg(t, i);
   ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption; if (sc.words && sc.type !== 'hook') sc.caption = null;
   SC[sc.type](sc, u); sc.caption = cap; ctx.restore(); if (sc.type !== 'outro') wordCaps(sc, u, sc.type === 'hook' ? 1320 : CAP_Y);
-  post(t, u);
+  mascot(t, sc, u); post(t, u);
 }
 window.init = init; window.draw = draw;
 </script>
