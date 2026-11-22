@@ -273,6 +273,7 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
+illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt.
 Kontrol et: HER NESNE anlatılan şeye gerçekten benziyor mu (kitap denildiyse kitap gibi mi görünüyor? benzemiyorsa photo nesnesine çevir
 ya da çıkar; kutu/küre ile gerçek nesne taklidi KABUL ETME), yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
 çizim konuyu gerçekten anlatıyor mu, şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.

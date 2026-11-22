@@ -19,6 +19,10 @@ def _provider_generate(prompt, seconds, aspect, out_path):
     open(out_path, "wb").write(requests.get(url, timeout=300).content)
 
 
+class BrokenVideo(Exception):
+    """Videonun temel parçası (görsel vb.) üretilemedi: yarım video yayınlanmasın."""
+
+
 class LowScore(Exception):
     """Öz denetim puanı son videoların en iyisinin belirgin altında: render etmeden önce fikri yenile."""
 
@@ -38,6 +42,10 @@ def _render_blueprint(ch, idea):
         n = illus.resolve(spec, _rs.load_brand(spec.get("brand_id", "hat_atolyesi")).get("img_style", "cinematic digital painting"))
         if n:
             idea["ai_images"] = True
+        if illus.missing(spec):                            # görselsiz illüstrasyon sahnesi = kötü video: üretme
+            raise BrokenVideo(f"{illus.missing(spec)} illüstrasyon üretilemedi")
+    except BrokenVideo:
+        raise
     except Exception as e:
         print(f"illüstrasyonlar alınamadı ({type(e).__name__}: {str(e)[:120]})")
     try:                                                   # gerçek fotoğrafları (Wikimedia Commons, telifsiz) indir

@@ -101,7 +101,10 @@ def generate():
             storage.save_meta(meta)
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
-            auto = bool(ch.get("auto_publish")) and not idea.get("fallback")   # yedek şablon asla kendiliğinden yayınlanmaz
+            low = (idea.get("score") or 10) < ch.get("min_score", 7)              # öz puanı düşük video kendiliğinden yayınlanmaz
+            auto = bool(ch.get("auto_publish")) and not idea.get("fallback") and not low   # yedek şablon da kendiliğinden yayınlanmaz
+            if low:
+                notify.info(f"⚠️ Bugünkü video öz denetimde {idea.get('score')}/10 aldı (alt sınır {ch.get('min_score', 7)}). Yayınlamadım, onayına bırakıyorum.")
             if idea.get("ai_images"):                           # dürüstlük: illüstrasyonlar yapay zekâ ile üretildi
                 idea["caption"] = idea.get("caption", "") + "\n\nİllüstrasyonlar yapay zekâ ile üretilmiştir; bilgiler kaynaklarla doğrulanmıştır."
             if idea.get("photo_credits"):                       # telifsiz fotoğrafların kaynağı açıklamada
