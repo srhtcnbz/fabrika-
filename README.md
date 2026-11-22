@@ -26,14 +26,9 @@ Her 30 dk → review: onayları oku → publish: onaylı + `publish_hours` saati
 /durum (eksik anahtarlar, kuyruk, son hata) · /uret (şimdi 1 video) · /anahtarlar (GitHub secret bağlantısı + liste) · /yardim
 Bot, dış zamanlayıcının tetiklediği saatlerde bakar (aşağıda).
 
-## Zamanlayıcı (cron-job.org, ücretsiz)
-GitHub'ın kendi cron'u saatlerce gecikebiliyor; asıl tetik cron-job.org:
-1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate: Repository access *Only select* `fabrika-`, Permissions → **Actions: Read and write**. Başka izin verme.
-2. cron-job.org → Create cronjob: URL `https://api.github.com/repos/srhtcnbz/fabrika-/actions/workflows/fabrika.yml/dispatches`,
-   zaman dilimi Europe/Istanbul, **30 dakikada bir, saat 13-20** (15 dk değil). Günlük kota dolduktan sonra saatlik bakmak da yeter.
-   Advanced: method **POST**, headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `Content-Type: application/json`,
-   body `{"ref":"main","inputs":{"step":"auto"}}`. Başarılı yanıt: **204**.
-⚠️ Bu saati repo değiştiremez: **Serhat cron-job.org panelinden** (Cronjobs → ilgili iş → Schedule) elle değiştirmeli. GitHub'daki `schedule` yalnızca yedek (TR 13:30 ve 20:30).
+## Zamanlayıcı
+Tetik GitHub'ın kendi cron'u: `fabrika.yml` içinde `0,30 10-17 * * *` (UTC) = TR 13:00-20:30 arası 30 dk'da bir. Dış servis (cron-job.org) kullanılmıyor.
+GitHub cron birkaç dakika gecikebilir; Shorts için sorun değil. Hemen üretim için Telegram `/uret`.
 
 Kota (özel repo ücretsiz 2.000 dk/ay). İş akışı ikiye bölündü: hafif `poll` (review + publish + preflight, ~1 dk) ve yalnızca gerektiğinde çalışan ağır `generate` (~18 dk):
 - 16 hafif poll/gün (30 dk × 13-20) × 1 dk + 1 generate ≈ 1.030 dk/ay.

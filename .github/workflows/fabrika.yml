@@ -1,10 +1,9 @@
 name: fabrika
 on:
   schedule:
-    # Asıl tetikleyici dış zamanlayıcı: cron-job.org -> workflow_dispatch, step=auto (README "Zamanlayıcı").
-    # Onun saatini repo'dan değiştiremeyiz: Serhat cron-job.org panelinden ayarlar (öneri: 30 dk'da bir, TR 13-20).
-    # GitHub'ın kendi zamanlayıcısı gecikebildiği için yalnızca yedek: TR 13:30 ve 20:30 (UTC 10:30, 17:30).
-    - cron: "30 10,17 * * *"
+    # Asıl tetik GitHub cron: 30 dk'da bir, TR 13:00-20:30 (UTC 10-17). cron-job.org hiç kurulmadı, gerek yok.
+    # GitHub cron birkaç dk-saat gecikebilir; Shorts için sorun değil. Manuel: Telegram /uret veya workflow_dispatch.
+    - cron: "0,30 10-17 * * *"
   workflow_dispatch:
     inputs:
       step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | diag | channel_show | channel_apply", default: "auto" }
