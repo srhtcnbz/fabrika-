@@ -9,7 +9,7 @@ sources:
   - code: channel_setup.json
   - code: fabrika/publish_yt.py
   - code: fabrika/analytics.py
-verified_at: a631356
+verified_at: HEADPH
 ---
 
 # Kanal yapısı
@@ -20,6 +20,10 @@ Kanal tek bir yapı gibi görünsün diye:
 - **Seriler** (`channels.yaml` `series`): Ya Böyle Olsaydı?, Tarihin Gizemleri, Uzayın Sırları, Okyanusun Sırları, Bilim Şokları, Gökyüzü Takvimi.
   Claude her videoya bir seri seçer (`series` alanı); başlık "Seri #N: ..." olarak yüklenir (`fabrika/publish_yt.py`), video serinin
   oynatma listesine eklenir (`fabrika/series.py` `add`, liste yoksa oluşturulur; kimlikler `meta["playlists"]`).
+- **Kimlik**: "şaşırtıcı ama doğru"; konu alanı serbest, seriler büyüyen bir liste (12 seri: uzay, okyanus, tarih, bilim, insan vücudu,
+  hayvanlar, teknoloji, tuhaf yerler, psikoloji, gündelik bilim, varsayımlar, gök olayları).
+- **Deneme / kazanan dengesi** (`fabrika/series.py` `pick`, `channels.yaml` `explore: 0.3`): videoların ~%30'u en az denenmiş seriden,
+  kalanı en iyi giden 3 seriden (3:2:1 ağırlık) seçilir; günlük raporda seri tablosu var. 30-40 video sonra gerekirse daraltılır.
 - **Tarama**: günlük raporda kanaldaki tüm videolar (Grokbot dahil) başlıklarındaki anahtar kelimelere göre serilere yerleştirilir (`sweep`).
 - **Ortak öğrenme**: analiz kanaldaki tüm videoları kapsar (`source`: fabrika/diğer); konu tekrarını önlemek için tüm başlıklar
   `meta["channel_titles"]` ile fikir geçmişine girer.

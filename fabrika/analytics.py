@@ -164,6 +164,21 @@ def run(force=False):
         extra = (f", %{p['avg_pct']} izlendi" if p.get("avg_pct") else "") + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
         lines.append(f"• {p['views']} izl. ({p['per_day']:.0f}/gün){extra} - {p['title'][:45]}")
     try:
+        import yaml
+        from . import series as seriesmod
+        sers = yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"][0].get("series", [])
+        st = sorted(seriesmod.stats(sers, perf).items(), key=lambda kv: -(kv[1]["avg"] or -1))
+        lines.append("\n📚 Seriler (günlük izlenme ort.):")
+        for name, v in st:
+            if v["all"]:
+                lines.append(f"• {name}: {v['all']} video" + (f", {v['avg']:.0f}/gün" if v["avg"] is not None else ", veri bekliyor")
+                             + (f", %{v['pct']} izlendi" if v["pct"] else ""))
+        untried = [n for n, v in st if not v["all"]]
+        if untried:
+            lines.append("• Henüz denenmedi: " + ", ".join(untried))
+    except Exception as e:
+        print(f"seri tablosu atlandı ({type(e).__name__})")
+    try:
         lines += progress(perf)
     except Exception as e:
         print(f"gelişim tablosu atlandı ({type(e).__name__})")

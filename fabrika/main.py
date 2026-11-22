@@ -66,6 +66,12 @@ def generate():
             notes = meta.get("notes", [])
             ideas.PERF[0] = analytics.prompt_block(meta)
             ideas.GUNDEM[0] = meta.get("gundem", [])
+            try:
+                from . import series as seriesmod
+                ideas.TARGET[0] = seriesmod.pick(ch.get("series", []), meta.get("perf") or {}, ch.get("explore", 0.3)) if ch.get("series") else None
+                print("bugünün serisi:", ideas.TARGET[0])
+            except Exception as e:
+                print(f"seri seçimi atlandı ({type(e).__name__})")
             idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
                                    notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes

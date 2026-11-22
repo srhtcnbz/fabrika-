@@ -16,12 +16,19 @@ channels:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
+    explore: 0.3                 # videoların ne kadarı yeni/az denenmiş serileri denesin (geri kalanı en iyi gidenlerden)
     series:                      # kanal serileri (YouTube oynatma listeleri); Fabrika ve Grokbot videoları başlığa göre yerleşir
       - {name: "Ya Böyle Olsaydı?", desc: "Bir varsayım, bilimsel sonuçları: Ay yok olsaydı, Dünya dönmeyi bıraksaydı...", keys: ["olsaydı", "olsa ne olur"]}
       - {name: "Tarihin Gizemleri", desc: "Antik mühendislik, kayıp uygarlıklar, keşifler ve buluşlar.", keys: ["tarih", "antik", "piramit", "kleopatra", "antikythera", "yıl önce", "darwin"]}
       - {name: "Uzayın Sırları", desc: "Gezegenler, yıldızlar, kara delikler, uzay görevleri.", keys: ["uzay", "gezegen", "venüs", "mars", "jüpiter", "satürn", "titan", "kara delik", "yıldız", "güneş", "galaksi", "ay'ın", "ay'da", "ay'a"]}
       - {name: "Okyanusun Sırları", desc: "Derin denizler, akıntılar, okyanus canlıları ve keşifler.", keys: ["okyanus", "deniz", "köpekbalığı", "mariana", "balina", "şelale"]}
       - {name: "Bilim Şokları", desc: "Fizik, kimya, biyoloji ve insan vücudundan inanılmaz gerçekler.", keys: ["şimşek", "hücre", "beyin", "vücut", "atom", "ışık", "dna"]}
+      - {name: "İnsan Vücudu", desc: "Vücudumuzun inanılmaz işleyişi: beyin, kalp, uyku, duyular.", keys: ["vücud", "beyin", "kalp", "kan ", "uyku", "göz", "kemik", "bağırsak"]}
+      - {name: "Hayvanlar Alemi", desc: "Hayvanların akıl almaz yetenekleri ve tuhaf davranışları.", keys: ["hayvan", "kuş", "böcek", "karınca", "ahtapot", "kedi", "köpek", "yılan", "arı"]}
+      - {name: "Teknoloji Nasıl Çalışır", desc: "Gündelik teknolojinin ve makinelerin içi: telefon, GPS, uçak, internet.", keys: ["nasıl çalışır", "gps", "telefon", "uçak", "internet", "motor", "batarya"]}
+      - {name: "Dünyanın Tuhaf Yerleri", desc: "Gezegenimizdeki akıl almaz yerler, doğa olayları ve coğrafya.", keys: ["en derin", "en yüksek", "çöl", "volkan", "mağara", "ada", "göl"]}
+      - {name: "Zihin Oyunları", desc: "Psikoloji, algı yanılmaları ve beynimizin bize oynadığı oyunlar.", keys: ["psikoloji", "yanılsama", "illüzyon", "hafıza", "algı", "neden unut"]}
+      - {name: "Gündelik Bilim", desc: "Mutfakta, evde, sokakta her gün gördüğümüz şeylerin arkasındaki bilim.", keys: ["mutfak", "yemek", "neden kabarır", "buz", "kahve", "çay"]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
     themes: [tema_poster, hat_atolyesi, tema_radar, tema_holo, tema_arsiv]   # her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:

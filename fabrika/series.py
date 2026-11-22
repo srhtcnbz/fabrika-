@@ -63,3 +63,37 @@ def next_no(meta, name):
     c = meta.setdefault("series_n", {})
     c[name] = c.get(name, 0) + 1
     return c[name]
+
+
+def stats(series, perf):
+    """Seri başına: video sayısı, ortalama günlük izlenme, ortalama izlenme yüzdesi (en az 24 saatlik videolar)."""
+    out = {x["name"]: {"n": 0, "views": 0.0, "pct": [], "all": 0} for x in series}
+    for p in perf.values():
+        name = p.get("series") or classify(series, p.get("title", ""))
+        if name not in out:
+            continue
+        out[name]["all"] += 1
+        if p.get("age_h", 0) < 24:
+            continue
+        out[name]["n"] += 1
+        out[name]["views"] += p.get("per_day", 0)
+        if p.get("avg_pct"):
+            out[name]["pct"].append(p["avg_pct"])
+    for v in out.values():
+        v["avg"] = v["views"] / v["n"] if v["n"] else None
+        v["pct"] = round(sum(v["pct"]) / len(v["pct"]), 1) if v["pct"] else None
+    return out
+
+
+def pick(series, perf, explore=0.3, seed=None):
+    """Bugünün serisi: 'explore' oranında en az denenmiş seri (yeni alanları dene), kalanında en iyi gidenlerden biri (kazananı büyüt)."""
+    import datetime as dt, random
+    rnd = random.Random(seed if seed is not None else dt.date.today().toordinal())
+    st = stats(series, perf)
+    tried = [n for n, v in st.items() if v["avg"] is not None and v["n"] >= 2]
+    if rnd.random() < explore or len(tried) < 2:
+        least = min(v["all"] for v in st.values())
+        return rnd.choice([n for n, v in st.items() if v["all"] == least]), "deneme"
+    score = {n: st[n]["avg"] * (1 + (st[n]["pct"] or 50) / 100) for n in tried}
+    top = sorted(tried, key=lambda n: -score[n])[:3]
+    return rnd.choices(top, weights=[3, 2, 1][:len(top)])[0], "kazanan"
