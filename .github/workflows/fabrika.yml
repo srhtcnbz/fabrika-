@@ -1,12 +1,14 @@
 name: fabrika
 on:
   schedule:
-    # Asıl tetik GitHub cron: 30 dk'da bir, TR 13:00-20:30 (UTC 10-17). cron-job.org hiç kurulmadı, gerek yok.
-    # GitHub cron birkaç dk-saat gecikebilir; Shorts için sorun değil. Manuel: Telegram /uret veya workflow_dispatch.
-    - cron: "0,30 10-17 * * *"
+    # YALNIZCA YEDEK. GitHub cron güvenilmez/gecikmeli: e8b71ee'den sonra hiç schedule çalışması tetiklenmedi.
+    # Asıl tetik Cloudflare Worker (cron + Telegram webhook): workers/telegram-dispatch/README.md.
+    # Worker kurulana kadar akşam komutları da görülsün diye biraz geniş: UTC 10-20 = TR 13:00-23:30.
+    - cron: "0,30 10-20 * * *"
   workflow_dispatch:
     inputs:
       step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | diag | channel_show | channel_apply", default: "auto" }
+      telegram_update: { description: "Telegram update JSON'u (Cloudflare Worker doldurur; elle çalıştırırken boş bırak)", required: false, default: "" }
 
 concurrency: fabrika      # cancel-in-progress YOK: çalışan generate asla iptal edilmesin
 permissions:
@@ -35,6 +37,8 @@ jobs:
       TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
       TT_REFRESH_DEMIRYOLU_TIKTOK: ${{ secrets.TT_REFRESH_DEMIRYOLU_TIKTOK }}
       STEP: ${{ github.event_name == 'workflow_dispatch' && inputs.step || 'auto' }}
+      TELEGRAM_UPDATE: ${{ inputs.telegram_update }}          # schedule'da boş; doluysa getUpdates/deleteWebhook yok
+      FABRIKA_TELEGRAM_WEBHOOK: ${{ vars.FABRIKA_TELEGRAM_WEBHOOK }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

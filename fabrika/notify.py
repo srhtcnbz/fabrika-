@@ -27,19 +27,32 @@ def _claim(chat_id):
     info("✅ Bu sohbet Fabrika'nın sahibi olarak kaydedildi. Komutlar için /yardim yaz.")
 
 
+def _send(payload):
+    """sendMessage; başarıysa True. Hatada kısa satır basar (token/sohbet no yok)."""
+    try:
+        r = requests.post(f"{API}/sendMessage", json=payload, timeout=60)
+    except requests.RequestException as e:
+        print("telegram sendMessage hata:", type(e).__name__, flush=True)
+        return False
+    if r.status_code >= 400:
+        print("telegram sendMessage hata:", r.status_code, flush=True)
+        return False
+    return True
+
+
 def code(text):
     """Dokununca kopyalanan tek parça metin (kod/anahtar) gönderir."""
     import html
     if not (TOKEN and chat()):
-        return
-    requests.post(f"{API}/sendMessage", json={"chat_id": chat(), "text": f"<code>{html.escape(text)}</code>", "parse_mode": "HTML"}, timeout=60)
+        return False
+    return _send({"chat_id": chat(), "text": f"<code>{html.escape(text)}</code>", "parse_mode": "HTML"})
 
 
 def info(text):
     if not (TOKEN and chat()):
         print("Telegram ayarlı değil, mesaj gönderilmedi:", text[:80])
-        return
-    requests.post(f"{API}/sendMessage", json={"chat_id": chat(), "text": text}, timeout=60)
+        return False
+    return _send({"chat_id": chat(), "text": text})
 
 
 def send_for_review(item, video_path, auto=False, label=None):
@@ -87,8 +100,33 @@ def download(file_id, path):
     return path
 
 
+def webhook_mode():
+    """FABRIKA_TELEGRAM_WEBHOOK=1/true/yes: Cloudflare Worker webhook'u canlı; getUpdates ve deleteWebhook'a dokunma."""
+    return os.environ.get("FABRIKA_TELEGRAM_WEBHOOK", "").strip().lower() in ("1", "true", "yes")
+
+
+def _env_updates(raw):
+    """TELEGRAM_UPDATE: tek update nesnesi ya da {"result":[...]} / liste. Bozuksa boş döner."""
+    try:
+        j = json.loads(raw)
+    except ValueError:
+        print("TELEGRAM_UPDATE geçerli JSON değil, atlandı")
+        return []
+    if isinstance(j, dict) and "result" in j:
+        j = j["result"]
+    if isinstance(j, dict):
+        j = [j]
+    return [u for u in j if isinstance(u, dict)] if isinstance(j, list) else []
+
+
 def poll():
-    """Telegram güncellemeleri: (onay/red kararları, komutlar). Komutlar yalnızca TG_CHAT_ID sohbetinden kabul edilir."""
+    """Telegram güncellemeleri: (onay/red kararları, komutlar, notlar). Komutlar yalnızca TG_CHAT_ID sohbetinden kabul edilir.
+    TELEGRAM_UPDATE doluysa (Worker webhook'u) yalnızca onu işler: getUpdates/deleteWebhook/offset yok, Worker zaten tüketti."""
+    raw = os.environ.get("TELEGRAM_UPDATE", "").strip()
+    if raw:
+        return _handle_updates(_env_updates(raw))
+    if webhook_mode():                                   # webhook canlı: getUpdates 409 verir; yeni güncelleme yalnızca Worker'dan gelir
+        return [], [], []
     j = requests.get(f"{API}/getUpdates", params={"timeout": 0}, timeout=60).json()
     if not j.get("ok") and j.get("error_code") == 409:   # eski bir sistemin bıraktığı webhook okumayı engelliyor
         print("Telegram webhook kaldırılıyor (eski sistemden kalmış)")
@@ -97,9 +135,16 @@ def poll():
     if not j.get("ok"):
         print("Telegram getUpdates hata:", j.get("error_code"), j.get("description"))
     r = j.get("result", [])
-    out, cmds, texts, last = [], [], [], None
+    res = _handle_updates(r)
+    if r:
+        requests.get(f"{API}/getUpdates", params={"offset": r[-1]["update_id"] + 1}, timeout=60)
+    return res
+
+
+def _handle_updates(r):
+    """Update listesini (getUpdates sonucu ya da webhook'tan tek update) işle: (kararlar, komutlar, notlar)."""
+    out, cmds, texts = [], [], []
     for u in r:
-        last = u["update_id"]
         cb = u.get("callback_query")
         if cb:
             d, i = cb["data"].split(":")
@@ -117,8 +162,6 @@ def poll():
             cmds.append(txt.split()[0][1:].split("@")[0].lower())
         elif txt and str(cid) == chat():
             texts.append(txt)
-    if last:
-        requests.get(f"{API}/getUpdates", params={"offset": last + 1}, timeout=60)
     return out, cmds, texts
 
 

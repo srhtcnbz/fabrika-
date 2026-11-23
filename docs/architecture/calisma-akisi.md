@@ -5,10 +5,11 @@ created: 2026-11-16
 updated: 2026-11-22
 sources:
   - code: requirements-poll.txt
+  - code: workers/telegram-dispatch/src/index.js
+  - code: fabrika/notify.py
   - code: fabrika/timing.py
   - code: .github/workflows/fabrika.yml
   - code: fabrika/main.py
-  - code: fabrika/notify.py
   - code: channels.yaml
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
@@ -59,9 +60,13 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 > (`fabrika/main.py:198`). TikTok anahtarları eksikse video `approved` kalır, her çalışmada
 > yeniden denenir; YouTube sonucu `results` içinde tutulduğu için iki kez yüklenmez.
 
-> ⚠️ İş akışındaki GitHub `schedule` tetiği yalnızca yedek: saatlerce gecikir ve çalışma
-> atlar. Asıl tetik README'deki cron-job.org → `workflow_dispatch` (öneri: 30 dk'da bir, TR 13-20). O kurulmadan
+> ⚠️ İş akışındaki GitHub `schedule` tetiği yalnızca yedek (`0,30 10-20 * * *`): saatlerce gecikir, e8b71ee'den sonra hiç tetiklenmedi.
+> Asıl tetik `workers/telegram-dispatch/` Cloudflare Worker'ı (cron + Telegram webhook → `workflow_dispatch`). O kurulmadan
 > "üretildiği gibi yükle" pratikte günde 1-2 çalışmaya bağlı kalır.
+
+> ⚠️ Worker canlıyken `deleteWebhook` ÇAĞIRMA ve GitHub değişkeni `FABRIKA_TELEGRAM_WEBHOOK=true` ayarla: `notify.poll()` o zaman
+> getUpdates'e girmez (409'da webhook'u silerdi). `/uret` onayını Worker anında yollar; yine de Actions `telegram_update`'i işleyip
+> `meta["force_generate"]`'ı yazmalı. Webhook modunda `schedule`/cron çalışması yeni sohbet görmez, yalnızca kuyruk+yayın+preflight yapar.
 
 > ⚠️ `/uret` `review()` içinde `meta["force_generate"]`'ı yazar; `preflight` yalnızca review'dan SONRA, aynı `poll` işinde
 > koşarsa görülür. Sırayı değiştirirsen komut bir sonraki tetiklemeye kalır.
@@ -93,8 +98,8 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 > ⚠️ Google OAuth izin ekranı "Testing" modundaysa YouTube anahtarı 7 günde ölür
 > (`invalid_grant`). Yükleme hatası çalışmayı kırmızı yapmaz, sadece Telegram'a uyarı düşer.
 
-> ⚠️ Telegram komutları (`/youtube`, `/uret`) yalnızca bir çalışma sırasında okunur. Harici
-> zamanlayıcı yokken komut saatlerce bekleyebilir; `step=review` ile elle tetiklemek gerekir.
+> ⚠️ Telegram komutları (`/youtube`, `/uret`) Worker yokken yalnızca bir çalışma sırasında `getUpdates` ile okunur ve
+> saatlerce bekleyebilir; `step=review` ile elle tetiklemek gerekir. Worker varsa update `telegram_update` girdisiyle gelir.
 
 Bota iletilen (forward) bir video, sonraki `review` adımında indirilir ve başlığı/açıklamasıyla onaylı olarak kuyruğa girer;
 `publish` kanala yükler (`fabrika/main.py` `_queue_forwarded`). Beğenilen test videosunu yayınlamanın yolu budur.
