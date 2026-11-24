@@ -212,6 +212,7 @@ def preview():
     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                            notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
     idea["notes"] = meta.get("notes", [])
+    idea["retried"] = True                                         # önizleme: kalite kapısı durdurmasın, puanı başlıkta görelim
     clip = video.render(ch, idea)
     item = dict(id="test", channel=ch["id"], title="🧪 TEST: " + idea["title"], caption=idea["caption"],
                 hashtags=idea["hashtags"], claims=idea.get("claims", []), fallback=idea.get("fallback", False),

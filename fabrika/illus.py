@@ -30,6 +30,7 @@ def resolve(spec, style, tries=3):
             for attempt in range(tries):                     # geçici hatalara karşı tekrar dene
                 try:
                     imggen.generate(sc["prompt"], os.path.join(DIR, name), style=style)
+                    print(f"illüstrasyon üretildi (sahne {i + 1}): {sc['prompt'][:70]}")
                     _CACHE[key] = f"./_photos/{name}"
                     made += 1
                     break
