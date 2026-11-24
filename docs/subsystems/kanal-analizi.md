@@ -8,7 +8,7 @@ sources:
   - code: fabrika/main.py
   - code: fabrika/ideas.py
   - code: fabrika/yt_auth.py
-verified_at: a631356
+verified_at: 4d471d1
 ---
 
 # Kanal analizi

@@ -13,7 +13,7 @@ sources:
   - code: tests/test_look.py
   - code: fabrika/photos.py
   - code: tests/test_photos.py
-verified_at: 4e61e68
+verified_at: 4d471d1
 ---
 
 # Günlük gelişim günlüğü
@@ -106,3 +106,13 @@ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki 
 > ⚠️ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok, fotoğraf yok): önceki realistic 298.6 sn, bu tur (altyazı bandı + biraz küçültülmüş diyagram) 259.5 sn. Fotoğraflı sahnelerde kare başı ek maliyet yaklaşık +30–70 ms (bkz. [[gorseller]]).
 > ⚠️ Fotoğraf yoksa ya da ağ kapalıysa video öncekiyle aynı çizilir; kaynak bloğu yalnızca gerçekten alınan fotoğraflar için eklenir. Telegram önizlemesi caption'ı 1000 karaktere kırpar, kaynak satırları orada görünmeyebilir (YouTube açıklaması tam alır).
 
+## 2026-11-24 — Çakışmasız yerleşim ve otomatik kadraj (dal `gelisim/yerlesim`)
+
+### Ne yapıldı
+- Kahraman nesne otomatik kadraja oturur (`frameHero`); etiket/altyazı/başlık/Prizma çakışmaz (`LAY`, `freeSpot`, `placeMascot`, `occMask`). Ayrıntı: [[3d-motor]], [[maskot]].
+
+### Neden
+- Öz-puanlar 5-6'da takılıydı; eleştirmenin tekrarlayan şikâyetleri üst üste binen yazılar ve küçük/kenarda kalan ana nesneydi.
+
+### Doğrulama
+- Yerel kareler: Satürn (kamera z=40, eskiden nokta kadar) artık ekranın ~%40'ı; Mars+Phobos etiketleri ayrık; balast diyagramında Prizma boş köşede.

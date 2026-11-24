@@ -2,7 +2,7 @@
 title: Gerçek 3D motor (s3d sahneleri, three.js)
 type: subsystem
 created: 2026-11-20
-updated: 2026-11-21
+updated: 2026-11-24
 sources:
   - code: fabrika/engine3d.js
   - code: fabrika/engine.html
@@ -10,7 +10,7 @@ sources:
   - code: fabrika/spec.py
   - code: fabrika/ideas.py
   - code: fabrika/assets3d/KAYNAK.txt
-verified_at: a631356
+verified_at: 4d471d1
 ---
 
 # Gerçek 3D motor
@@ -55,4 +55,13 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 > Altyazı bu yüzden y≈1250'de ve x 70-870 arasında (`engine.html` `CAP_Y`, `CAP_X`, `CAP_W`); etiketler y≤1150, x≤880.
 > Önemli hiçbir yazıyı y>1400'e ya da sağ kenara koyma.
 
+## Yerleşim ve kadraj
 
+- **Kahraman nesne:** nesnede `"hero": true` (yoksa ilk katı nesne). `engine3d.js` `frameHero` her karede kamerayı kahramanın
+  gerçek boyutuna (Box3, ekrana bakan en/boy) göre uzaklaştırır/yaklaştırır: ekran genişliğinin %34-56'sı; ardından bakış noktasını
+  kaydırıp kahramanı üst-ortaya (NDC x≈-0.08, y≈0.26) taşır — altyazı ve Shorts butonlarından uzak.
+- **Çakışmasız yerleşim:** `engine.html` `LAY` her karede boşaltılır; altyazı bandı, üst başlık, kanca yazısı ve maskot `reserve` edilir.
+  Etiketler `freeSpot` ile ilk boş adaya konur; boş yer yoksa etiket çizilmez (üst üste binmiş etiketten iyidir).
+
+> ⚠️ Kahraman boyutu `userData.r`'den alınmamalı (varsayılan 1; kutu ve halkalı gezegende yanlış). Bounding sphere de kutuda fazla büyük
+> çıkıp nesneyi küçültüyordu; ekrana bakan Box3 en/boyu kullanılır.
