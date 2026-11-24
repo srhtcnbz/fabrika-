@@ -13,7 +13,7 @@ sources:
   - code: tests/test_look.py
   - code: fabrika/photos.py
   - code: tests/test_photos.py
-verified_at: 4d471d1
+verified_at: 3bb9cb3
 ---
 
 # Günlük gelişim günlüğü

@@ -16,13 +16,12 @@ sources:
   - code: tools/smoke_frames.py
   - ext: https://commons.wikimedia.org/w/api.php
   - ext: https://meta.wikimedia.org/wiki/User-Agent_policy
-verified_at: 4d471d1
+verified_at: 3bb9cb3
 ---
 
 # Gerçek fotoğraflar ve altyazı bandı
 
-Sahneler konuyla ilgili gerçek fotoğrafları yalnızca **Wikimedia Commons**'tan alabilir. Ücretli/anahtarlı görsel üretici yok
-(Gemini görsel modelleri ücretsiz katmanda 429 / limit 0 verdi; eklenmedi). Görünüm anahtarı için [[gorsel-temalar]], 3D kartlar için [[3d-motor]].
+Sahneler konuyla ilgili gerçek fotoğrafları yalnızca **Wikimedia Commons**'tan alabilir. Yapay zekâ ile üretilen sahne görselleri ayrı: [[illustrasyonlar]] (Cloudflare FLUX, ücretsiz). Görünüm anahtarı için [[gorsel-temalar]], 3D kartlar için [[3d-motor]].
 
 ## Nasıl çalışır
 1. Fikir üreten LLM `fabrika/ideas.py` DSL'inde İngilizce, çok somut `search` yazar (eser/kişi/yer/hayvan + gösterilen şey). Üç kullanım:

@@ -8,7 +8,7 @@ sources:
   - code: fabrika/render_scenes.py
   - code: fabrika/video.py
   - code: assets/prizma_referans.png
-verified_at: 4d471d1
+verified_at: 3bb9cb3
 ---
 
 # Maskot Prizma
