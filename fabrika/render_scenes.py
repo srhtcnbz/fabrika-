@@ -1,10 +1,11 @@
 """Sahne spec'ini (JSON) engine.html ile kare kare çizip ffmpeg ile mp4'e çevirir."""
-import base64, json, os, subprocess, tempfile
+import base64, json, os, subprocess, sys, tempfile
 from pathlib import Path
 import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
 from .fps import resolve_fps
+from .frame_split import resolve_workers, split_ranges
 
 ROOT = Path(__file__).resolve().parent.parent
 FPS = 30                  # varsayılan; spec["fps"] ile geçersiz kılınır (fabrika/fps.py)
@@ -50,6 +51,41 @@ def _open(b):
     return pg
 
 
+def _shot(pg, frames, i, fps):
+    pg.evaluate(f"draw({i / fps})")
+    pg.screenshot(path=f"{frames}/f_{i:05d}.jpg", type="jpeg", quality=97)
+
+
+def _worker_main(job_path):
+    """Ayrı süreçte kendi Chromium'unu açar, işte verilen [a, b) karelerini çizer."""
+    job = json.loads(Path(job_path).read_text(encoding="utf-8"))
+    with sync_playwright() as p:
+        br = _launch(p)
+        try:
+            pg = _open(br)
+            pg.evaluate("spec => init(spec)", job["full"])
+            for i in range(job["a"], job["b"]):
+                _shot(pg, job["frames"], i, job["fps"])
+        finally:
+            br.close()
+
+
+def _render_parallel(full, fps, n, frames, workers):
+    """Kareleri alt süreçlere böler (multiprocessing yok: çağıran betiğin __main__'i yeniden yüklenmez).
+    Hepsi başarılıysa True; hata olursa False (çağıran eksik kareleri tek işçiyle tamamlar)."""
+    try:
+        procs = []
+        for k, (a, b_) in enumerate(split_ranges(n, workers)):
+            jp = f"{frames}/job_{k}.json"
+            Path(jp).write_text(json.dumps({"full": full, "fps": fps, "a": a, "b": b_, "frames": frames}), encoding="utf-8")
+            procs.append(subprocess.Popen([sys.executable, "-m", "fabrika.render_scenes", "--worker", jp], cwd=str(ROOT)))
+        ok = [pr.wait() == 0 for pr in procs]
+        return all(ok) and all(os.path.exists(f"{frames}/f_{i:05d}.jpg") for i in range(n))
+    except Exception as e:
+        print("paralel render hatası:", repr(e)[:200], flush=True)
+        return False
+
+
 def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, varsayılan 30 fps; spec["fps"] ile değişir)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
@@ -63,11 +99,24 @@ def render_spec(spec, out_path, audio_path=None):
         pg = _open(b)
         total = pg.evaluate("spec => init(spec)", full)
         n = int(total * fps)
-        print(f"kareler: {n} @ {fps} fps", flush=True)
-        for i in range(n):
-            pg.evaluate(f"draw({i / fps})")
-            pg.screenshot(path=f"{frames}/f_{i:05d}.jpg", type="jpeg", quality=97)
-        b.close()
+        workers = resolve_workers(n_frames=n)
+        print(f"kareler: {n} @ {fps} fps, işçi: {workers}", flush=True)
+        if workers > 1:                                  # draw(t) yalnız t'ye bağlı (durumsuz) -> aralıklara bölünebilir
+            b.close()
+            b = None
+            if _render_parallel(full, fps, n, frames, workers):
+                pg = None
+            else:                                        # herhangi bir hata: eksik kareleri tek işçiyle tamamla
+                print("paralel render başarısız; eksik kareler tek işçiyle çiziliyor", flush=True)
+                b = _launch(p)
+                pg = _open(b)
+                pg.evaluate("spec => init(spec)", full)
+        if pg is not None:
+            for i in range(n):
+                if not os.path.exists(f"{frames}/f_{i:05d}.jpg"):
+                    _shot(pg, frames, i, fps)
+        if b is not None:
+            b.close()
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ff, "-y", "-v", "error", "-framerate", str(fps), "-i", f"{frames}/f_%05d.jpg"]
     if audio_path:
@@ -124,3 +173,7 @@ def contact_sheet(spec, out_path):
     return out_path
 
 
+
+
+if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--worker":
+    _worker_main(sys.argv[2])

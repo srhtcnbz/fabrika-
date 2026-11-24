@@ -45,7 +45,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 
 ## history
 
-(henüz sayfa yok)
+- [[gelisim-gunlugu]] -- günlük küçük iyileştirmeler (render paralelleştirme, ölçümler, öneriler)
 
 ---
 
