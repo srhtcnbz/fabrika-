@@ -29,3 +29,4 @@ Append-only. Newest entries at the bottom.
 - [2026-11-22] Telegram gecikmesi: e8b71ee sonrası GitHub cron hiç tetiklenmedi, 19:08 `/uret` saatlerce yanıtsız kaldı. `workers/telegram-dispatch/` Cloudflare Worker'ı (webhook + cron → `workflow_dispatch`) hazırlandı, deploy edilmedi; `fabrika.yml` `telegram_update` girdisi + `FABRIKA_TELEGRAM_WEBHOOK`; `notify.poll()` env-update/webhook modu, `notify.info` hata günlüğü, `review()` komut günlüğü; yedek cron `0,30 10-20`; `tests/test_notify.py`. Sayfa: `architecture/calisma-akisi`.
 
 
+- [2026-11-24] Render kareleri paralel işçilere bölündü (`FABRIKA_RENDER_WORKERS`, varsayılan min(CPU,4), hata olursa tek işçi); `tests/test_frame_split.py`. Sayfa: `history/gelisim-gunlugu`.
