@@ -2,7 +2,7 @@
 title: Görsel temalar (her gün farklı görünüm)
 type: subsystem
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-24
 sources:
   - code: channels.yaml
   - code: brands/tema_poster.json
@@ -10,11 +10,12 @@ sources:
   - code: brands/tema_holo.json
   - code: brands/tema_arsiv.json
   - code: brands/hat_atolyesi.json
+  - code: fabrika/look.py
   - code: fabrika/engine.html
   - code: fabrika/engine3d.js
   - code: fabrika/ideas.py
   - code: assets/fonts/LISANS.txt
-verified_at: a631356
+verified_at: 53635f1
 ---
 
 # Görsel temalar
@@ -40,3 +41,16 @@ Yazı tipleri Poppins ve Lora, OFL 1.1 (`assets/fonts/LISANS.txt`).
 > ⚠️ Canvas'ı filtreyle kendi üstüne çizmek güvenilir değil; gümüş ton ayarı önce geçici bir tuvale kopyalayıp geri çizer (`post`).
 
 > ⚠️ Hologram temasında bloom yüksek olursa dokulu gezegenler beyaz lekeye döner; `tema_holo` bloom 0,5.
+
+## Görünüm anahtarı: `look` (realistic / classic)
+
+Temadan bağımsız ikinci eksen. `realistic` (varsayılan): sıcak ana ışık + soğuk dolgu/kenar ışığı, ışık yönüne düşen yumuşak zemin gölgesi,
+taş/toprak/metal dokuları, önbellekli yumuşak arka plan + paralaks, Ken Burns yakınlaşması, kartlarda gölge/gradyan, `post` içinde
+ton ayarı + vinyet + ince gren. `classic`: eski blueprint çizimi (temanın kendi `post` ayarı dahil). Çözümleme sırası ve kod:
+`fabrika/look.py` (`FABRIKA_LOOK` ortam değişkeni > `spec.look` > `brand.theme.look` > `realistic`); motor `engine.html` içinde `LOOK`/`RL()`
+ile dallanır, `render_scenes.py` değeri `full["look"]` olarak taşır. Tema `post` bayrakları (gümüş ton, gren, vinyet) varsa gerçekçi ton ayarı
+bunların üstüne tekrar uygulanmaz. Yalnızca kodla çizilir; ücretli API/anahtar yok. Gerçek 3D (three.js) sahneler değişmedi.
+
+> ⚠️ `draw(t)` yalnız `t`'ye bağlı kalmalı; gerçekçi önbellekler (arka plan, gren, doku deseni) tohumlu ve t'den bağımsız üretilir.
+
+> ⚠️ Süre bütçesi: GPU'suz Chromium'da `shadowBlur`, desen dolgusu ve `overlay`/`soft-light` karışımları pahalı. Örnek spec (737 kare) ~272 sn idi; ağır efekt eklerken kareyi ekran görüntüsüyle ölç (`getImageData` ölçümü yanıltır, tuval yazılıma düşer).

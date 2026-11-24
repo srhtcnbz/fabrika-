@@ -9,11 +9,14 @@ const W = 1080, H = 1920, ctx = document.getElementById('c').getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), eo = x => 1 - Math.pow(1 - clamp(x), 3);
 const seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, f) => a + (b - a) * f;
 function rng(s) { return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296 } }
-let S, B, P, T = [0], TOTAL = 0;
+let S, B, P, T = [0], TOTAL = 0, LOOK = 'realistic';
+const RL = () => LOOK === 'realistic';
+const ease = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10) }, esin = x => .5 - .5 * Math.cos(Math.PI * clamp(x));   // sinematik yumuşatma
+
 const disp = s => `800 ${s}px HADisplay, sans-serif`, mono = s => `700 ${s}px HAMono, monospace`;
 
 async function init(spec) {
-  S = spec; B = spec.brand; P = B.colors;
+  S = spec; B = spec.brand; P = B.colors; LOOK = [S.look, (B.theme || {}).look, 'realistic'].find(v => v === 'classic' || v === 'realistic');
   for (const [fam, b64, fmt] of spec.fonts) {
     const f = new FontFace(fam, `url(data:font/${fmt};base64,${b64})`); await f.load(); document.fonts.add(f);
   }
@@ -70,8 +73,17 @@ function hudFrame(t, idx) {
   ctx.restore();
 }
 // Son işlem: tema ton ayarı (gümüş arşiv), gren, titreşim, vinyet, tarama çizgileri, radar süpürmesi. Deterministik (t'ye bağlı).
-let GRAIN = null, TMP = null;
-function post(t, u) {
+let GRAIN = null, TMP = null, GR2 = null;
+function post(t, u, is3d) { postClassic(t, u); if (RL() && !is3d) postReal(t, u) }
+// Gerçekçi ton ayarı: sıcak/soğuk ışık karışımı (soft-light), yumuşak vinyet, ince film greni. Metin keskin kalır (hafif, tam ekran 3-4 işlem).
+function postReal(t, u) {
+  const p = TH().post || {}, f = Math.floor(t * 24);
+  if (!p.grade) { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,190,120,.07)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,100,220,.10)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+  if (!p.vignette) { const g = ctx.createRadialGradient(W / 2, H * .46, 480, W / 2, H * .46, 1300); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.40)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+  if (!p.grain) { if (!GR2) { GR2 = Object.assign(document.createElement('canvas'), { width: 540, height: 960 }); const g = GR2.getContext('2d'), im = g.createImageData(540, 960), R = rng(4242), d = im.data; for (let k = 0; k < d.length; k += 4) { const v = R() + R() - 1; d[k] = d[k + 1] = d[k + 2] = v > 0 ? 255 : 0; d[k + 3] = Math.abs(v) * 26 } g.putImageData(im, 0, 0) }
+    const ox = (f * 137) % 60, oy = (f * 251) % 60; ctx.drawImage(GR2, -ox, -oy, 1140, 2020) }   // alfa gürültü: hafif film greni, tek ucuz çizim
+}
+function postClassic(t, u) {
   const p = TH().post || {};
   if (p.grade === 'silver') { TMP = TMP || Object.assign(document.createElement('canvas'), { width: W, height: H }); const tg = TMP.getContext('2d'); tg.filter = 'none'; tg.drawImage(ctx.canvas, 0, 0);
     ctx.save(); ctx.filter = 'grayscale(1) sepia(.18) contrast(1.12) brightness(' + (1 + (p.flicker || 0) * Math.sin(t * 47.3) * Math.sin(t * 13.1)).toFixed(3) + ')'; ctx.drawImage(TMP, 0, 0); ctx.restore() }
@@ -83,8 +95,25 @@ function post(t, u) {
   if (p.sweep && u < 1.2) { const y = H * eo(u / 1.2); ctx.save(); const g = ctx.createLinearGradient(0, y - 220, 0, y); g.addColorStop(0, 'rgba(179,219,255,0)'); g.addColorStop(1, 'rgba(179,219,255,.28)'); ctx.fillStyle = g; ctx.fillRect(0, y - 220, W, 220); ctx.fillStyle = '#fff'; ctx.globalAlpha = .8; ctx.fillRect(0, y - 2, W, 3); ctx.restore() }
   if (p.vignette) { const g = ctx.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${p.vignette})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
 }
+// Gerçekçi arka plan: yarı çözünürlükte önbelleğe alınmış (bilinçli yumuşak = sahte alan derinliği) zemin + ızgara; paralaks ile kayar.
+let BGC = null, PAR = [0, 0];
+function bgReal(t, idx) {
+  if (!BGC) { const w = 660, h = 1080, g = (BGC = Object.assign(document.createElement('canvas'), { width: w, height: h })).getContext('2d');
+    const base = hex2rgb(P.bg), lift = mixc(base, [60, 90, 130], .22), lg = g.createLinearGradient(0, 0, 0, h); lg.addColorStop(0, rgba(lift, 1)); lg.addColorStop(.55, rgba(base, 1)); lg.addColorStop(1, rgba(base.map(v => v * .55), 1)); g.fillStyle = lg; g.fillRect(0, 0, w, h);
+    const key = g.createRadialGradient(w * .36, h * .34, 0, w * .36, h * .34, 420); key.addColorStop(0, 'rgba(255,236,205,.10)'); key.addColorStop(.5, 'rgba(120,190,240,.07)'); key.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = key; g.fillRect(0, 0, w, h);
+    g.strokeStyle = P.grid; g.globalAlpha = .06; g.lineWidth = 1.2; g.beginPath(); for (let x = 0; x <= w; x += 20) { g.moveTo(x, 0); g.lineTo(x, h) } for (let y = 0; y <= h; y += 20) { g.moveTo(0, y); g.lineTo(w, y) } g.stroke();
+    g.globalAlpha = .12; g.lineWidth = 1.6; g.beginPath(); for (let x = 0; x <= w; x += 100) { g.moveTo(x, 0); g.lineTo(x, h) } for (let y = 0; y <= h; y += 100) { g.moveTo(0, y); g.lineTo(w, y) } g.stroke();
+    const hi = Object.assign(document.createElement('canvas'), { width: 1320, height: 2160 }), hg = hi.getContext('2d'); hg.imageSmoothingQuality = 'high'; hg.drawImage(BGC, 0, 0, 1320, 2160); BGC = hi; }
+  ctx.drawImage(BGC, Math.round(-120 + PAR[0] * .6), Math.round(-120 + PAR[1] * .6));
+  { const R = rng(11); ctx.save(); ctx.fillStyle = P.cyan; for (let i = 0; i < 46; i++) { const x = (R() * W + t * (6 + R() * 14)) % W, y = (R() * H - t * (10 + R() * 18) + H * 4) % H, r = 1.2 + R() * 2.2; ctx.globalAlpha = .08 + .16 * (.5 + .5 * Math.sin(t * 1.6 + i)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill() }
+    const R2 = rng(23); for (let i = 0; i < 7; i++) { const x = R2() * W + Math.sin(t * .3 + i) * 20 - PAR[0] * .3, y = (R2() * H - t * (6 + R2() * 6) + H * 4) % H, r = 26 + R2() * 40, bk = ctx.createRadialGradient(x, y, 0, x, y, r); bk.addColorStop(0, 'rgba(160,215,255,.07)'); bk.addColorStop(1, 'rgba(160,215,255,0)'); ctx.globalAlpha = 1; ctx.fillStyle = bk; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill() } ctx.restore() }
+  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .28; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72); ctx.restore();
+  ctx.save(); ctx.strokeStyle = P.amber; ctx.lineWidth = 5; for (const [x, y, dx, dy] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + 44 * dy); ctx.lineTo(x, y); ctx.lineTo(x + 44 * dx, y); ctx.stroke() } ctx.restore();
+  ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
+}
 function bg(t, idx) {
   if (TH().bg && TH().bg !== 'grid') return themedBg(t, idx);
+  if (RL()) return bgReal(t, idx);
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.strokeStyle = P.grid;
   ctx.globalAlpha = .07; ctx.lineWidth = 1; ctx.beginPath();
@@ -100,6 +129,12 @@ function bg(t, idx) {
   ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
 }
 
+// gerçekçi kart: yumuşak düşen gölge + üstten alta gradyan dolgu + üst kenar ışığı
+function card(x, y, w, h, r, edge, tint) {
+  ctx.save(); ctx.shadowColor = 'rgba(0,6,18,.55)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 20; const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(${tint || '120,185,235'},.20)`); g.addColorStop(1, `rgba(${tint || '120,185,235'},.05)`);
+  ctx.fillStyle = 'rgba(8,20,40,.55)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke(); ctx.clip(); const hl = ctx.createLinearGradient(0, y, 0, y + 70); hl.addColorStop(0, 'rgba(255,255,255,.16)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(x, y, w, 70); ctx.restore();
+}
 function caption(lines, u) {
   const n = lines.length, y0 = 1200; ctx.save(); ctx.fillStyle = P.amber; ctx.globalAlpha = eo(seg(u, 0, .3)); ctx.fillRect(90, y0 - 46, 9, n * 88 - 4); ctx.globalAlpha = 1;
   lines.forEach((l, i) => richLine(l, 128, y0 + i * 88, disp(60), 'left', eo(seg(u, .15 + i * .14, .6 + i * .14)), P.amber, P.white)); ctx.restore();
@@ -113,9 +148,21 @@ function bbox(el) { if (el.k === 'rect') return { x: el.x, y: el.y, w: el.w, h: 
   const xs = el.pts.map(q => q[0]), ys = el.pts.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
 function perim(el) { if (el.k === 'rect') return 2 * (el.w + el.h); if (el.k === 'circle') return 6.2832 * el.r;
   let s = 0; for (let i = 0; i < el.pts.length; i++) { const a = el.pts[i], b = el.pts[(i + 1) % el.pts.length]; s += Math.hypot(a[0] - b[0], a[1] - b[1]) } return s + 2; }
+function texReal(kind, bb0, bb, seed) {   // gerçekçi doku (yan etki: ctx kırpması texture() içinde yapıldı)
+  const R = rng(seed * 31 + 3), c0 = ctx.fillStyle;
+  if (kind === 'hatch') { const g = ctx.createLinearGradient(bb.x, bb.y, bb.x + bb.w, bb.y + bb.h); g.addColorStop(0, 'rgba(255,255,255,.20)'); g.addColorStop(.5, 'rgba(255,255,255,.02)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); ctx.fillStyle = g; ctx.fillRect(bb.x, bb.y, bb.w, bb.h); ctx.beginPath(); for (let k = bb.x - bb.h; k < bb.x + bb.w; k += 18) { ctx.moveTo(k, bb.y + bb.h); ctx.lineTo(k + bb.h, bb.y) } ctx.globalAlpha *= .7; ctx.stroke() }
+  else if (kind === 'earth') { const g = ctx.createLinearGradient(0, bb.y, 0, bb.y + bb.h); g.addColorStop(0, 'rgba(255,240,215,.26)'); g.addColorStop(.5, 'rgba(90,60,30,.12)'); g.addColorStop(1, 'rgba(0,0,0,.42)'); ctx.fillStyle = g; ctx.fillRect(bb.x, bb.y, bb.w, bb.h);
+    for (let n = 0; n < bb.w * bb.h / 500; n++) { const r = R(); ctx.fillStyle = r < .5 ? 'rgba(20,12,4,.55)' : r < .8 ? 'rgba(255,235,200,.4)' : 'rgba(110,78,48,.5)'; ctx.globalAlpha = .3 + R() * .4; ctx.beginPath(); ctx.arc(bb.x + R() * bb.w, bb.y + R() * bb.h, .8 + R() * 3, 0, 7); ctx.fill() } }
+  else if (kind === 'stones') { for (let y = bb.y; y < bb.y + bb.h + 20; y += 26) for (let x = bb.x; x < bb.x + bb.w + 20; x += 34) {
+    const cx = x + (R() - .5) * 16, cy = y + (R() - .5) * 12, r = 14 + R() * 10, n = 6 + Math.floor(R() * 4), rot = R() * 6.28, tone = R(); ctx.beginPath();
+    for (let k = 0; k < n; k++) { const a = rot + k * 6.283 / n + (R() - .5) * .5, rr = r * (.75 + R() * .35), px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * .8; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py) } ctx.closePath();
+    const gg = ctx.createLinearGradient(cx - r * .8, cy - r, cx + r * .6, cy + r); gg.addColorStop(0, `rgba(${200 + tone * 40 | 0},${200 + tone * 20 | 0},${190 - tone * 30 | 0},.62)`); gg.addColorStop(.5, `rgba(${130 + tone * 30 | 0},${140 + tone * 10 | 0},${150 - tone * 20 | 0},.34)`); gg.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = gg; ctx.fill(); ctx.globalAlpha *= .7; ctx.stroke(); ctx.globalAlpha /= .7 } }
+  ctx.fillStyle = c0 }
 function texture(kind, path, bb, seed) {
   ctx.save(); ctx.clip(path); ctx.lineWidth = 2;
-  if (kind === 'hatch') { ctx.beginPath(); for (let k = bb.x - bb.h; k < bb.x + bb.w; k += 18) { ctx.moveTo(k, bb.y + bb.h); ctx.lineTo(k + bb.h, bb.y) } ctx.stroke() }
+  if (RL() && kind !== 'dots') { texReal(kind, path, bb, seed) }
+  else if (kind === 'hatch') { ctx.beginPath(); for (let k = bb.x - bb.h; k < bb.x + bb.w; k += 18) { ctx.moveTo(k, bb.y + bb.h); ctx.lineTo(k + bb.h, bb.y) } ctx.stroke() }
   else if (kind === 'earth') { const R = rng(seed * 31 + 3); const g = ctx.createLinearGradient(0, bb.y, 0, bb.y + bb.h); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(0,0,0,.30)'); ctx.fillStyle = g; ctx.fillRect(bb.x, bb.y, bb.w, bb.h);
     for (let n = 0; n < bb.w * bb.h / 900; n++) { ctx.globalAlpha = .25 + R() * .3; ctx.beginPath(); ctx.arc(bb.x + R() * bb.w, bb.y + R() * bb.h, 1.5 + R() * 3.5, 0, 7); ctx.fill() } }
   else if (kind === 'dots') { for (let y = bb.y; y < bb.y + bb.h; y += 20) for (let x = bb.x; x < bb.x + bb.w; x += 20) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill() } }
@@ -156,7 +203,8 @@ function drawEl(el, i, u) {
 function sHook(sc, u) {
   ctx.save(); ctx.translate(540, 800); ctx.strokeStyle = P.cyan; for (let i = 0; i < 4; i++) { ctx.globalAlpha = .1 + .04 * i; ctx.setLineDash([18, 18]); ctx.lineDashOffset = -u * (i % 2 ? 30 : -30); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 150 + i * 115, 0, 7); ctx.stroke() } ctx.restore();
   const n = sc.lines.length, mx = Math.max(...sc.lines.map(l => plain(l).length)), size = clamp(Math.floor(860 / (mx * .62)), 62, 120);
-  sc.lines.forEach((l, i) => richLine(l, 540, 800 + (i - (n - 1) / 2) * size * 1.22, disp(size), 'center', eo(seg(u, .2 + i * .22, .8 + i * .22)), P.amber, P.white));
+  ctx.save(); if (RL()) { const gl = ctx.createRadialGradient(540, 800, 40, 540, 800, 620); gl.addColorStop(0, 'rgba(0,10,28,.50)'); gl.addColorStop(1, 'rgba(0,10,28,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 300, W, 1000); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 9 }
+  sc.lines.forEach((l, i) => richLine(l, 540, 800 + (i - (n - 1) / 2) * size * 1.22, disp(size), 'center', eo(seg(u, .2 + i * .22, .8 + i * .22)), P.amber, P.white)); ctx.restore();
   if (sc.sub) { ctx.save(); ctx.globalAlpha = eo(seg(u, 1, 1.5)); ctx.font = mono(34); ctx.letterSpacing = '3px'; ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sc.sub, 540, 1130); ctx.restore() }
 }
 function elBox(el) { const pb = partBox(el); if (pb) return pb; const pad = el.k === 'label' ? 120 : el.k === 'arrow' || el.k === 'line' || el.k === 'dim' ? 20 : 10;
@@ -175,12 +223,13 @@ function mvAt(el, u) { const m = el.move; if (!m) return null; let f;
   return { dx: (m.dx || 0) * f, dy: (m.dy || 0) * f, r: (m.rot || 0) * f * Math.PI / 180 } }
 function pivot(el) { const pb = partBox(el); if (pb) return [(pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2]; if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') return [(el.x1 + el.x2) / 2, (el.y1 + el.y2) / 2]; if (el.k === 'label' || el.k === 'dot' || el.k === 'circle') return [el.x, el.y]; const b = bbox(el); return [b.x + b.w / 2, b.y + b.h / 2] }
 function mvPt(el, u, x, y) { const m = mvAt(el, u); if (!m) return [x, y]; const [px, py] = pivot(el), c = Math.cos(m.r), s2 = Math.sin(m.r), X = x - px, Y = y - py; return [px + X * c - Y * s2 + m.dx, py + X * s2 + Y * c + m.dy] }
-function cam3(sc, u) { const k = eo(seg(u, 0, 1.6)), trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon');
-  if (trk && sc.elements.some(e => e.k === 'wagon')) { const yaw = lerp(-.1, -.38, k) - .1 * (u / sc.dur), pitch = lerp(.35, .2, k) + .02 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2600 } }
-  if (trk) { const yaw = lerp(-.35, -1.0, k) - .22 * (u / sc.dur), pitch = lerp(.5, .34, k) + .03 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 1500 } }
-  const yaw = lerp(-.05, -.6, k) - .28 * (u / sc.dur) + .05 * Math.sin(u * .9), pitch = lerp(.04, .36, k) + .05 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2400 } }
+function cam3(sc, u) { const k = RL() ? ease(seg(u, 0, 2.4)) : eo(seg(u, 0, 1.6)), dr = RL() ? esin(u / sc.dur) : u / sc.dur, trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon');
+  if (trk && sc.elements.some(e => e.k === 'wagon')) { const yaw = lerp(-.1, -.38, k) - .1 * dr, pitch = lerp(.35, .2, k) + .02 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2600 } }
+  if (trk) { const yaw = lerp(-.35, -1.0, k) - .22 * dr, pitch = lerp(.5, .34, k) + .03 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 1500 } }
+  const yaw = lerp(-.05, -.6, k) - .28 * dr + .05 * Math.sin(u * .9), pitch = lerp(.04, .36, k) + .05 * Math.sin(u * .6); return { yaw, pitch, cy: Math.cos(yaw), sy: Math.sin(yaw), cp: Math.cos(pitch), sp: Math.sin(pitch), dist: 2400 } }
 function proj(c, X, Y, Z) { const xr = X * c.cy + Z * c.sy, zr = -X * c.sy + Z * c.cy, yr = Y * c.cp - zr * c.sp, z2 = Y * c.sp + zr * c.cp, d = c.dist - z2, f = c.dist / d; return [xr * f, -yr * f, d] }
 function rotN(c, n) { const xr = n[0] * c.cy + n[2] * c.sy, zr = -n[0] * c.sy + n[2] * c.cy, yr = n[1] * c.cp - zr * c.sp, z2 = n[1] * c.sp + zr * c.cp; return [xr, yr, z2] }
+const fr = x => x - Math.floor(x);
 const LIGHT = (() => { const l = [-.45, .75, .55], m = Math.hypot(...l); return l.map(v => v / m) })();
 
 // ---- hazır gerçek ölçülü parçalar (1 mm = 0.195 birim): ray (UIC60), beton travers, balast, dingil
@@ -204,7 +253,7 @@ function rockFaces(cx, cy, cz, r, R, base, o) {
   const t = R(), b = base.map(v => v * (.8 + t * .45)), F = [];
   for (const [i0, i1, i2] of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]]) {
     const A = V[i0], B2 = V[i1], C = V[i2], u1 = B2.map((v, k) => v - A[k]), u2 = C.map((v, k) => v - A[k]); let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; const m = Math.hypot(...n) || 1;
-    F.push({ v: [A, B2, C], n: n.map(q => q / m), base: b, rockp: true, ...o }) } return F }
+    F.push({ v: [A, B2, C], n: n.map(q => q / m), base: b, rockp: true, j: fr(Math.sin(A[0] * 12.9 + A[1] * 78.2 + A[2] * 37.7 + i0) * 43758.5), ...o }) } return F }
 function circ(cx, cy, r, n) { return Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i / n * 6.2832), cy + r * Math.sin(i / n * 6.2832)]) }
 function buildPart(el, cx, cy, R) {
   const F = [];
@@ -260,7 +309,7 @@ function prep3(sc) {
       rocks.push({ c: [jx - cx, cy - jy, z + (R() - .5) * 8], v: verts, t: R() }) } }
     solids.push({ el, i, pts, ccw: A > 0, rocks }); floorY = Math.max(floorY, y1) } });
   const parts = []; let zmax = D / 2; sc.elements.forEach((el, i) => { const P3 = buildPart(el, cx, cy, R); if (P3) { parts.push({ el, i, ...P3 }); zmax = Math.max(zmax, P3.zmax) } });
-  return sc._3d = { cx, cy, D, solids, parts, zF: zmax, floor: -(y1 - cy) };
+  return sc._3d = { cx, cy, D, solids, parts, zF: zmax, floor: -(y1 - cy), x0: x0 - cx, x1: x1 - cx, hgt: y1 - y0 };
 }
 function faces3(sc, c, u) {
   const g = prep3(sc), F = [];
@@ -276,7 +325,7 @@ function faces3(sc, c, u) {
     for (const r of s.rocks) { const rz = r.c[2]; let rc = r.c; if (mm) { const q = mvPt(el, u, r.c[0] + g.cx, g.cy - r.c[1]); rc = [q[0] - g.cx, g.cy - q[1], r.c[2]] } if (rz < zb) continue; const rp = seg(p, .3 + r.t * .4, .6 + r.t * .4); if (rp <= 0) continue; const V = r.v.map(v => [rc[0] + v[0] * rp, rc[1] + v[1] * rp, rc[2] + v[2] * rp]);
       for (const [i0, i1, i2] of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]]) { const A = V[i0], B = V[i1], C = V[i2], u1 = B.map((v, k) => v - A[k]), u2 = C.map((v, k) => v - A[k]);
         let n = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]]; const m = Math.hypot(...n) || 1; n = n.map(v => v / m);
-        const pr = [A, B, C].map(q => proj(c, ...q)); F.push({ pr, d: (pr[0][2] + pr[1][2] + pr[2][2]) / 3, n, kind: 'rock', base: mixc([150, 175, 205], col, .25 + r.t * .2), a: 1, rock: true }) } } }
+        const pr = [A, B, C].map(q => proj(c, ...q)); F.push({ pr, d: (pr[0][2] + pr[1][2] + pr[2][2]) / 3, n, kind: 'rock', base: mixc([150, 175, 205], col, .25 + r.t * .2), a: 1, rock: true, j: fr(Math.sin(r.t * 91.7 + i0 * 3.1 + i2 * 7.3) * 43758.5) }) } } }
   for (const pt of g.parts) { const el = pt.el, at = el.at ?? pt.i * .35, p = eo(seg(u, at, at + (el.dur || .7) + 1.2)); if (p <= 0) continue;
     const m = mvAt(el, u); let ang = 0, dx = 0, dy = 0; if (m) { dx = m.dx; dy = -m.dy; ang = m.r * -1 + (pt.wheel ? -m.dx / pt.wheel : 0) }
     const ca = Math.cos(ang), sa = Math.sin(ang), [px, py] = pt.pivot, cn = (el.cant || 0) * Math.PI / 180 * eo(seg(u, (el.cantAt ?? at + 1), (el.cantAt ?? at + 1) + 1.2)), cc2 = Math.cos(cn), sc2 = Math.sin(cn), cyp = pt.cantY ?? 0;
@@ -284,34 +333,65 @@ function faces3(sc, c, u) {
       const V = f.v.map(([x, y, z]) => { let X = x, Y = y, Z = z; if (ang) { const qx = x - px, qy = y - py; X = px + qx * ca - qy * sa; Y = py + qx * sa + qy * ca }
         if (cn) { const qy = Y - cyp; Y = cyp + qy * cc2 + Z * sc2; Z = -qy * sc2 + Z * cc2 } return [X + dx, Y + dy + drop, Z] });
       let n = f.n; if (ang) n = [n[0] * ca - n[1] * sa, n[0] * sa + n[1] * ca, n[2]]; if (cn) n = [n[0], n[1] * cc2 + n[2] * sc2, -n[1] * sc2 + n[2] * cc2];
-      const pr = V.map(q => proj(c, ...q)); F.push({ pr, d: f.decal ? -1e6 + pr[0][2] * 1e-3 : f.under ? 1e6 + pr.reduce((s2, q) => s2 + q[2], 0) / pr.length : pr.reduce((s2, q) => s2 + q[2], 0) / pr.length, n, part: true, base: f.base, metal: f.metal, a: e, rockp: f.rockp }) } }
+      const pr = V.map(q => proj(c, ...q)); F.push({ pr, d: f.decal ? -1e6 + pr[0][2] * 1e-3 : f.under ? 1e6 + pr.reduce((s2, q) => s2 + q[2], 0) / pr.length : pr.reduce((s2, q) => s2 + q[2], 0) / pr.length, n, part: true, base: f.base, metal: f.metal, a: e, rockp: f.rockp, j: f.j }) } }
   return F;
 }
 function shade(f, c) { const n = rotN(c, f.n), vis = n[2] > 0.0; const lit = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]); return { vis, k: .32 + .68 * lit, spec: Math.pow(Math.max(0, n[1] * .6 + n[2] * .8), 18) } }
+// Gerçekçi aydınlatma: sıcak ana ışık + soğuk dolgu + gökyüzü ortamı + soğuk kenar (rim); k: parlaklık, tn: renk çarpanı
+const FILL = (() => { const l = [.65, .15, .45], m = Math.hypot(...l); return l.map(v => v / m) })();
+function shadeR(f, c) { const n = rotN(c, f.n), vis = n[2] > 0.0, key = Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]), fil = Math.max(0, n[0] * FILL[0] + n[1] * FILL[1] + n[2] * FILL[2]), hemi = .5 + .5 * n[1];
+  const rim = Math.pow(Math.max(0, 1 - n[2]), 2.2) * Math.max(0, n[0] * .75 + n[1] * .55), nz = Math.max(0, n[1] * .6 + n[2] * .8);
+  return { vis, k: .2 + .66 * key + .13 * fil + .12 * hemi, tn: [1 + .09 * key - .05 * (1 - key), 1 + .02 * key - .01 * (1 - key), 1 - .08 * key + .09 * (1 - key)], rim, spec: Math.pow(nz, 22), sheen: Math.pow(nz, 5) } }
+function litR(base, s, metal, j) { const m = metal ? 1 : 0, k = (s.k * (1 - .1 * m) + m * (s.sheen * .22 + s.spec * 1.15)) * (j === undefined ? 1 : .86 + .28 * j), sp = m * s.spec * 105 + m * s.sheen * 14;
+  return [Math.min(255, base[0] * k * s.tn[0] + s.rim * 34 + sp), Math.min(255, base[1] * k * s.tn[1] + s.rim * 62 + sp), Math.min(255, base[2] * k * s.tn[2] + s.rim * 92 + sp)] }
+// doku desenleri: bir kez üretilir (tohumlu), yüzeylere desenle bindirilir
+const PAT = {};
+function pattern(kind) { if (PAT[kind]) return PAT[kind]; const g = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), q = g.getContext('2d'), R = rng(kind.length * 131 + kind.charCodeAt(0));
+  if (kind === 'earth') { for (let n = 0; n < 900; n++) { q.fillStyle = R() < .5 ? `rgba(20,12,4,${.15 + R() * .3})` : `rgba(255,235,200,${.08 + R() * .2})`; q.beginPath(); q.arc(R() * 256, R() * 256, .8 + R() * 2.6, 0, 7); q.fill() } }
+  else if (kind === 'stone') { for (let n = 0; n < 1100; n++) { q.fillStyle = R() < .55 ? `rgba(0,0,0,${.12 + R() * .28})` : `rgba(255,255,255,${.06 + R() * .16})`; q.fillRect(R() * 256, R() * 256, 1 + R() * 3, 1 + R() * 2) }
+    q.lineWidth = 1; for (let n = 0; n < 26; n++) { q.strokeStyle = `rgba(0,0,0,${.12 + R() * .15})`; q.beginPath(); let x = R() * 256, y = R() * 256; q.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (R() - .5) * 34; y += (R() - .5) * 34; q.lineTo(x, y) } q.stroke() } }
+  else { for (let n = 0; n < 160; n++) { const y = R() * 256; q.fillStyle = R() < .5 ? `rgba(255,255,255,${.04 + R() * .12})` : `rgba(0,0,0,${.05 + R() * .12})`; q.fillRect(0, y, 256, .6 + R() * 1.4) } }   // metal: fırçalı yatay çizgiler
+  return PAT[kind] = ctx.createPattern(g, 'repeat') }
 function sDiagram(sc, u) {
   const c = cam3(sc, u), g = prep3(sc);
   if (!sc._fit3) { const cf = cam3(sc, sc.dur), F = faces3(sc, cf, 99); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const f of F) for (const q of f.pr) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) }
     for (const el of sc.elements) { const b = elBox(el); for (const [x, y] of [[b[0], b[1]], [b[2], b[3]]]) { const q = proj(cf, x - g.cx, g.cy - y, g.D / 2); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) } }
     const trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon'); const wag = sc.elements.some(e => e.k === 'wagon'); sc._fit3 = { s: Math.min((wag ? 980 : trk ? 1250 : 940) / (x1 - x0), 1100 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
-  const ft = sc._fit3, z = ft.s * (1 + .09 * eo(u / sc.dur)), SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 230 + 560 + (q[1] + ft.oy) * z;
+  const ft = sc._fit3, z = ft.s * (1 + (RL() ? .07 * esin(u / sc.dur) : .09 * eo(u / sc.dur))), dyk = RL() ? -14 * esin(u / sc.dur) : 0, SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 230 + 560 + dyk + (q[1] + ft.oy) * z;
   // zemin ızgarası (perspektif) + yumuşak gölge
-  ctx.save(); ctx.globalAlpha = .9 * eo(seg(u, 0, .8)); const fy = g.floor - 4, E = 1400;
+  ctx.save(); ctx.globalAlpha = (RL() ? .7 : .9) * eo(seg(u, 0, .8)); const fy = g.floor - 4, E = 1400;
   for (let k = -7; k <= 7; k++) { const t2 = k / 7 * E; for (const [a, b] of [[[t2, fy, -E], [t2, fy, E]], [[-E, fy, t2], [E, fy, t2]]]) { const pa = proj(c, ...a), pb = proj(c, ...b), gr = ctx.createLinearGradient(SX(pa), SY(pa), SX(pb), SY(pb));
     gr.addColorStop(0, 'rgba(92,214,255,0)'); gr.addColorStop(.5, 'rgba(92,214,255,.16)'); gr.addColorStop(1, 'rgba(92,214,255,0)'); ctx.strokeStyle = gr; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(SX(pa), SY(pa)); ctx.lineTo(SX(pb), SY(pb)); ctx.stroke() } }
-  const sh = proj(c, 0, fy, 0), shg = ctx.createRadialGradient(SX(sh), SY(sh), 0, SX(sh), SY(sh), 520 * z); shg.addColorStop(0, 'rgba(0,0,0,.45)'); shg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = shg; ctx.beginPath(); ctx.ellipse(SX(sh), SY(sh), 520 * z, 150 * z, 0, 0, 7); ctx.fill(); ctx.restore();
+  const sh = proj(c, 0, fy, 0);
+  if (!RL()) { const shg = ctx.createRadialGradient(SX(sh), SY(sh), 0, SX(sh), SY(sh), 520 * z); shg.addColorStop(0, 'rgba(0,0,0,.45)'); shg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = shg; ctx.beginPath(); ctx.ellipse(SX(sh), SY(sh), 520 * z, 150 * z, 0, 0, 7); ctx.fill() }
+  else {   // ışık yönüne uzanan yumuşak gölge + sıkı temas gölgesi (gölge tuvalin dışına çizilir, yalnız bulanıklığı görünür)
+    const hx = (g.x1 - g.x0) / 2, mx = (g.x0 + g.x1) / 2, zf = g.zF * .9, sdx = g.hgt * .2, sdz = -g.hgt * .26, OFF = 4000;
+    const quad = (ex, ez, ox, oz) => [[mx - hx - ex + ox, fy, -zf - ez + oz], [mx + hx + ex + ox, fy, -zf - ez + oz], [mx + hx + ex + ox, fy, zf + ez + oz], [mx - hx - ex + ox, fy, zf + ez + oz]].map(q => proj(c, ...q));
+    const pg = qd => { ctx.beginPath(); for (const Q of qd) Q.forEach((q, j) => j ? ctx.lineTo(SX(q) - OFF, SY(q)) : ctx.moveTo(SX(q) - OFF, SY(q))), ctx.closePath() };
+    const ga = ctx.globalAlpha; ctx.shadowOffsetX = OFF; ctx.fillStyle = '#000';
+    ctx.shadowColor = 'rgba(0,6,18,.5)'; ctx.shadowBlur = 34 * z; pg([quad(10, 10, sdx * .5, sdz * .5), quad(10, 10, sdx, sdz)]); ctx.fill();
+    ctx.shadowColor = 'rgba(0,4,12,.75)'; ctx.shadowBlur = 10 * z; pg([quad(-6, -6, sdx * .12, sdz * .12)]); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.globalAlpha = ga;
+    const pool = ctx.createRadialGradient(SX(sh) - 60 * z, SY(sh), 0, SX(sh), SY(sh), 640 * z); pool.addColorStop(0, 'rgba(150,200,245,.10)'); pool.addColorStop(1, 'rgba(150,200,245,0)'); ctx.fillStyle = pool; ctx.beginPath(); ctx.ellipse(SX(sh), SY(sh), 640 * z, 210 * z, 0, 0, 7); ctx.fill() }
+  ctx.restore();
   const F = faces3(sc, c, u).sort((a, b) => b.d - a.d);
   for (const f of F) { if (f.sphere) { const x = SX(f.pr[0]), y = SY(f.pr[0]), r = f.r * z; if (r < 1) continue; ctx.save(); ctx.globalAlpha = f.a; ctx.shadowColor = rgba(f.col, 1); ctx.shadowBlur = 40;
       const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, rgba(mixc(f.col, [255, 255, 255], .7), 1)); gr.addColorStop(.6, rgba(f.col, 1)); gr.addColorStop(1, rgba(f.col.map(v => v * .45), 1));
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); continue }
-    if (f.part) { const s = shade(f, c); if (!s.vis) continue; ctx.save(); ctx.globalAlpha = f.a; ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath();
-      const kk = f.metal ? s.k * .8 + s.spec * 1.1 : s.k, cc = f.base.map(v => Math.min(255, v * kk + (f.metal ? s.spec * 90 : 0))); ctx.fillStyle = rgba(cc, 1); ctx.fill();
-      ctx.strokeStyle = f.rockp ? 'rgba(20,28,40,.45)' : rgba(cc.map(v => v * .7), .9); ctx.lineWidth = f.rockp ? .8 : 1; ctx.stroke(); ctx.restore(); continue }
-    const s = shade(f, c); if (!f.rock && !s.vis && !f.wire) continue; ctx.save(); ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath(); ctx.lineJoin = 'round';
-    if (f.rock) { if (!s.vis) { ctx.restore(); continue } ctx.fillStyle = rgba(f.base.map(v => v * s.k), 1); ctx.fill(); ctx.strokeStyle = 'rgba(10,25,45,.55)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); continue }
+    if (f.part) { const s = RL() ? shadeR(f, c) : shade(f, c); if (!s.vis) continue; ctx.save(); ctx.globalAlpha = f.a; ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath();
+      const kk = f.metal ? s.k * .8 + s.spec * 1.1 : s.k, cc = RL() ? litR(f.base, s, f.metal, f.rockp ? f.j : undefined) : f.base.map(v => Math.min(255, v * kk + (f.metal ? s.spec * 90 : 0))); ctx.fillStyle = rgba(cc, 1); ctx.fill();
+      ctx.strokeStyle = f.rockp ? (RL() ? rgba(cc.map(v => v * .55), .8) : 'rgba(20,28,40,.45)') : rgba(cc.map(v => v * .7), .9); ctx.lineWidth = f.rockp ? .8 : 1; ctx.stroke(); ctx.restore(); continue }
+    const s = RL() ? shadeR(f, c) : shade(f, c); if (!f.rock && !s.vis && !f.wire) continue; ctx.save(); ctx.beginPath(); f.pr.forEach((q, j) => j ? ctx.lineTo(SX(q), SY(q)) : ctx.moveTo(SX(q), SY(q))); ctx.closePath(); ctx.lineJoin = 'round';
+    if (f.rock) { if (!s.vis) { ctx.restore(); continue } if (RL()) { const cr = litR(f.base, s, false, f.j); ctx.fillStyle = rgba(cr, 1); ctx.fill(); ctx.strokeStyle = rgba(cr.map(v => v * .5), .75); ctx.lineWidth = .8; ctx.stroke(); ctx.restore(); continue }
+      ctx.fillStyle = rgba(f.base.map(v => v * s.k), 1); ctx.fill(); ctx.strokeStyle = 'rgba(10,25,45,.55)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); continue }
     if (f.wire) { ctx.globalAlpha = f.a * (s.vis ? .9 : .35); ctx.strokeStyle = rgba(f.col, 1); ctx.lineWidth = 3; if (!s.vis) ctx.setLineDash([10, 10]); ctx.stroke(); ctx.restore(); continue }
-    const kk = f.metal ? s.k * .85 + s.spec * .9 : s.k, cc = f.base.map(v => Math.min(255, v * kk + (f.metal ? s.spec * 120 : 0)));
-    ctx.globalAlpha = f.a * (f.el.fill === 'stones' ? .35 : 1); ctx.fillStyle = rgba(cc, 1); ctx.fill();
+    const kk = f.metal ? s.k * .85 + s.spec * .9 : s.k, cc = RL() ? litR(f.base, s, f.metal) : f.base.map(v => Math.min(255, v * kk + (f.metal ? s.spec * 120 : 0)));
+    ctx.globalAlpha = f.a * (f.el.fill === 'stones' ? .35 : 1);
+    if (RL() && f.kind === 'front') { const ys = f.pr.map(SY), y0 = Math.min(...ys), y1 = Math.max(...ys), gr = ctx.createLinearGradient(0, y0, 0, y1 + 1); gr.addColorStop(0, rgba(cc.map(v => Math.min(255, v * 1.14)), 1)); gr.addColorStop(1, rgba(cc.map(v => v * .84), 1)); ctx.fillStyle = gr } else ctx.fillStyle = rgba(cc, 1);
+    ctx.fill();
+    if (RL() && f.kind === 'front') { const tk = f.metal ? 'metal' : f.el.fill === 'earth' || f.el.fill === 'dots' ? 'earth' : f.el.fill === 'stones' ? 'stone' : f.el.fill === 'hatch' ? 'metal' : null;
+      if (tk) { const pt = pattern(tk), q0 = f.pr[0]; pt.setTransform(new DOMMatrix().translate(SX(q0), SY(q0))); ctx.save(); ctx.globalAlpha = f.a * (f.el.fill === 'stones' ? .35 : 1) * (tk === 'metal' ? .55 : .8); ctx.fillStyle = pt; ctx.fill(); ctx.restore() } }
     if (f.kind === 'front' && f.el.fill === 'hatch') { ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; const xs = f.pr.map(SX), ys = f.pr.map(SY), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx, bh = Math.max(...ys) - by; ctx.beginPath(); for (let k2 = bx - bh; k2 < bx + bw; k2 += 16) { ctx.moveTo(k2, by + bh); ctx.lineTo(k2 + bh, by) } ctx.stroke() }
     ctx.globalAlpha = f.a * .75; ctx.strokeStyle = rgba(mixc(f.col, [255, 255, 255], .35), 1); ctx.lineWidth = f.kind === 'front' ? 2.5 : 1.5; ctx.stroke(); ctx.restore() }
   // üst katman: oklar, ölçüler, etiketler, noktalar ön yüz düzleminde
@@ -328,7 +408,7 @@ function sDiagram(sc, u) {
 function sCompare(sc, u) {
   [sc.left, sc.right].forEach((col, side) => {
     const x = 90 + side * 480, a = eo(seg(u, side * .25, .5 + side * .25)), good = col.tone === 'good', tc = good ? P.green : P.red;
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 30); ctx.fillStyle = 'rgba(92,214,255,.06)'; ctx.strokeStyle = tc; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, 330, 420, 680, 22); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 30); if (RL()) card(x, 330, 420, 680, 22, tc, good ? '90,230,160' : '240,110,110'); else { ctx.fillStyle = 'rgba(92,214,255,.06)'; ctx.strokeStyle = tc; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x, 330, 420, 680, 22); ctx.fill(); ctx.stroke() }
     wrap(col.title, 360, disp(46)).slice(0, 2).forEach((l, i) => { ctx.font = disp(46); ctx.fillStyle = P.white; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(l, x + 30, 410 + i * 56) });
     col.items.forEach((it, i) => { const ia = eo(seg(u, .6 + side * .25 + i * .45, 1.0 + side * .25 + i * .45)), y = 590 + i * 135; ctx.save(); ctx.globalAlpha = ia * a; ctx.strokeStyle = tc; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.arc(x + 52, y, 26, 0, 7); ctx.stroke(); ctx.beginPath(); if (good) { ctx.moveTo(x + 40, y); ctx.lineTo(x + 49, y + 10); ctx.lineTo(x + 66, y - 10) } else { ctx.moveTo(x + 41, y - 11); ctx.lineTo(x + 63, y + 11); ctx.moveTo(x + 63, y - 11); ctx.lineTo(x + 41, y + 11) } ctx.stroke();
@@ -339,13 +419,14 @@ function sCompare(sc, u) {
 function sSteps(sc, u) {
   ctx.save(); ctx.translate(90, 290); if (sc.title) { ctx.globalAlpha = eo(seg(u, 0, .4)); ctx.font = mono(34); ctx.letterSpacing = '4px'; ctx.fillStyle = P.amber; ctx.textBaseline = 'middle'; ctx.fillText(plain(sc.title).toUpperCase(), 0, 20); ctx.letterSpacing = '0px'; ctx.globalAlpha = 1 }
   sc.items.forEach((it, i) => { const a = eo(seg(u, .3 + i * .6, .8 + i * .6)), y = 150 + i * 235; ctx.save(); ctx.globalAlpha = a; ctx.translate((1 - a) * -40, 0);
+    if (RL()) card(-14, y - 90, 904, 180, 30, 'rgba(120,190,240,.28)');
     if (i < sc.items.length - 1) { ctx.strokeStyle = P.cyan; ctx.globalAlpha = a * .5; ctx.setLineDash([10, 10]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(48, y + 56); ctx.lineTo(48, y + 235 - 56); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = a }
-    ctx.strokeStyle = P.amber; ctx.lineWidth = 5; ctx.fillStyle = P.bg; ctx.beginPath(); ctx.arc(48, y, 48, 0, 7); ctx.fill(); ctx.stroke(); ctx.font = mono(44); ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), 48, y + 3);
+    ctx.strokeStyle = P.amber; ctx.lineWidth = 5; ctx.fillStyle = P.bg; if (RL()) { const bgd = ctx.createRadialGradient(36, y - 16, 4, 48, y, 52); bgd.addColorStop(0, '#24406a'); bgd.addColorStop(1, P.bg); ctx.fillStyle = bgd; ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8 } ctx.beginPath(); ctx.arc(48, y, 48, 0, 7); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.stroke(); ctx.font = mono(44); ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), 48, y + 3);
     wrap(it, 700, disp(44)).slice(0, 3).forEach((l, k, arr) => { ctx.font = disp(44); ctx.fillStyle = P.white; ctx.textAlign = 'left'; ctx.fillText(l, 130, y - (arr.length - 1) * 26 + k * 52) }); ctx.restore() });
   ctx.restore(); if (sc.caption) caption(sc.caption, u);
 }
 function sFact(sc, u) {
-  const n = sc.big.length; sc.big.forEach((l, i) => richLine(l, 540, 640 + i * 150, disp(sc.size || 130), 'center', eo(seg(u, .15 + i * .2, .7 + i * .2)), P.amber, P.amber));
+  const n = sc.big.length; ctx.save(); if (RL()) { ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10 } sc.big.forEach((l, i) => richLine(l, 540, 640 + i * 150, disp(sc.size || 130), 'center', eo(seg(u, .15 + i * .2, .7 + i * .2)), P.amber, P.amber)); ctx.restore();
   const ty = 640 + n * 150 + 40; ctx.save(); ctx.globalAlpha = eo(seg(u, .9, 1.4)); wrap(sc.text, 820, disp(50)).slice(0, 4).forEach((l, i) => { ctx.font = disp(50); ctx.fillStyle = P.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(l, 540, ty + i * 66) }); ctx.restore();
 }
 function logo(cx, cy, s) {   // genel mühendislik simgesi: dönen dişli + pergel ucu
@@ -359,7 +440,7 @@ function sOutro(sc, u) {   // kanal adı / takip çağrısı yalnızca markada t
   let y = 960;
   if (B.name) { ctx.save(); ctx.globalAlpha = eo(seg(u, .4, 1)); ctx.font = disp(84); ctx.fillStyle = P.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; wrap(B.name, 880, disp(84)).slice(0, 2).forEach((l, i) => ctx.fillText(l, 540, y + i * 96)); ctx.restore(); y += 190 }
   if (sc.text) { ctx.save(); ctx.globalAlpha = eo(seg(u, .5, 1.1)); wrap(sc.text, 860, disp(54)).slice(0, 3).forEach((l, i) => richLine(l, 540, y + i * 72, disp(54), 'center', eo(seg(u, .5 + i * .2, 1.1 + i * .2)), P.amber, P.white)); ctx.restore(); y += 240 }
-  if (B.cta) { const pa = eo(seg(u, 1, 1.5)), pulse = 1 + .03 * Math.sin(u * 6); ctx.save(); ctx.globalAlpha = pa; ctx.translate(540, y + 40); ctx.scale(pulse, pulse); ctx.fillStyle = P.amber; ctx.beginPath(); ctx.roundRect(-230, -52, 460, 104, 26); ctx.fill();
+  if (B.cta) { const pa = eo(seg(u, 1, 1.5)), pulse = 1 + .03 * Math.sin(u * 6); ctx.save(); ctx.globalAlpha = pa; ctx.translate(540, y + 40); ctx.scale(pulse, pulse); ctx.fillStyle = P.amber; if (RL()) { const bg2 = ctx.createLinearGradient(0, -52, 0, 52); bg2.addColorStop(0, mixc(hex2rgb(P.amber), [255, 255, 255], .25).map(v => v | 0).reduce((a, v) => a + v.toString(16).padStart(2, '0'), '#')); bg2.addColorStop(1, P.amber); ctx.fillStyle = bg2; ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 16 } ctx.beginPath(); ctx.roundRect(-230, -52, 460, 104, 26); ctx.fill(); ctx.shadowColor = 'transparent';
     ctx.fillStyle = P.bg; ctx.font = mono(42); ctx.letterSpacing = '4px'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(B.cta, 0, 3); ctx.restore() }
 }
 // ---- Prizma: kanalın maskotu (gözlü, meraklı kristal). Kodla çizilir; ağzı seslendirmenin ses zarfıyla (S.mouth, S.fps || 30) oynar.
@@ -463,9 +544,12 @@ const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, f
 function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
   const sc = S.scenes[i], u = t - T[i];
-  if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u) }
+  if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
+  if (RL()) { if (sc.type === 'diagram') { const c = cam3(sc, u); PAR = [-c.yaw * 90, c.pitch * 60] } else PAR = [Math.sin(t * .2) * 14, Math.cos(t * .17) * 10] }
   bg(t, i);
-  ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption; if (sc.words && sc.type !== 'hook') sc.caption = null;
+  ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption;
+  if (sc.words && sc.type !== 'hook') sc.caption = null;   // kelime altyazısı varken sahne caption'ı çift çizilmesin
+  if (RL() && sc.type !== 'diagram') { const kz = 1 + .035 * esin(u / sc.dur); ctx.translate(540, 860); ctx.scale(kz, kz); ctx.translate(-540, -860) }  // Ken Burns
   SC[sc.type](sc, u); sc.caption = cap; ctx.restore(); if (sc.type !== 'outro') wordCaps(sc, u, sc.type === 'hook' ? 1320 : CAP_Y);
   mascot(t, sc, u); post(t, u);
 }
