@@ -6,6 +6,7 @@ from playwright.sync_api import sync_playwright
 
 from .fps import resolve_fps
 from .frame_split import resolve_workers, split_ranges
+from .look import resolve_look
 
 ROOT = Path(__file__).resolve().parent.parent
 FPS = 30                  # varsayılan; spec["fps"] ile geçersiz kılınır (fabrika/fps.py)
@@ -90,7 +91,7 @@ def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, varsayılan 30 fps; spec["fps"] ile değişir)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
     full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"),
-            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True)}
+            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True), "look": resolve_look(spec, brand)}
     fps = resolve_fps(spec)
     full["fps"] = fps                                    # engine.html ağız zarfını bu hızla okuyabilsin
     frames = tempfile.mkdtemp()
@@ -149,7 +150,7 @@ def mouth_envelope(voice_path, fps=None):
 def contact_sheet(spec, out_path):
     """Her sahnenin oturmuş anından bir kare (sahne sonuna yakın) -> numaralı tek görsel (öz denetim için)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr")}
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "look": resolve_look(spec, brand)}
     d = tempfile.mkdtemp()
     t0, times = 0.0, []
     for sc in spec["scenes"]:

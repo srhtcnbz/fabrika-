@@ -334,7 +334,10 @@ def validate(spec, require_diagram=True):
         for sc in scenes:
             sc["dur"] = round(max(2.0, sc["dur"] * k), 2)
         WARN.append(f"toplam süre {total:.1f} sn, 45'e sığdırıldı")
-    return {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
+    out = {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
+    if spec.get("look") in ("realistic", "classic"):      # görünüm anahtarı (fabrika/look.py) doğrulamadan geçsin
+        out["look"] = spec["look"]
+    return out
 
 
 def fallback_spec(idea, brand_id="hat_atolyesi", lang="tr"):

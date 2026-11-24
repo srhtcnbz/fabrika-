@@ -9,7 +9,9 @@ sources:
   - code: tests/test_frame_split.py
   - code: fabrika/engine.html
   - code: fabrika/engine3d.js
-verified_at: b7fb54c
+  - code: fabrika/look.py
+  - code: tests/test_look.py
+verified_at: 53635f1
 ---
 
 # Günlük gelişim günlüğü
@@ -70,3 +72,17 @@ süresine bakıp `FABRIKA_RENDER_WORKERS` ayarlanmalı.
 - Render ~26 dk ile `generate` 32 dk; timeout 40 dk. Paralel render bu payı genişletmeyi hedefler.
 - Claude CLI ilk denemede boş çıktıyla düştü, yeniden deneme başardı (izlemeye değer).
 - Kalite kapısı bir fikri 4/10 ile reddetti: beklenen davranış.
+
+## 2026-11-24 (gerçekçi çizim)
+
+### Ne yapıldı
+Blueprint çizici kodla daha fotoğrafik hale getirildi (ücretli video API'si, yeni anahtar/hesap yok): `look` = `realistic` (varsayılan) veya `classic`.
+Gerçekçi: ana+dolgu+kenar ışığı ve renk tonlu `shadeR`, ışık yönüne yumuşak/temas gölgesi, taş/toprak/metal desenleri, yarı çözünürlükten üretilmiş
+yumuşak arka plan (sahte alan derinliği) + paralaks, yumuşatılmış kamera ve Ken Burns, kart gölgeleri, `post` ton ayarı/vinyet/gren.
+`classic` eski çizimi korur. Sıra: `FABRIKA_LOOK` > `spec.look` > `brand.theme.look` > `realistic` (`fabrika/look.py`, `tests/test_look.py`).
+Fotoğraf (Wikimedia) yardımcısı bu turda eklenmedi.
+
+### Süre
+Aynı tuzak: ağır tuval işleri. Ölçümle ilk sürüm kare başına ~+%45 idi; ton ayarı normal karışıma, grenin tek alfa çizimine, arka planın tam çözünürlüklü
+önbelleğe ve gölge bulanıklığının küçültülmesiyle diyagram karelerinde classic'e yaklaştı.
+Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki ana dal 271.8 sn, realistic 298.6 sn (~+%10). 40 dk Actions limiti içinde kalır.
