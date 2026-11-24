@@ -19,6 +19,10 @@ def _provider_generate(prompt, seconds, aspect, out_path):
     open(out_path, "wb").write(requests.get(url, timeout=300).content)
 
 
+class BrokenVideo(Exception):
+    """Videonun temel parçası (illüstrasyon vb.) üretilemedi: yarım video yayınlanmasın."""
+
+
 class LowScore(Exception):
     """Öz denetim puanı son videoların en iyisinin belirgin altında: render etmeden önce fikri yenile."""
 
@@ -42,6 +46,19 @@ def _photos_step(ch, idea, spec):
         print(f"fotoğraf adımı atlandı ({type(e).__name__})")
 
 
+def _illus_step(idea, spec):
+    """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
+    if not any(sc.get("type") == "illus" for sc in spec.get("scenes", [])):
+        return
+    from . import illus, render_scenes
+    from .look import resolve_look
+    brand = render_scenes.load_brand(spec.get("brand_id", "hat_atolyesi"))
+    if illus.resolve(spec, illus.style_for(brand, resolve_look(spec, brand))):
+        idea["ai_images"] = True
+    if illus.missing(spec):
+        raise BrokenVideo(f"{illus.missing(spec)} illüstrasyon üretilemedi")
+
+
 def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
     from . import render_scenes, tts, ideas
@@ -49,6 +66,7 @@ def _render_blueprint(ch, idea):
     spec = idea["spec"]
     if "fps" not in spec and ch["video"].get("fps"):          # isteğe bağlı kare hızı (varsayılan 30)
         spec["fps"] = int(ch["video"]["fps"])
+    _illus_step(idea, spec)                                   # yapay zekâ illüstrasyonları (öz denetim de görsün)
     _photos_step(ch, idea, spec)                              # öz denetim fotoğrafları da görsün: önce indir
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
@@ -58,15 +76,16 @@ def _render_blueprint(ch, idea):
                 fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
             if ideas.LAST_SCORE:
                 idea.update(ideas.LAST_SCORE)
-                bar = idea.get("quality_bar")              # son 5 videonun en iyisi - 1
+                bar = max(idea.get("quality_bar") or 0, ch.get("min_score") or 0)   # son en iyilerin bir altı ya da kanal alt sınırı
                 if bar and idea["score"] < bar and not idea.get("retried"):
                     raise LowScore(f"{idea['score']}/10 < hedef {bar}/10")
             if fixed:
                 spec = idea["spec"] = fixed
                 idea["fixes"] = fixes
+                _illus_step(idea, spec)                       # denetçi yeni illüstrasyon istediyse onu da üret
                 _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
                 print("öz denetim düzeltti:", fixes)
-        except LowScore:
+        except (LowScore, BrokenVideo):
             raise
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")

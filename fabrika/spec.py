@@ -3,7 +3,7 @@ Küçük kusurlar ONARILIR (uzun yazı motor tarafından küçültülür/kısalt
 yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN listesine yazılır."""
 WARN = []
 
-TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d"}
+TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d", "illus"}
 ENVS = {"space", "ocean", "sky", "studio"}
 K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow", "photo"}
 PRESETS3D = {"earth", "mars", "venus", "jupiter", "saturn", "neptune", "ice", "moon", "rock", "sun", "lava"}
@@ -319,6 +319,16 @@ def _scene(sc, idx):
     elif t == "fact":
         out["big"] = _lines(sc.get("big"), 1, 2, 14, f"{w}.big")
         out["text"] = _text(sc.get("text"), 120, f"{w}.text")
+    elif t == "illus":                                  # yapay zekâ illüstrasyonu (fabrika/illus.py üretir, src'yi doldurur)
+        pr = str(sc.get("prompt", "")).strip()
+        if len(pr) < 10:
+            raise SpecError(f"{w}.prompt (İngilizce görsel tarifi) gerekli")
+        out["prompt"] = pr[:500]
+        out["motion"] = sc.get("motion") if sc.get("motion") in ("zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up") else "zoom_in"
+        if sc.get("src"):
+            out["src"] = str(sc["src"])
+        if sc.get("caption"):
+            out["caption"] = _lines(sc["caption"], 1, 2, 28, f"{w}.caption")
     elif t == "s3d":
         _parse3d(sc, out, w)
         if sc.get("caption"):
@@ -350,7 +360,7 @@ def validate(spec, require_diagram=True):
         raise SpecError("en az 3 kullanılabilir sahne olmalı")
     if scenes[0]["type"] != "hook" or scenes[-1]["type"] != "outro":
         raise SpecError("ilk sahne 'hook', son sahne 'outro' olmalı")
-    if require_diagram and not any(s["type"] in ("diagram", "s3d") for s in scenes):
+    if require_diagram and not any(s["type"] in ("diagram", "s3d", "illus") for s in scenes):
         raise SpecError("en az bir 'diagram' sahnesi olmalı")
     total = sum(s["dur"] for s in scenes)
     if total > 45:

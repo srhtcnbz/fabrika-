@@ -7,7 +7,7 @@ on:
     - cron: "0,30 10-20 * * *"
   workflow_dispatch:
     inputs:
-      step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | diag | channel_show | channel_apply", default: "auto" }
+      step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | imgtest | diag | channel_show | channel_apply", default: "auto" }
       telegram_update: { description: "Telegram update JSON'u (Cloudflare Worker doldurur; elle çalıştırırken boş bırak)", required: false, default: "" }
 
 concurrency: fabrika      # cancel-in-progress YOK: çalışan generate asla iptal edilmesin
@@ -85,11 +85,13 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.step != '' && inputs.step != 'auto' && inputs.step != 'review' && inputs.step != 'publish')
       || (needs.poll.result == 'success' && needs.poll.outputs.generate == 'true') )
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       FAL_KEY: ${{ secrets.FAL_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       FABRIKA_GEMINI_VOICE: ${{ vars.FABRIKA_GEMINI_VOICE }}
       FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -147,6 +149,7 @@ jobs:
             case "$STEP" in
               asr) FABRIKA_ASR_ONLY=1 python -u -m fabrika.main voice ;;
               tts_compare) FABRIKA_TTS_COMPARE=1 python -u -m fabrika.main voice ;;
+              imgtest) python -u -m fabrika.imggen ;;
               diag) python -u -m fabrika.diag ;;
               channel_show) python -u -m fabrika.yt_channel show ;;
               channel_apply) python -u -m fabrika.yt_channel apply ;;
