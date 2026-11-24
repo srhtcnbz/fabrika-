@@ -95,6 +95,8 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
  HAREKET (her nesneye): "spin": derece/sn (kendi ekseninde) | "orbit":{"r":4,"speed":30,"center":[0,0,0]} (yörüngede dolanır) |
   "move":{"to":[x,y,z],"at":1,"dur":2} | "grow":{"from":0.2,"to":1,"at":1,"dur":1.5} (büyüyerek ölçek farkı göster) | "bob":0.3 (süzülme) | "at": saniye (o anda belirir)
   "label": nesnenin üstünde etiket (≤26 karakter).
+ KAHRAMAN: sahnenin ana nesnesine "hero":true ver (yoksa ilk nesne sayılır). Motor onu her karede otomatik kadraja oturtur ve
+  etiketleri, altyazıyı, maskotu çakışmayacak şekilde kendisi yerleştirir; bu yüzden büyüklük/kamera ayarıyla uğraşma, ANLATIMA odaklan.
  KAMERA (isteğe bağlı): {"pos":[0,2,9],"look":[0,0,0],"to":{"pos":[0,1,5]}} (sahne boyunca yaklaş) ya da "orbit":40 (sahne boyunca etrafında 40° dön).
  Boyut karşılaştırmada nesneleri GERÇEK oranlarında ver (ör. Dünya r=1 ise Jüpiter r=11) ve kamerayı geriye al ya da grow kullan.
 GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sahne çizimle aynen devam eder, ona BAĞIMLI olma; videoda en çok 2-3 fotoğraf):

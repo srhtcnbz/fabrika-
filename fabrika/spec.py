@@ -216,7 +216,7 @@ def _obj3d(o, i, dur):
     for key, lo, hi in (("spin", -720, 720), ("tilt", -90, 90), ("metal", 0, 1), ("rough", 0, 1), ("bob", 0, 3), ("at", 0, dur)):
         if key in o:
             out[key] = _num(o[key], lo, hi, f"{w}.{key}")
-    for key in ("glow", "ring"):
+    for key in ("glow", "ring", "hero"):
         if key in o:
             out[key] = bool(o[key])
     if "label" in o:

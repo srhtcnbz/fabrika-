@@ -10,6 +10,28 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), eo = x => 1 - Ma
 const seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, f) => a + (b - a) * f;
 function rng(s) { return () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296 } }
 let S, B, P, T = [0], TOTAL = 0, LOOK = 'realistic';
+// ---- yerleşim kaydı: her karede dolu alanlar (altyazı bandı, maskot, etiketler, kahraman nesne). Yeni etiket boş yer arar, bulamazsa çizilmez.
+let LAY = [], MPOS = [150, 440];
+const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+function reserve(x, y, w, h) { LAY.push([x, y, w, h]) }
+function freeSpot(cx, cy, w, h, x0 = 90, x1 = 880, y0 = 340, y1 = 1096) {   // (cx,cy) merkezli kutu için çakışmasız en yakın yer
+  const steps = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [0, -2], [0, 2], [-1, 1], [1, 1], [0, -3], [-2, 0], [2, 0]];
+  for (const [dx, dy] of steps) {
+    const x = clamp(cx + dx * (w * .6 + 20), x0 + w / 2, x1 - w / 2), y = clamp(cy + dy * (h + 14), y0 + h / 2, y1 - h / 2), r = [x - w / 2, y - h / 2, w, h];
+    if (!LAY.some(b => hit(r, b))) { LAY.push(r); return [x, y] }
+  }
+  return null;
+}
+// maskot için boş köşe: kahraman nesneyle ve başlık etiketiyle çakışmayan ilk aday
+function placeMascot(hero) {   // en az çakışan aday köşe (sağ üst güvenli: Shorts butonları sağ altta)
+  const C = [[150, 440], [910, 440], [150, 340], [910, 340], [150, 260], [910, 260], [150, 1010], [900, 990]];
+  const hb = !hero || hero.occ ? null : [hero.x - hero.r, hero.y - hero.r, hero.r * 2, hero.r * 2];
+  const occ = r => { if (!hero || !hero.occ) return 0; let n = 0; for (let y = Math.max(0, r[1] / 10 | 0); y < Math.min(192, (r[1] + r[3]) / 10); y++) for (let x = Math.max(0, r[0] / 10 | 0); x < Math.min(108, (r[0] + r[2]) / 10); x++) n += hero.occ[y * 108 + x]; return n * 300 };
+  const ov = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+  let best = null, bs = 1e18;
+  for (const [x, y] of C) { const r = [x - 110, y - 125, 220, 240]; const sc = (hb ? ov(r, hb) * 3 : 0) + occ(r) + LAY.reduce((a, b) => a + ov(r, b), 0); if (sc < bs) { bs = sc; best = [x, y, r] } if (sc === 0) break }
+  MPOS = [best[0], best[1]]; reserve(...best[2]);
+}
 const RL = () => LOOK === 'realistic';
 const ease = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10) }, esin = x => .5 - .5 * Math.cos(Math.PI * clamp(x));   // sinematik yumuşatma
 
@@ -256,6 +278,8 @@ function drawEl(el, i, u) {
         ctx.save(); ctx.translate(mx, my); ctx.rotate(ra); ctx.globalAlpha = seg(p, .5, 1); ctx.font = mono(26); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const w = ctx.measureText(el.text).width + 18; ctx.fillStyle = P.bg; ctx.fillRect(-w / 2, -16, w, 32); ctx.fillStyle = P.amber; ctx.fillText(el.text, 0, 2); ctx.restore() } }
   } else if (k === 'label') {
+    { ctx.font = mono(el.size || 30); const w = ctx.measureText(el.text).width + 36, cx = el.a === 'r' ? el.x - w / 2 : el.a === 'c' ? el.x : el.x + w / 2 - 17;
+      const sp = freeSpot(cx, el.y, w, 52); if (!sp) { ctx.restore(); return } el = { ...el, a: 'c', x: sp[0], y: sp[1] } }
     ctx.globalAlpha = p; ctx.font = mono(el.size || 30); ctx.textAlign = el.a === 'r' ? 'right' : el.a === 'c' ? 'center' : 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = P[el.c || 'white'] || P.white;
     if (el.box) { const w = ctx.measureText(el.text).width + 34, x0 = el.a === 'r' ? el.x - w : el.a === 'c' ? el.x - w / 2 : el.x - 17; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.fillStyle = P.bg; ctx.beginPath(); ctx.roundRect(x0, el.y - 26, w, 52, 10); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[el.c || 'white'] || P.white }
     else { const w = ctx.measureText(el.text).width + 20, x0 = el.a === 'r' ? el.x - w + 10 : el.a === 'c' ? el.x - w / 2 : el.x - 10; const fs = ctx.fillStyle; ctx.fillStyle = 'rgba(10,31,60,.78)'; ctx.beginPath(); ctx.roundRect(x0, el.y - 22, w, 44, 8); ctx.fill(); ctx.fillStyle = fs }
@@ -419,12 +443,22 @@ function pattern(kind) { if (PAT[kind]) return PAT[kind]; const g = Object.assig
     q.lineWidth = 1; for (let n = 0; n < 26; n++) { q.strokeStyle = `rgba(0,0,0,${.12 + R() * .15})`; q.beginPath(); let x = R() * 256, y = R() * 256; q.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (R() - .5) * 34; y += (R() - .5) * 34; q.lineTo(x, y) } q.stroke() } }
   else { for (let n = 0; n < 160; n++) { const y = R() * 256; q.fillStyle = R() < .5 ? `rgba(255,255,255,${.04 + R() * .12})` : `rgba(0,0,0,${.05 + R() * .12})`; q.fillRect(0, y, 256, .6 + R() * 1.4) } }   // metal: fırçalı yatay çizgiler
   return PAT[kind] = ctx.createPattern(g, 'repeat') }
-function sDiagram(sc, u) {
-  const c = cam3(sc, u), g = prep3(sc);
+// diyagramın ekranda kapladığı alan: yüzleri 1/10 ölçekte bir tuvale doldur → 108x192 doluluk maskesi (maskot boş köşeye otursun)
+function occMask(F, ft) {
+  const cv = Object.assign(document.createElement('canvas'), { width: 108, height: 192 }), g = cv.getContext('2d'), z = ft.s * 1.05;
+  g.fillStyle = '#fff';
+  for (const f of F) { if (!f.pr || f.pr.length < 3) continue; g.beginPath(); f.pr.forEach((q, j) => { const x = (540 + (q[0] + ft.ox) * z) / 10, y = (672 + (q[1] + ft.oy) * z) / 10; j ? g.lineTo(x, y) : g.moveTo(x, y) }); g.closePath(); g.fill() }
+  const d = g.getImageData(0, 0, 108, 192).data, m = new Uint8Array(108 * 192); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0; return m;
+}
+function fit3(sc) {
+  const g = prep3(sc);
   if (!sc._fit3) { const cf = cam3(sc, sc.dur), F = faces3(sc, cf, 99); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const f of F) for (const q of f.pr) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) }
     for (const el of sc.elements) { const b = elBox(el); for (const [x, y] of [[b[0], b[1]], [b[2], b[3]]]) { const q = proj(cf, x - g.cx, g.cy - y, g.D / 2); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) } }
-    const trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon'); const wag = sc.elements.some(e => e.k === 'wagon'); sc._fit3 = { s: Math.min((wag ? 980 : trk ? 1250 : 940) / (x1 - x0), 870 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
+    const trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon'); const wag = sc.elements.some(e => e.k === 'wagon'); sc._fit3 = { s: Math.min((wag ? 980 : trk ? 1250 : 940) / (x1 - x0), 870 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 }; sc._bb = { occ: occMask(F, sc._fit3) } }
+}
+function sDiagram(sc, u) {
+  fit3(sc); const c = cam3(sc, u), g = prep3(sc);
   const ft = sc._fit3, z = ft.s * (1 + (RL() ? .07 * esin(u / sc.dur) : .09 * eo(u / sc.dur))), dyk = RL() ? -14 * esin(u / sc.dur) : 0, SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 232 + 440 + dyk + (q[1] + ft.oy) * z;
   // zemin ızgarası (perspektif) + yumuşak gölge
   ctx.save(); ctx.globalAlpha = (RL() ? .7 : .9) * eo(seg(u, 0, .8)); const fy = g.floor - 4, E = 1400;
@@ -524,7 +558,7 @@ function mood(sc, u) {
 function mascot(t, sc, u) {
   if (S.mascot === false) return;
   const fr = Math.floor(t * (S.fps || 30)), open = S.mouth ? (S.mouth[Math.min(fr, S.mouth.length - 1)] || 0) : 0, m = mood(sc, u);
-  const enter = eo(clamp(t / .5)), x = 150 + Math.sin(t * 1.3) * 6, y = 440 + Math.sin(t * 2.1) * 10 - (sc.type === 'hook' ? 18 * Math.abs(Math.sin(u * 6)) * clamp(1.4 - u) : 0);
+  const enter = eo(clamp(t / .5)), x = MPOS[0] + Math.sin(t * 1.3) * 6, y = MPOS[1] + Math.sin(t * 2.1) * 10 - (sc.type === 'hook' ? 18 * Math.abs(Math.sin(u * 6)) * clamp(1.4 - u) : 0);
   const sz = 92 * (m === 'surprised' ? 1.06 : 1) * enter;
   ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * .9) * .06 + (m === 'thinking' ? -.12 : 0)); ctx.globalAlpha = enter;
   // gölge parıltı
@@ -590,8 +624,12 @@ function s3d(sc, u, i) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.globalAlpha = fade; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(r.canvas, 0, 0, W, H); ctx.restore();
   if (TH().bg === 'holo') hudFrame(T[i] + u, i);
   const g = ctx.createLinearGradient(0, H * .62, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * .62, W, H * .38);
+  if (sc.words || sc.type === 'hook') reserve(60, BAND_TOP, 820, 230);            // altyazı bandı
+  if (sc.words && sc.caption && sc.type !== 'hook') reserve(80, 262, 920, 80);       // üst başlık etiketi
+  if (sc.type === 'hook') reserve(60, 440, 960, 640);                                // kanca yazısı
+  placeMascot(r.hero);
   for (const l of r.labels) { if (!l.vis || l.a <= 0) continue; ctx.save(); ctx.globalAlpha = l.a * fade; ctx.font = mono(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const x = clamp(l.x, 140, 880), y = clamp(l.y - 40, 360, LAB_MAX), w = ctx.measureText(l.text).width + 34;
+    const w = ctx.measureText(l.text).width + 34, sp = freeSpot(clamp(l.x, 140, 880), l.y - 70, w, 52); if (!sp) { ctx.restore(); continue } const [x, y] = sp;
     ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(clamp(l.x, 0, W), clamp(l.y, 0, H)); ctx.lineTo(x, y + 26); ctx.stroke();
     ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 52, 12); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[l.c] || P.white; ctx.fillText(l.text, x, y + 2); ctx.restore() }
   if (sc.type === 'hook') hookText(sc, u);
@@ -613,9 +651,13 @@ const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, f
 function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
   const sc = S.scenes[i], u = t - T[i];
+  LAY = [];
   if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
   if (RL()) { if (sc.type === 'diagram') { const c = cam3(sc, u); PAR = [-c.yaw * 90, c.pitch * 60] } else PAR = [Math.sin(t * .2) * 14, Math.cos(t * .17) * 10] }
   bg(t, i); if (sc.bg_photo) photoBg(sc, t, u, i);
+  if (sc.words && sc.type !== 'outro') reserve(60, BAND_TOP, 820, 230);
+  if (sc.type === 'diagram') fit3(sc);
+  if (sc.type !== 'outro') placeMascot(sc._bb || null);   // diyagramın ekran kutusundan kaçın (ilk kare: varsayılan)
   ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption;
   if (sc.words && sc.type !== 'hook') sc.caption = null;   // kelime altyazısı varken sahne caption'ı çift çizilmesin
   if (RL() && sc.type !== 'diagram') { const kz = 1 + .035 * esin(u / sc.dur); ctx.translate(540, 860); ctx.scale(kz, kz); ctx.translate(-540, -860) }  // Ken Burns

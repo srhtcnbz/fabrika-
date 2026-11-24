@@ -256,7 +256,37 @@ function build(sc, idx) {
   const cam = new THREE.PerspectiveCamera(sc.camera?.fov || 60, W / H, .05, 2000);
   // kamera verilmemişse: en büyük nesneyi dikey ekranın genişliğine sığdır
   if (!sc.camera?.pos) { const R = Math.max(1, ...(sc.objects || []).filter(o => o.k !== 'particles' && o.k !== 'arrow' && (o.k !== 'photo' || (A.photos && A.photos[o.search]))).map(o => (o.k === 'photo' ? (o.w || 3) * .75 : (o.r || 1)) * (o.ring || o.preset === 'saturn' ? 2.3 : 1) + Math.hypot(...(o.pos || [0, 0, 0])))); const hf = Math.atan(Math.tan(cam.fov * D2R / 2) * W / H); sc.camera = Object.assign({}, sc.camera, { pos: [0, R * .35, R * 1.45 / Math.tan(hf)] }) }
-  return sc._3d = { scene, cam, objs, lights, env };
+  // kahraman nesne: "hero":true işaretli ya da ilk katı nesne; motor onu her karede kadraja oturtur
+  const solid = objs.filter(m => !['particles', 'arrow', 'orbitline'].includes(m.userData.o.k));
+  const hero = solid.find(m => m.userData.o.hero) || solid[0] || null;
+  return sc._3d = { scene, cam, objs, lights, env, hero };
+}
+
+// Kahraman nesneyi kadraja oturt (her karede, deterministik): ekranda çapı genişliğin %34-%70'i olsun, merkezi güvenli alanda
+// (x 200-880, y 420-1020; altta altyazı ve Shorts arayüzü var). Kamera yalnızca bakış doğrultusunda yaklaşır/uzaklaşır ve
+// bakış noktası kahramana doğru kaydırılır; Claude'un yazdığı kamera hareketinin yönü korunur.
+function frameHero(S, pos, look) {
+  const m = S.hero; if (!m || !m.visible) return null;
+  m.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
+  const c = bx.getCenter(new THREE.Vector3()), R = Math.max(.05, Math.max(sz.x, sz.y) / 2 * (m.userData.o.k === 'planet' ? .95 : 1));
+  const half = Math.tan(S.cam.fov * D2R / 2), halfW = half * W / H;
+  // 1) bakış noktasını kahramana yaklaştır (ekran merkezinin biraz üstü hedef)
+  const toHero = c.clone().sub(look), lim = R * 1.2;
+  if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
+  // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
+  const d = pos.distanceTo(c), frac = R / (d * halfW);
+  const want = Math.min(.56, Math.max(.34, frac));
+  if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
+  // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
+  const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+  const rel = c.clone().sub(pos), z = rel.dot(fwd);
+  if (z > 1e-3) {
+    const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
+    const tx = -.08, ty = .26;                                                   // hedef: biraz solda, üst-orta
+    look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
+  }
+  return { c, r: R };
 }
 
 // u: sahne içi saniye. Dönen: 2D katmanda çizilecek etiketler [{x,y,text,c,a}]
@@ -290,8 +320,11 @@ export function render(sc, idx, u) {
   const pos = c.to?.pos ? pos0.clone().lerp(new THREE.Vector3(...c.to.pos), f) : pos0, look = c.to?.look ? look0.clone().lerp(new THREE.Vector3(...c.to.look), f) : look0;
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
+  const hb = frameHero(S, pos, look);
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
   rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (S.env === 'space' ? .7 : .35);
   composer.render();
-  return { canvas, labels: labels.map(l => { const v = l.v.clone().project(S.cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, text: l.text, c: l.c, a: l.a, vis: v.z < 1 } }) };
+  let hero = null;
+  if (hb) { const v = hb.c.clone().project(S.cam); hero = { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, r: hb.r / (S.cam.position.distanceTo(hb.c) * Math.tan(S.cam.fov * D2R / 2)) * H / 2 } }
+  return { canvas, hero, labels: labels.map(l => { const v = l.v.clone().project(S.cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, text: l.text, c: l.c, a: l.a, vis: v.z < 1 } }) };
 }
