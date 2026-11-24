@@ -14,7 +14,7 @@ sources:
   - code: channels.yaml
   - code: tests/test_illus.py
   - ext: https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/
-verified_at: 3bb9cb3
+verified_at: e45efb8
 ---
 
 # Yapay zekâ illüstrasyonları ve kalite kapıları
@@ -39,5 +39,7 @@ motor `sIllus` ile tam ekran + yavaş kamera (zoom_in/zoom_out/pan_*) + ışık 
 > ⚠️ Gemini görsel modelleri ücretsiz anahtarla hep 429 / limit 0 verdi; yedek olarak eklenmedi.
 
 > ⚠️ Denetçi (`CRITIC`) `illus` sahnesini diyagrama çevirmemeli; çevirirse video yine "çizim"e döner (4/10 alan test videosunun nedeni buydu). Kural prompt'ta yazılı.
+
+> ⚠️ `preview` adımı `idea["retried"]=True` ile kalite kapısını atlar; atlamazsa ilk önizleme `LowScore: 5/10 < hedef 7/10` ile hiç video üretmeden düşüyordu.
 
 > ⚠️ Öz puanlar 5-6 bandındayken `min_score: 7` günlük yayını durdurabilir; Telegram'daki "yayınlamadım" mesajlarını izle.
