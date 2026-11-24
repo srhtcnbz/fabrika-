@@ -15,7 +15,7 @@ sources:
   - code: fabrika/engine3d.js
   - code: fabrika/ideas.py
   - code: assets/fonts/LISANS.txt
-verified_at: 53635f1
+verified_at: 4e61e68
 ---
 
 # Görsel temalar
@@ -54,3 +54,5 @@ bunların üstüne tekrar uygulanmaz. Yalnızca kodla çizilir; ücretli API/ana
 > ⚠️ `draw(t)` yalnız `t`'ye bağlı kalmalı; gerçekçi önbellekler (arka plan, gren, doku deseni) tohumlu ve t'den bağımsız üretilir.
 
 > ⚠️ Süre bütçesi: GPU'suz Chromium'da `shadowBlur`, desen dolgusu ve `overlay`/`soft-light` karışımları pahalı. Örnek spec (737 kare) ~272 sn idi; ağır efekt eklerken kareyi ekran görüntüsüyle ölç (`getImageData` ölçümü yanıltır, tuval yazılıma düşer).
+
+Fotoğraflı arka plan/kart ve altyazı bandı: [[gorseller]] (`look` derecelendirmesi fotoğraflara da uygulanır; classic'te de aynı altyazı bandı geçerli).

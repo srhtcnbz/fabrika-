@@ -30,6 +30,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 - [[gorsel-temalar]] -- her gün farklı görsel tema (poster, radar, hologram, arşiv, blueprint)
 - [[seslendirme]] -- doğal Türkçe seslendirme, sahne senkronu, ses karışımı
 - [[3d-motor]] -- three.js ile gerçekçi 3D sahneler (s3d): ortamlar, gezegenler, hareket, hız
+- [[gorseller]] -- Wikimedia Commons fotoğrafları (lisans, önbellek, kaynak) + altyazı bandı düzeltmesi
 
 ## decisions
 

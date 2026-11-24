@@ -176,6 +176,14 @@ function makeObject(o, i, seed) {
   else if (k === 'particles') { m = points(o.kind || 'dust', o.n || 600, seed + i) }
   else if (k === 'orbitline') { const c = new THREE.EllipseCurve(0, 0, r, r * (o.ry ?? 1)).getPoints(160).map(p => new THREE.Vector3(p.x, 0, p.y));
     m = new THREE.Line(new THREE.BufferGeometry().setFromPoints(c), new THREE.LineDashedMaterial({ color: color(o.c || 'cyan'), dashSize: .3, gapSize: .2, transparent: true, opacity: .7 })); m.computeLineDistances() }
+  else if (k === 'photo' && A.photos && A.photos[o.search]) {   // gerçek fotoğraf: çerçeveli kart (baskı gibi), gölgeli
+    const tex = A.photos[o.search], ar = (tex.image.width || 4) / (tex.image.height || 3), w = o.w || 3, h = w / ar;
+    m = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w * 1.04, h * 1.04 + w * .02, .04), new THREE.MeshStandardMaterial({ color: '#f2ede4', roughness: .9 }));
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .75 }));
+    pic.position.z = .021; frame.castShadow = true; pic.userData.photo = frame.userData.photo = true; m.add(frame, pic); m.userData.r = Math.max(w, h) / 2;
+  }
+  else if (k === 'photo') { m = new THREE.Group() }          // fotoğraf yok: sahnede boşluk kalır, uydurma şekil çizilmez
   else if (k === 'arrow') { const a = new THREE.Vector3(...(o.from || [0, 0, 0])), b = new THREE.Vector3(...(o.to || [1, 0, 0])), d = b.clone().sub(a);
     m = new THREE.ArrowHelper(d.clone().normalize(), a, d.length(), color(o.c || 'amber'), Math.min(.6, d.length() * .25), Math.min(.35, d.length() * .14)); m.userData.arrow = { a, d } }
   else m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), mat());
@@ -183,8 +191,14 @@ function makeObject(o, i, seed) {
   if (k !== 'arrow') m.position.set(...(o.pos || [0, 0, 0]));
   if (o.rot) m.rotation.set(...o.rot.map(x => x * D2R));
   stylize(m, o);
-  m.userData.o = o; m.userData.base = m.position.clone(); m.userData.r = r;
+  m.userData.o = o; m.userData.base = m.position.clone(); m.userData.r = m.userData.r || r;
   return m;
+}
+
+// Sayfada yüklenmiş <img> nesnelerinden doku yapar (anahtar: spec'teki arama metni). Yüklenemeyen atlanır.
+export function setPhotos(imgs) {
+  A.photos = A.photos || {};
+  for (const [q, img] of Object.entries(imgs)) { try { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; A.photos[q] = t } catch (e) { console.error('fotoğraf dokusu yapılamadı: ' + q) } }
 }
 
 async function preload() {
@@ -205,7 +219,7 @@ let TOON = null;
 function stylize(root, o) {
   if (!TH.mat || TH.mat === 'std') return;
   root.traverse(n => {
-    if (!n.isMesh || n.material.isShaderMaterial || n.material.isMeshBasicMaterial && n.material.blending === THREE.AdditiveBlending) return;
+    if (!n.isMesh || n.userData.photo || n.material.isShaderMaterial || n.material.isMeshBasicMaterial && n.material.blending === THREE.AdditiveBlending) return;
     const old = n.material;
     if (TH.mat === 'toon') {
       if (!TOON) { TOON = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 255, 255, 255, 255]), 2, 1); TOON.minFilter = TOON.magFilter = THREE.NearestFilter; TOON.needsUpdate = true }
@@ -241,7 +255,7 @@ function build(sc, idx) {
   const objs = (sc.objects || []).map((o, i) => { const m = makeObject(o, i, seed); scene.add(m); return m });
   const cam = new THREE.PerspectiveCamera(sc.camera?.fov || 60, W / H, .05, 2000);
   // kamera verilmemişse: en büyük nesneyi dikey ekranın genişliğine sığdır
-  if (!sc.camera?.pos) { const R = Math.max(1, ...(sc.objects || []).filter(o => o.k !== 'particles' && o.k !== 'arrow').map(o => (o.r || 1) * (o.ring || o.preset === 'saturn' ? 2.3 : 1) + Math.hypot(...(o.pos || [0, 0, 0])))); const hf = Math.atan(Math.tan(cam.fov * D2R / 2) * W / H); sc.camera = Object.assign({}, sc.camera, { pos: [0, R * .35, R * 1.45 / Math.tan(hf)] }) }
+  if (!sc.camera?.pos) { const R = Math.max(1, ...(sc.objects || []).filter(o => o.k !== 'particles' && o.k !== 'arrow' && (o.k !== 'photo' || (A.photos && A.photos[o.search]))).map(o => (o.k === 'photo' ? (o.w || 3) * .75 : (o.r || 1)) * (o.ring || o.preset === 'saturn' ? 2.3 : 1) + Math.hypot(...(o.pos || [0, 0, 0])))); const hf = Math.atan(Math.tan(cam.fov * D2R / 2) * W / H); sc.camera = Object.assign({}, sc.camera, { pos: [0, R * .35, R * 1.45 / Math.tan(hf)] }) }
   return sc._3d = { scene, cam, objs, lights, env };
 }
 
