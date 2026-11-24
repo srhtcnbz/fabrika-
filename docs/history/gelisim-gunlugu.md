@@ -11,7 +11,9 @@ sources:
   - code: fabrika/engine3d.js
   - code: fabrika/look.py
   - code: tests/test_look.py
-verified_at: 53635f1
+  - code: fabrika/photos.py
+  - code: tests/test_photos.py
+verified_at: 4e61e68
 ---
 
 # Günlük gelişim günlüğü
@@ -86,3 +88,21 @@ Fotoğraf (Wikimedia) yardımcısı bu turda eklenmedi.
 Aynı tuzak: ağır tuval işleri. Ölçümle ilk sürüm kare başına ~+%45 idi; ton ayarı normal karışıma, grenin tek alfa çizimine, arka planın tam çözünürlüklü
 önbelleğe ve gölge bulanıklığının küçültülmesiyle diyagram karelerinde classic'e yaklaştı.
 Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki ana dal 271.8 sn, realistic 298.6 sn (~+%10). 40 dk Actions limiti içinde kalır.
+
+## 2026-11-24 (fotoğraf + altyazı bandı)
+
+### Ne yapıldı
+- Ücretsiz Wikimedia Commons fotoğrafları: `fabrika/photos.py` (eski `origin/foto` dalından yalnızca Commons kısmı taşındı; `illus.py`, `imggen.py`, FLUX, Gemini, Pexels/Pixabay taşınmadı).
+  s3d kartı, diagram 2B kartı, `bg_photo` arka planı, otomatik öneri, kaynakların `idea["caption"]`'a eklenmesi. Ayrıntı: [[gorseller]].
+- Altyazı çakışması: sahne altyazısı ve kelime altyazısı koyu plakada, etiket/ölçü yazıları altyazı bandının üstünde; classic görünümde de geçerli.
+- Gemini görsel modelleri (gemini-3.1-flash-lite-image, nano-banana, 2.5/3.1 flash-image) ücretsiz anahtarla hep HTTP 429 / limit 0 verdi ve resmî fiyat sayfasında ücretsiz katmanda yok:
+  fatura açılmadı, Gemini/Imagen yedeği eklenmedi, `GEMINI_API_KEY` gerekmiyor.
+
+### Doğrulama
+- `PYTHONPATH=. ../venv/bin/python -m pytest -q`: 70 geçti (45 yeni: `tests/test_photos.py`); `py_compile` dokunulan dosyalarda geçti.
+- Duman: `example_spec` t=2.5 / 11.0 / 20.0 çizildi; t=11.0'de "yük geniş alana yayılır" artık altyazı plakasının üstünde, çakışma yok (önce: `fabrika-realism-samples/round2/before_diagram.png`).
+- Canlı Commons: NASA Apollo 17 "Blue Marble" ve Apollo 11 fotoğrafları kanca arka planı, s3d kartı, diyagram kartı ve fact arka planı olarak çizildi; 3 kaynak satırı üretildi.
+
+> ⚠️ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok, fotoğraf yok): önceki realistic 298.6 sn, bu tur (altyazı bandı + biraz küçültülmüş diyagram) 259.5 sn. Fotoğraflı sahnelerde kare başı ek maliyet yaklaşık +30–70 ms (bkz. [[gorseller]]).
+> ⚠️ Fotoğraf yoksa ya da ağ kapalıysa video öncekiyle aynı çizilir; kaynak bloğu yalnızca gerçekten alınan fotoğraflar için eklenir. Telegram önizlemesi caption'ı 1000 karaktere kırpar, kaynak satırları orada görünmeyebilir (YouTube açıklaması tam alır).
+

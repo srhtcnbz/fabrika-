@@ -5,9 +5,9 @@ WARN = []
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d"}
 ENVS = {"space", "ocean", "sky", "studio"}
-K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow"}
+K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow", "photo"}
 PRESETS3D = {"earth", "mars", "venus", "jupiter", "saturn", "neptune", "ice", "moon", "rock", "sun", "lava"}
-KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon", "gear"}
+KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon", "gear", "photo"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
 FILLS = {"none", "solid", "hatch", "stones", "dots", "earth"}
 LO, HI = -60, 960            # çizim alanı (900x1000) + küçük taşma payı
@@ -74,6 +74,14 @@ def _gear(el):
     return out
 
 
+def _search(v, what):
+    """Fotoğraf arama metni (Wikimedia Commons, İngilizce somut ifade)."""
+    s = " ".join(str(v or "").replace("*", "").split())
+    if len(s) < 3:
+        raise SpecError(f"{what}: 'search' (≥3 karakter) gerekli")
+    return s[:80]
+
+
 def _element(el, i, dur):
     if isinstance(el, dict) and el.get("k") == "gear":
         el = _gear(el)
@@ -90,6 +98,13 @@ def _element(el, i, dur):
     out["at"] = _num(el.get("at", round(i * 0.35, 2)), 0, 8, f"{w}.at")
     out["at"] = min(out["at"], max(0, dur - 1.2))
     out["dur"] = _num(el.get("dur", 0.7), 0.01, 3, f"{w}.dur")
+    if k == "photo":                                  # 2B fotoğraf kartı (ekran koordinatı: çizim alanı 900x1000, sol üst = 0,0)
+        out["search"] = _search(el.get("search"), w)
+        out["x"], out["y"] = _num(el.get("x", 520), LO, HI, f"{w}.x"), _num(el.get("y", 10), LO, HI, f"{w}.y")
+        out["w"], out["h"] = _num(el.get("w", 360), 120, 900, f"{w}.w"), _num(el.get("h", 260), 100, 700, f"{w}.h")
+        if "rot" in el:
+            out["rot"] = _num(el["rot"], -10, 10, f"{w}.rot")
+        return out
     if k == "rect":
         for f in ("x", "y"):
             out[f] = _num(el.get(f), LO, HI, f"{w}.{f}")
@@ -191,6 +206,9 @@ def _obj3d(o, i, dur):
     if o["k"] == "particles":
         out["kind"] = o.get("kind") if o.get("kind") in ("stars", "bubbles", "dust", "snow") else "dust"
         out["n"] = int(_num(o.get("n", 500), 50, 3000, f"{w}.n"))
+    if o["k"] == "photo":
+        out["search"] = _search(o.get("search"), w)
+        out["w"] = _num(o.get("w", 3), .3, 30, f"{w}.w")
     if o["k"] == "arrow" and not ("from" in out and "to" in out):
         raise SpecError("arrow için from ve to gerekli")
     if isinstance(o.get("c"), str) and (o["c"] in COLORS or (o["c"].startswith("#") and len(o["c"]) == 7)):
@@ -230,7 +248,7 @@ def _parse3d(sc, out, w):
             good.append(_obj3d(o, i, out["dur"]))
         except SpecError as ex:
             WARN.append(f"{w}.objects[{i}] atıldı: {ex}")
-    if not any(o["k"] not in ("particles", "arrow", "orbitline") for o in good):
+    if not any(o["k"] not in ("particles", "arrow", "orbitline", "photo") for o in good):
         raise SpecError(f"{w}: en az bir katı 3D nesne olmalı")
     out["objects"] = good
     cam = sc.get("camera")
@@ -277,8 +295,8 @@ def _scene(sc, idx):
                 good.append(_element(e, i, out["dur"]))
             except SpecError as ex:
                 WARN.append(f"{w}.elements[{i}] atıldı: {ex}")
-        if len(good) < 2:
-            raise SpecError(f"{w}: kullanılabilir en az 2 eleman olmalı")
+        if sum(1 for e in good if e["k"] != "photo") < 2:
+            raise SpecError(f"{w}: kullanılabilir en az 2 (fotoğraf dışı) eleman olmalı")
         out["elements"] = good
         out["caption"] = _lines(sc.get("caption"), 1, 2, 28, f"{w}.caption")
     elif t == "compare":
@@ -308,6 +326,12 @@ def _scene(sc, idx):
     elif t == "outro":
         if sc.get("text"):
             out["text"] = _text(sc["text"], 80, f"{w}.text")
+    bg = sc.get("bg_photo") or sc.get("photo")           # fotoğraflı arka plan (hook / diagram / compare / fact); 3D arka planlı sahnede yok sayılır
+    if bg and t in ("hook", "diagram", "compare", "fact") and not out.get("objects"):
+        try:
+            out["bg_photo"] = _search(bg, f"{w}.bg_photo")
+        except SpecError as ex:
+            WARN.append(f"{w}: bg_photo atıldı: {ex}")
     return out
 
 

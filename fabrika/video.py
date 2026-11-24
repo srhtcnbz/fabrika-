@@ -29,6 +29,19 @@ def render(ch, idea):
     return _render_ai(ch, idea)
 
 
+def _photos_step(ch, idea, spec):
+    """Wikimedia fotoğraflarını önbelleğe al + kaynakları idea["caption"]'a ekle. FAIL-OPEN: asla üretimi durdurmaz."""
+    try:
+        from . import photos
+        lines = photos.resolve(spec, title=idea.get("title", ""), claims=idea.get("claims", []),
+                               suggest=not idea.get("fallback"), ch=ch)
+        photos.apply_credits(idea, lines, ch.get("language", "tr"))
+        if lines:
+            print(f"fotoğraf kaynakları: {len(lines)}")
+    except Exception as e:
+        print(f"fotoğraf adımı atlandı ({type(e).__name__})")
+
+
 def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
     from . import render_scenes, tts, ideas
@@ -36,6 +49,7 @@ def _render_blueprint(ch, idea):
     spec = idea["spec"]
     if "fps" not in spec and ch["video"].get("fps"):          # isteğe bağlı kare hızı (varsayılan 30)
         spec["fps"] = int(ch["video"]["fps"])
+    _photos_step(ch, idea, spec)                              # öz denetim fotoğrafları da görsün: önce indir
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
             sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
@@ -50,6 +64,7 @@ def _render_blueprint(ch, idea):
             if fixed:
                 spec = idea["spec"] = fixed
                 idea["fixes"] = fixes
+                _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
                 print("öz denetim düzeltti:", fixes)
         except LowScore:
             raise

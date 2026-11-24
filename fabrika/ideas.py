@@ -97,6 +97,13 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
   "label": nesnenin üstünde etiket (≤26 karakter).
  KAMERA (isteğe bağlı): {"pos":[0,2,9],"look":[0,0,0],"to":{"pos":[0,1,5]}} (sahne boyunca yaklaş) ya da "orbit":40 (sahne boyunca etrafında 40° dön).
  Boyut karşılaştırmada nesneleri GERÇEK oranlarında ver (ör. Dünya r=1 ise Jüpiter r=11) ve kamerayı geriye al ya da grow kullan.
+GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sahne çizimle aynen devam eder, ona BAĞIMLI olma; videoda en çok 2-3 fotoğraf):
+ "search" = İNGİLİZCE ve ÇOK SOMUT bir arama: eser/kişi/yer/hayvan adı + gösterilen şey. Örn: "Apollo 17 Blue Marble Earth", "Great Pyramid of Giza",
+  "great white shark underwater", "UIC60 rail track ballast", "M87 black hole Event Horizon Telescope". Soyut kavram ("energy", "speed"), genel ("nice landscape"),
+  logo/şema/harita ve yaşayan sıradan kişi YAZMA; yalnızca gerçekte var olan, tanınır bir şey için kullan (emin değilsen koyma).
+  a) s3d "objects" içinde çerçeveli 3D kart: {"k":"photo","search":"...","w":3,"pos":[2,0,0]} (w = genişlik birimi; yanına gerçek 3D nesne de koy, fotoğraf tek başına sahne olmasın)
+  b) diagram "elements" içinde 2B kart: {"k":"photo","search":"...","x":520,"y":10,"w":360,"h":260,"at":1} (x,y çizim alanında sol-üst; modelin üstüne bindirme, boş köşeye koy)
+  c) sahne alanı "bg_photo": "..." (hook-3D'siz / diagram / compare / fact): koyulaştırılmış, yavaş yakınlaşan fotoğraf arka plan; yazılar okunur kalır. Videoda en çok 1 tane.
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
  Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 8-22 kelime. Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
@@ -265,7 +272,7 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
 Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
-çizim konuyu gerçekten anlatıyor mu, şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.
+çizim konuyu gerçekten anlatıyor mu, (photo / bg_photo alanlarını SİLME, search metnini değiştirme), şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.
 {notes}
 Ayrıca videoyu 1-10 arası PUANLA (sert ol; 10 = profesyonel bir mühendislik kanalı kalitesi). Kriterler: ilk karenin çekiciliği (hook),
 konuyu çizimle gerçekten anlatıyor mu, hareket miktarı ve akıcılık, görsel zenginlik ve derinlik (3D), okunabilirlik, bilgi doğruluğu.

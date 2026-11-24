@@ -21,8 +21,60 @@ async function init(spec) {
     const f = new FontFace(fam, `url(data:font/${fmt};base64,${b64})`); await f.load(); document.fonts.add(f);
   }
   T = [0]; for (const sc of S.scenes) T.push(T[T.length - 1] + sc.dur); TOTAL = T[T.length - 1];
-  if (S.scenes.some(sc => sc.type === 's3d' || sc.objects)) { await window.__3dReady; await window.E3.setup(P, B.theme || {}) }
+  for (const sc of S.scenes) if (sc.type === 'diagram') { sc.photoEls = sc.elements.filter(e => e.k === 'photo'); sc.elements = sc.elements.filter(e => e.k !== 'photo') }   // 2B fotoğraf kartları 3B çizime girmez
+  await loadPhotos(S.photos);                                        // fontlar gibi: ilk kare boş kalmasın
+  if (S.scenes.some(sc => sc.type === 's3d' || sc.objects)) { await window.__3dReady; await window.E3.setup(P, B.theme || {}); window.E3.setPhotos(Object.fromEntries(Object.entries(PH).map(([q, p]) => [q, p.img]))) }
+  for (const sc of S.scenes) if (sc.bg_photo) photoCanvas(sc.bg_photo);   // arka plan fotoğrafını bir kez derecelendir (kare başına iş yok)
   draw(0); return TOTAL;
+}
+// ---- Wikimedia fotoğrafları (fabrika/photos.py önbelleği): spec.photos = {arama: './_photos/dosya'}. Yüklenemeyen atlanır -> çizimle devam.
+const PH = {};
+async function loadPhotos(map) {
+  for (const k of Object.keys(PH)) delete PH[k];
+  await Promise.all(Object.entries(map || {}).map(([q, url]) => new Promise(ok => {
+    const img = new Image(), to = setTimeout(ok, 15000);
+    img.onload = async () => { try { await img.decode() } catch (e) { } clearTimeout(to); if (img.naturalWidth > 0) PH[q] = { img, w: img.naturalWidth, h: img.naturalHeight }; ok() };
+    img.onerror = () => { clearTimeout(to); console.error('fotoğraf yüklenemedi: ' + q); ok() };
+    img.src = url;
+  })));
+}
+// Arka plan fotoğrafı: portre kadraja kırpılmış, tek seferlik derecelendirilmiş + koyulaştırılmış tuval (yazı okunur kalsın). Kare başına yalnız drawImage.
+const PBW = 1300, PBH = 2311;
+function photoCanvas(q) {
+  const p = PH[q]; if (!p) return null; if (p.bg) return p.bg;
+  const c = Object.assign(document.createElement('canvas'), { width: PBW, height: PBH }), g = c.getContext('2d'), k = Math.max(PBW / p.w, PBH / p.h);
+  g.imageSmoothingQuality = 'high'; g.filter = RL() ? 'saturate(.88) contrast(1.06) brightness(.96)' : 'saturate(.8) brightness(.9)';
+  g.drawImage(p.img, (PBW - p.w * k) / 2, (PBH - p.h * k) / 2, p.w * k, p.h * k); g.filter = 'none';
+  g.fillStyle = 'rgba(4,10,22,.50)'; g.fillRect(0, 0, PBW, PBH);
+  const gr = g.createLinearGradient(0, 0, 0, PBH); gr.addColorStop(0, 'rgba(2,6,16,.50)'); gr.addColorStop(.28, 'rgba(2,6,16,0)'); gr.addColorStop(.6, 'rgba(2,6,16,0)'); gr.addColorStop(1, 'rgba(2,6,16,.78)'); g.fillStyle = gr; g.fillRect(0, 0, PBW, PBH);
+  return p.bg = c;
+}
+function chrome(t) {   // fotoğraf arka planın üstüne çizgi çerçeve + ilerleme çubuğu (bg() ile aynı)
+  ctx.save(); ctx.strokeStyle = P.cyan; ctx.globalAlpha = .28; ctx.lineWidth = 2; ctx.strokeRect(36, 36, W - 72, H - 72); ctx.restore();
+  ctx.save(); ctx.strokeStyle = P.amber; ctx.lineWidth = 5; for (const [x, y, dx, dy] of [[36, 36, 1, 1], [W - 36, 36, -1, 1], [36, H - 36, 1, -1], [W - 36, H - 36, -1, -1]]) { ctx.beginPath(); ctx.moveTo(x, y + 44 * dy); ctx.lineTo(x, y); ctx.lineTo(x + 44 * dx, y); ctx.stroke() } ctx.restore();
+  ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(t / TOTAL), 8);
+}
+// Ken Burns + hafif paralaks: önbellekli tuvali ölçek/kaydırma ile çizer (t'nin saf fonksiyonu)
+function photoBg(sc, t, u, i) {
+  const c = photoCanvas(sc.bg_photo); if (!c) return false;
+  const f = esin(u / sc.dur), k = lerp(.86, .95, f), dw = PBW * k, dh = PBH * k, mx = (dw - W) / 2, my = (dh - H) / 2, d = i % 2 ? 1 : -1;
+  const x = -mx + clamp(d * mx * .7 * (f * 2 - 1) + PAR[0] * .4, -mx, mx), y = -my + clamp(-my * .6 * (f * 2 - 1) + PAR[1] * .4, -my, my);
+  ctx.save(); ctx.globalAlpha = i === 0 ? 1 : eo(seg(u, 0, .35)); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, x, y, dw, dh); ctx.restore();
+  chrome(t); return true;
+}
+// 2B fotoğraf kartı (diagram elemanı): yuvarlak çerçeve, yumuşak gölge, hafif ton ayarı; altyazı bandının üstünde kalır
+function photoCard(el, u, sc) {
+  const p = PH[el.search]; if (!p) return;
+  const at = el.at ?? .5, a = eo(seg(u, at, at + (el.dur || .7))); if (a <= 0) return;
+  const h = Math.min(el.h, BAND_TOP - 24 - 200), w = Math.min(el.w, 880), x = clamp(90 + el.x, 50, 960 - w), y = clamp(230 + el.y, 200, BAND_TOP - 24 - h);
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, y + h / 2 + (1 - a) * 24); ctx.rotate((el.rot || 0) * Math.PI / 180); const sc2 = .96 + .04 * a; ctx.scale(sc2, sc2);
+  ctx.shadowColor = 'rgba(0,6,18,.6)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 16; ctx.fillStyle = '#f2ede4'; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 18); ctx.fill(); ctx.shadowColor = 'transparent';
+  const pad = 10, iw = w - 2 * pad, ih = h - 2 * pad; ctx.beginPath(); ctx.roundRect(-iw / 2, -ih / 2, iw, ih, 12); ctx.clip();
+  const kz = Math.max(iw / p.w, ih / p.h) * (1 + .06 * esin((u - at) / Math.max(1, sc.dur - at)));
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(p.img, -p.w * kz / 2, -p.h * kz / 2, p.w * kz, p.h * kz);
+  if (RL()) { const g = ctx.createLinearGradient(-iw / 2, -ih / 2, iw / 2, ih / 2); g.addColorStop(0, 'rgba(255,190,120,.08)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,100,220,.10)'); ctx.fillStyle = g; ctx.fillRect(-iw / 2, -ih / 2, iw, ih);
+    const v = ctx.createRadialGradient(0, 0, Math.min(iw, ih) * .35, 0, 0, Math.max(iw, ih) * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); ctx.fillStyle = v; ctx.fillRect(-iw / 2, -ih / 2, iw, ih) }
+  ctx.restore();
 }
 const parseHL = s => String(s).split('*').map((t, i) => ({ t, hl: i % 2 === 1 })).filter(x => x.t);
 const plain = s => String(s).replace(/\*/g, '');
@@ -33,10 +85,10 @@ function wrap(text, maxW, font) {
   if (cur) lines.push(cur); ctx.restore(); return lines;
 }
 // vurgulu (*...*) tek satır; prog: soldan sağa açılma
-function richLine(str, x, y, font, align, prog, hlCol, baseCol) {
+function richLine(str, x, y, font, align, prog, hlCol, baseCol, limX) {
   const segs = parseHL(str); ctx.save(); ctx.font = font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   let ws = segs.map(s => ctx.measureText(s.t).width), tot = ws.reduce((a, b) => a + b, 0);
-  const lim = align === 'center' ? 930 : W - 80 - x;                       // sığmayan satırı küçült
+  const lim = limX ?? (align === 'center' ? 930 : W - 80 - x);                       // sığmayan satırı küçült
   if (tot > lim) { const sz = Math.floor(parseInt(font.match(/(\d+)px/)[1]) * lim / tot); font = font.replace(/\d+px/, sz + 'px'); ctx.font = font; ws = segs.map(s => ctx.measureText(s.t).width); tot = ws.reduce((a, b) => a + b, 0) }
   const x0 = align === 'center' ? x - tot / 2 : x;
   ctx.beginPath(); ctx.rect(x0 - 12, y - 120, (tot + 24) * clamp(prog), 240); ctx.clip();
@@ -135,9 +187,19 @@ function card(x, y, w, h, r, edge, tint) {
   ctx.fillStyle = 'rgba(8,20,40,.55)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = g; ctx.fill();
   ctx.strokeStyle = edge; ctx.lineWidth = 3; ctx.stroke(); ctx.clip(); const hl = ctx.createLinearGradient(0, y, 0, y + 70); hl.addColorStop(0, 'rgba(255,255,255,.16)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(x, y, w, 70); ctx.restore();
 }
+// Shorts güvenli alanı: altyazı bandı y 1154-1360 (alttaki ~%25'i başlık/kanal adı, sağdaki ~%15'i butonlar kapatır -> x 70-870).
+// Çizim etiketleri / ölçü yazıları bandın ÜSTÜNDE kalır (LAB_MAX: etiket merkezi, kutu altı ~1122 + boşluk); ölçü çizgisi DIM_MAX'ta kesilir.
+const BAND_TOP = 1154, LAB_MAX = 1096, DIM_MAX = 1130, CAP_L0 = 1210, CAP_R = 870;
+function plate(x, y, w, h, a = 1) {   // altyazı arkası koyu yuvarlak plaka (her zeminde okunur)
+  ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = 'rgba(5,11,24,.68)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+}
 function caption(lines, u) {
-  const n = lines.length, y0 = 1200; ctx.save(); ctx.fillStyle = P.amber; ctx.globalAlpha = eo(seg(u, 0, .3)); ctx.fillRect(90, y0 - 46, 9, n * 88 - 4); ctx.globalAlpha = 1;
-  lines.forEach((l, i) => richLine(l, 128, y0 + i * 88, disp(60), 'left', eo(seg(u, .15 + i * .14, .6 + i * .14)), P.amber, P.white)); ctx.restore();
+  const n = lines.length, y0 = CAP_L0, lim = CAP_R - 128; ctx.save(); ctx.font = disp(60);
+  const tw = Math.max(...lines.map(l => Math.min(ctx.measureText(plain(l)).width, lim)));
+  plate(70, y0 - 56, 128 - 70 + tw + 40, (n - 1) * 88 + 112, eo(seg(u, 0, .3)));
+  ctx.fillStyle = P.amber; ctx.globalAlpha = eo(seg(u, 0, .3)); ctx.fillRect(90, y0 - 46, 9, n * 88 - 4); ctx.globalAlpha = 1;
+  lines.forEach((l, i) => richLine(l, 128, y0 + i * 88, disp(60), 'left', eo(seg(u, .15 + i * .14, .6 + i * .14)), P.amber, P.white, lim)); ctx.restore();
 }
 
 // ---- şekil ilkelleri
@@ -182,11 +244,16 @@ function drawEl(el, i, u) {
   } else if (k === 'line' || k === 'arrow' || k === 'dim') {
     const x2 = lerp(el.x1, el.x2, p), y2 = lerp(el.y1, el.y2, p), a = Math.atan2(el.y2 - el.y1, el.x2 - el.x1);
     if (k !== 'dim') { ctx.shadowColor = col; ctx.shadowBlur = 16 }
+    if (k === 'dim' && el.maxY != null) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, el.maxY); ctx.clip() }   // ölçü çizgisi altyazı bandına girmez (kesilir, modele yine işaret eder)
     if (el.dash) ctx.setLineDash([16, 12]); ctx.beginPath(); ctx.moveTo(el.x1, el.y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
     if (k === 'arrow' && p > .98) { ctx.save(); ctx.shadowBlur = 20; ctx.fillStyle = '#fff'; const L = Math.hypot(el.x2 - el.x1, el.y2 - el.y1); for (let j = 0; j < 4; j++) { const f = ((u - at) * .8 + j / 4) % 1; ctx.globalAlpha = Math.sin(f * 3.1416) * .9; ctx.beginPath(); ctx.arc(lerp(el.x1, el.x2, f), lerp(el.y1, el.y2, f), 6, 0, 7); ctx.fill() } ctx.restore() }
     if (k === 'arrow') { const h = 16 + (el.w || 4) * 2; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - h * Math.cos(a - .45), y2 - h * Math.sin(a - .45)); ctx.lineTo(x2 - h * Math.cos(a + .45), y2 - h * Math.sin(a + .45)); ctx.closePath(); ctx.fill() }
     if (k === 'dim') { const nx = -Math.sin(a) * 15, ny = Math.cos(a) * 15; ctx.lineWidth = 3; for (const [x, y, on] of [[el.x1, el.y1, 1], [el.x2, el.y2, p > .9]]) if (on) { ctx.beginPath(); ctx.moveTo(x - nx, y - ny); ctx.lineTo(x + nx, y + ny); ctx.stroke() }
-      if (el.text && p > .5) { const mx = (el.x1 + el.x2) / 2, my = (el.y1 + el.y2) / 2; let ra = a; if (ra > 1.5708 || ra < -1.5708) ra += Math.PI; ctx.save(); ctx.translate(mx, my); ctx.rotate(ra); ctx.globalAlpha = seg(p, .5, 1); ctx.font = mono(26); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (el.maxY != null) ctx.restore();
+      if (el.text && p > .5) { let mx = (el.x1 + el.x2) / 2, my = (el.y1 + el.y2) / 2, ra = a; if (ra > 1.5708 || ra < -1.5708) ra += Math.PI;
+        if (el.maxY != null) { ctx.font = mono(26); const lim = el.maxY - 34 - (ctx.measureText(el.text).width + 18) / 2 * Math.abs(Math.sin(ra));   // yazı bandın üstünde kalsın: çizgi boyunca yukarı kaydır
+          if (my > lim) { const dy = el.y2 - el.y1; if (Math.abs(dy) > 1) { const f = clamp((lim - el.y1) / dy, .08, .92); mx = lerp(el.x1, el.x2, f); my = lerp(el.y1, el.y2, f) } my = Math.min(my, lim) } }
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ra); ctx.globalAlpha = seg(p, .5, 1); ctx.font = mono(26); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const w = ctx.measureText(el.text).width + 18; ctx.fillStyle = P.bg; ctx.fillRect(-w / 2, -16, w, 32); ctx.fillStyle = P.amber; ctx.fillText(el.text, 0, 2); ctx.restore() } }
   } else if (k === 'label') {
     ctx.globalAlpha = p; ctx.font = mono(el.size || 30); ctx.textAlign = el.a === 'r' ? 'right' : el.a === 'c' ? 'center' : 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = P[el.c || 'white'] || P.white;
@@ -357,8 +424,8 @@ function sDiagram(sc, u) {
   if (!sc._fit3) { const cf = cam3(sc, sc.dur), F = faces3(sc, cf, 99); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const f of F) for (const q of f.pr) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) }
     for (const el of sc.elements) { const b = elBox(el); for (const [x, y] of [[b[0], b[1]], [b[2], b[3]]]) { const q = proj(cf, x - g.cx, g.cy - y, g.D / 2); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]) } }
-    const trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon'); const wag = sc.elements.some(e => e.k === 'wagon'); sc._fit3 = { s: Math.min((wag ? 980 : trk ? 1250 : 940) / (x1 - x0), 1100 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
-  const ft = sc._fit3, z = ft.s * (1 + (RL() ? .07 * esin(u / sc.dur) : .09 * eo(u / sc.dur))), dyk = RL() ? -14 * esin(u / sc.dur) : 0, SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 230 + 560 + dyk + (q[1] + ft.oy) * z;
+    const trk = sc.elements.some(e => e.k === 'track' || e.k === 'wagon'); const wag = sc.elements.some(e => e.k === 'wagon'); sc._fit3 = { s: Math.min((wag ? 980 : trk ? 1250 : 940) / (x1 - x0), 870 / (y1 - y0), 1.8), ox: -(x0 + x1) / 2, oy: -(y0 + y1) / 2 } }
+  const ft = sc._fit3, z = ft.s * (1 + (RL() ? .07 * esin(u / sc.dur) : .09 * eo(u / sc.dur))), dyk = RL() ? -14 * esin(u / sc.dur) : 0, SX = q => 540 + (q[0] + ft.ox) * z, SY = q => 232 + 440 + dyk + (q[1] + ft.oy) * z;
   // zemin ızgarası (perspektif) + yumuşak gölge
   ctx.save(); ctx.globalAlpha = (RL() ? .7 : .9) * eo(seg(u, 0, .8)); const fy = g.floor - 4, E = 1400;
   for (let k = -7; k <= 7; k++) { const t2 = k / 7 * E; for (const [a, b] of [[[t2, fy, -E], [t2, fy, E]], [[-E, fy, t2], [E, fy, t2]]]) { const pa = proj(c, ...a), pb = proj(c, ...b), gr = ctx.createLinearGradient(SX(pa), SY(pa), SX(pb), SY(pb));
@@ -396,12 +463,13 @@ function sDiagram(sc, u) {
     ctx.globalAlpha = f.a * .75; ctx.strokeStyle = rgba(mixc(f.col, [255, 255, 255], .35), 1); ctx.lineWidth = f.kind === 'front' ? 2.5 : 1.5; ctx.stroke(); ctx.restore() }
   // üst katman: oklar, ölçüler, etiketler, noktalar ön yüz düzleminde
   const Q0 = (x, y) => { const q = proj(c, x - g.cx, g.cy - y, g.zF + 6); return [SX(q), SY(q)] };
+  for (const el of sc.photoEls || []) photoCard(el, u, sc);
   sc.elements.forEach((el, i) => { let e2 = null; const Q = (x, y) => Q0(...mvPt(el, u, x, y));
     if (el.k === 'circle' && el.move && el.move.rot) { const at = el.at ?? i * .35, pa = seg(u, at + .5, at + 1); if (pa > 0) { ctx.save(); ctx.globalAlpha = pa; ctx.strokeStyle = P[el.c || 'cyan'] || P.cyan; ctx.lineWidth = 4; const m = mvAt(el, u), [cx0, cy0] = Q(el.x, el.y); for (let j = 0; j < 3; j++) { const a = (m ? m.r : 0) + j * 2.094; const [ex, ey] = Q0(...(() => { const p2 = mvPt(el, u, el.x + Math.cos(j * 2.094) * el.r * .85, el.y + Math.sin(j * 2.094) * el.r * .85); return p2 })()); ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(ex, ey); ctx.stroke() } ctx.beginPath(); ctx.arc(cx0, cy0, 8, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore() } }
-    if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') { const [a1, b1] = Q(el.x1, el.y1), [a2, b2] = Q(el.x2, el.y2); e2 = { ...el, x1: a1, y1: b1, x2: a2, y2: b2 } }
-    else if (el.k === 'label' || el.k === 'dot') { const [a1, b1] = Q(el.x, el.y); e2 = { ...el, x: el.k === 'label' ? clamp(a1, el.a === 'l' ? 90 : el.a === 'r' ? 300 : 200, el.a === 'r' ? 990 : el.a === 'l' ? 780 : 880) : a1, y: clamp(b1, 200, 1370) } }
+    if (el.k === 'line' || el.k === 'arrow' || el.k === 'dim') { const [a1, b1] = Q(el.x1, el.y1), [a2, b2] = Q(el.x2, el.y2); e2 = { ...el, x1: a1, y1: b1, x2: a2, y2: b2 }; if (el.k === 'dim') e2.maxY = DIM_MAX }
+    else if (el.k === 'label' || el.k === 'dot') { const [a1, b1] = Q(el.x, el.y); e2 = { ...el, x: el.k === 'label' ? clamp(a1, el.a === 'l' ? 90 : el.a === 'r' ? 300 : 200, el.a === 'r' ? 990 : el.a === 'l' ? 780 : 880) : a1, y: clamp(b1, 200, el.k === 'label' ? LAB_MAX : DIM_MAX) } }
     else if (el.k === 'poly' && el.open) { e2 = { ...el, pts: el.pts.map(q => Q(q[0], q[1])) } }
-    else if (el.label) { const pb = partBox(el), b = pb ? { x: pb[0], y: pb[1] + 20, w: pb[2] - pb[0], h: pb[3] - pb[1] } : bbox(el); const [a1, b1] = Q(b.x + b.w / 2, b.y - 34); e2 = { k: 'label', x: a1, y: b1, text: el.label, a: 'c', c: el.lc || 'white', at: (el.at ?? i * .35) + .4, dur: .5 } }
+    else if (el.label) { const pb = partBox(el), b = pb ? { x: pb[0], y: pb[1] + 20, w: pb[2] - pb[0], h: pb[3] - pb[1] } : bbox(el); const [a1, b1] = Q(b.x + b.w / 2, b.y - 34); e2 = { k: 'label', x: clamp(a1, 200, 880), y: Math.min(b1, LAB_MAX), text: el.label, a: 'c', c: el.lc || 'white', at: (el.at ?? i * .35) + .4, dur: .5 } }
     if (e2) drawEl(e2, i, u) });
   if (sc.caption) caption(sc.caption, u);
 }
@@ -500,7 +568,7 @@ function chunks(ws) { const out = []; let cur = [];
   for (const w of ws) { cur.push(w); const t = w[2]; if (cur.length >= 4 || /[.!?,;:]$/.test(t) && cur.length >= 2) { out.push(cur); cur = [] } }
   if (cur.length) out.push(cur); return out }
 // Shorts güvenli alanı: alttaki ~%25'i başlık/kanal adı, sağdaki ~%15'i butonlar kapatır -> altyazı y≈1250, x 70-870
-const CAP_Y = 1250, CAP_X = 470, CAP_W = 800;
+const CAP_Y = 1250, CAP_X = 470, CAP_W = 800;   // CAP_Y bandın (BAND_TOP..) içinde
 function wordCaps(sc, u, y = CAP_Y) {
   if (!sc.words || !sc.words.length) return false; sc._ch = sc._ch || chunks(sc.words);
   const ch = sc._ch.find(c => u >= c[0][0] - .08 && u < (c[c.length - 1][1] + .35)) || null; if (!ch) return true;
@@ -508,6 +576,7 @@ function wordCaps(sc, u, y = CAP_Y) {
   const txt = ch.map(w => w[2]), gap = () => parseInt(ctx.font.match(/(\d+)px/)[1]) * .5, ws = txt.map(t => ctx.measureText(t).width + gap()); let tot = ws.reduce((a, b) => a + b, 0), sz = 74;
   if (tot > CAP_W) { sz = Math.floor(74 * CAP_W / tot); ctx.font = disp(sz); for (let k = 0; k < ws.length; k++) ws[k] = ctx.measureText(txt[k]).width + gap(); tot = ws.reduce((a, b) => a + b, 0) }
   let x = CAP_X - tot / 2; const app = eo(seg(u, ch[0][0] - .08, ch[0][0] + .12));
+  plate(CAP_X - tot / 2 - 26, y - sz * .74 + (1 - app) * 30, tot + 52, sz * 1.48, app);
   ch.forEach((w, k) => { const on = u >= w[0] && u < w[1] + .05, done = u >= w[1], pop = on ? 1 + .12 * Math.sin(Math.PI * clamp((u - w[0]) / Math.max(.12, w[1] - w[0]))) : 1;
     ctx.save(); ctx.translate(x + ws[k] / 2, y + (1 - app) * 30); ctx.scale(pop, pop); ctx.globalAlpha = app;
     ctx.lineWidth = sz * .16; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(w[2], -ws[k] / 2, 0);
@@ -522,7 +591,7 @@ function s3d(sc, u, i) {
   if (TH().bg === 'holo') hudFrame(T[i] + u, i);
   const g = ctx.createLinearGradient(0, H * .62, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * .62, W, H * .38);
   for (const l of r.labels) { if (!l.vis || l.a <= 0) continue; ctx.save(); ctx.globalAlpha = l.a * fade; ctx.font = mono(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const x = clamp(l.x, 140, 880), y = clamp(l.y - 40, 360, 1150), w = ctx.measureText(l.text).width + 34;
+    const x = clamp(l.x, 140, 880), y = clamp(l.y - 40, 360, LAB_MAX), w = ctx.measureText(l.text).width + 34;
     ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(clamp(l.x, 0, W), clamp(l.y, 0, H)); ctx.lineTo(x, y + 26); ctx.stroke();
     ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 52, 12); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[l.c] || P.white; ctx.fillText(l.text, x, y + 2); ctx.restore() }
   if (sc.type === 'hook') hookText(sc, u);
@@ -546,7 +615,7 @@ function draw(t) {
   const sc = S.scenes[i], u = t - T[i];
   if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
   if (RL()) { if (sc.type === 'diagram') { const c = cam3(sc, u); PAR = [-c.yaw * 90, c.pitch * 60] } else PAR = [Math.sin(t * .2) * 14, Math.cos(t * .17) * 10] }
-  bg(t, i);
+  bg(t, i); if (sc.bg_photo) photoBg(sc, t, u, i);
   ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption;
   if (sc.words && sc.type !== 'hook') sc.caption = null;   // kelime altyazısı varken sahne caption'ı çift çizilmesin
   if (RL() && sc.type !== 'diagram') { const kz = 1 + .035 * esin(u / sc.dur); ctx.translate(540, 860); ctx.scale(kz, kz); ctx.translate(-540, -860) }  // Ken Burns

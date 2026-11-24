@@ -16,6 +16,16 @@ def load_brand(brand_id):
     return json.loads((ROOT / "brands" / f"{brand_id}.json").read_text(encoding="utf-8"))
 
 
+def _photos(spec):
+    """Önbellekteki Wikimedia fotoğrafları {arama: yol}; diskten okur, hata -> boş (fotoğrafsız çizim)."""
+    try:
+        from . import photos
+        return photos.photo_map(spec)
+    except Exception as e:
+        print("fotoğraf haritası alınamadı:", type(e).__name__)
+        return {}
+
+
 def _fonts(brand):
     out = []
     for fam, key in (("HADisplay", "display"), ("HAMono", "mono")):
@@ -25,7 +35,8 @@ def _fonts(brand):
 
 
 GL_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]   # GPU'suz sunucuda yazılımsal WebGL
-TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json"}
+TYPES = {".html": "text/html", ".js": "text/javascript", ".json": "application/json",
+         ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 
 
 def _launch(p):
@@ -91,7 +102,7 @@ def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, varsayılan 30 fps; spec["fps"] ile değişir)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
     full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"),
-            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True), "look": resolve_look(spec, brand)}
+            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True), "look": resolve_look(spec, brand), "photos": _photos(spec)}
     fps = resolve_fps(spec)
     full["fps"] = fps                                    # engine.html ağız zarfını bu hızla okuyabilsin
     frames = tempfile.mkdtemp()
@@ -150,7 +161,7 @@ def mouth_envelope(voice_path, fps=None):
 def contact_sheet(spec, out_path):
     """Her sahnenin oturmuş anından bir kare (sahne sonuna yakın) -> numaralı tek görsel (öz denetim için)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "look": resolve_look(spec, brand)}
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "look": resolve_look(spec, brand), "photos": _photos(spec)}
     d = tempfile.mkdtemp()
     t0, times = 0.0, []
     for sc in spec["scenes"]:
