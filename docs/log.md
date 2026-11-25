@@ -32,3 +32,4 @@ Append-only. Newest entries at the bottom.
 - [2026-11-24] Render kareleri paralel işçilere bölündü (`FABRIKA_RENDER_WORKERS`, varsayılan min(CPU,4), hata olursa tek işçi); `tests/test_frame_split.py`. Sayfa: `history/gelisim-gunlugu`.
 - [2026-11-24] Görünüm anahtarı `look` (realistic varsayılan / classic): kodla gerçekçi ışık, doku, kamera, ton ayarı; ücretli API yok; `FABRIKA_LOOK`, `tests/test_look.py`. Sayfa: `subsystems/gorsel-temalar`.
 - [2026-11-24] Wikimedia Commons fotoğrafları (`fabrika/photos.py`: PD/CC0/CC BY, `fabrika/_photos/` önbellek, fail-open, kaynaklar YouTube açıklamasında) ve altyazı/etiket çakışması düzeltmesi (altyazı bandı + plakalar). Ücretli API yok. Sayfa: `subsystems/gorseller`.
+- [2026-11-25] Render süresi ölçüldü (yakalama yöntemi, boru, işçi sayısı); anlamlı kazanç yok, kod değişmedi; öneriler (timeout, Node 24, ubuntu sabitleme) Serhat onayına. Sayfa: `history/gelisim-gunlugu`.

@@ -2,7 +2,7 @@
 title: Günlük gelişim günlüğü
 type: history
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-11-25
 sources:
   - code: fabrika/render_scenes.py
   - code: fabrika/frame_split.py
@@ -106,3 +106,30 @@ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki 
 > ⚠️ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok, fotoğraf yok): önceki realistic 298.6 sn, bu tur (altyazı bandı + biraz küçültülmüş diyagram) 259.5 sn. Fotoğraflı sahnelerde kare başı ek maliyet yaklaşık +30–70 ms (bkz. [[gorseller]]).
 > ⚠️ Fotoğraf yoksa ya da ağ kapalıysa video öncekiyle aynı çizilir; kaynak bloğu yalnızca gerçekten alınan fotoğraflar için eklenir. Telegram önizlemesi caption'ı 1000 karaktere kırpar, kaynak satırları orada görünmeyebilir (YouTube açıklaması tam alır).
 
+
+## 2026-11-25 (render süresi ölçümü; kod değişmedi)
+
+### Amaç ve sonuç
+Actions'ta (run 45457312573, ubuntu-26.04, 2 vCPU) render 1840 sn (~31 dk), `generate` zaman aşımı 40 dk. Kare yakalama/kodlama hattında hız kazancı arandı (yalnız `fabrika/render_scenes.py`; başka dallar `engine.html`, `video.py` vb. dosyalarını değiştirdiği için onlara dokunulmadı). **Ölçüm sonucu: kalite kaybı olmadan anlamlı kazanç yok; kod değiştirilmedi.** Çalışan hat korundu.
+
+### Ölçümler (bu kutu, `taskset -c 0,1` ile 2 çekirdek, `example_spec`, 1080x1920)
+- Kare başı yaklaşık 1 sn; `draw(t)` çağrısı kendisi ~20 ms, asıl iş (yazılımsal tuval rasterleştirme) ilk okuma/yakalamada ödeniyor: `draw`+`page.screenshot(jpeg q97)` ≈ 940-1075 ms.
+- Aday 1, tuvalden doğrudan `canvas.toDataURL('image/jpeg', .97)`: 932-953 ms (screenshot 978-1074 ms) -> en çok ~%5-6, gürültü sınırında; ayrıca JPEG kodlayıcı farklı olduğundan piksel farkı riski. Seçilmedi.
+- Aday 2, JPEG'leri diske yazmak yerine ffmpeg'e boru: JPEG yazımı kare başı ms düzeyinde; son ffmpeg kodlaması 60 karede 5.5 sn (737 kareye ≈ 68 sn) ve 2 çekirdekte render ile aynı CPU'yu paylaşacağından üst üste bindirme toplamı kısaltmaz; sıralı kare birleştirme karmaşıklığı getirir. Seçilmedi.
+- Aday 3, işçi sayısı (96 kare, 2 çekirdek): 1 işçi 95.5 sn, **2 işçi 76.2 sn**, 3 işçi 79.9 sn, 4 işçi 77.3 sn -> 2 çekirdekte 2 işçi zaten en iyisi (varsayılan `min(CPU,4)` = 2); 3 işçi daha yavaş. Değişiklik yok.
+- Darboğaz çizim içeriğinin kendisinde (yazılımsal Canvas2D/SwiftShader maliyeti, `engine.html`), yani kare yakalamada değil.
+
+> ⚠️ Kare başına süre yakalama yöntemine değil tuval çizim işine bağlı: `draw()` hızlı döner, maliyet ilk piksel okumasında ortaya çıkar. Ölçerken `draw()` süresine bakmak yanıltır.
+> ⚠️ 2 vCPU'lu runner'da işçi sayısını 2'nin üstüne çıkarmak kazandırmıyor (ölçüldü); `FABRIKA_RENDER_WORKERS` varsayılanı kalmalı.
+
+### Öneriler
+- (kod, ayrı dal) `engine.html` içinde karede pahalı işleri azaltmak: bulanıklık/gölge `filter` çağrılarını önbellekle, kare arasında değişmeyen katmanları (arka plan, kartlar) önceden çizip `drawImage` ile kullan. Gerçek kazanç buradan gelir; başka dallarla çakışmamak için şimdilik yapılmadı.
+- (kalite/süre dengesi) spec'teki isteğe bağlı `fps` değerini 30 -> 24 yapmak kare sayısını %20 azaltır (~6 dk); görsel akıcılık biraz düşer, karar Serhat'ın.
+- **[Serhat onayı gerekir]** `generate` işinin `timeout-minutes` değerini 40 -> 60 yapmak: render 31 dk, gerçekçi/fotoğraflı sahnelerde pay çok az. (Bu gün workflow'a dokunulmadı.)
+- **[Serhat onayı gerekir / ayrı küçük PR]** `actions/checkout@v4`, `setup-python@v5`, `cache@v4` -> Node 24 destekli güncel sürümler (Node 20 Actions'ta kaldırıldı, 24 Eylül duyurusu).
+- **[Serhat onayı gerekir]** `ubuntu-latest` Ubuntu 26.04'e geçti (19 Kasım). Bu çalışmada Chromium/ffmpeg ile sorun görülmedi (render tamamlandı), ancak süre değişimi ölçülmedi; kararlılık için `ubuntu-24.04` sabitleme değerlendirilebilir, ayrı karşılaştırma çalışması gerekir.
+
+### Actions notları
+- Run 45457312573 fazları: idea 71 sn, fact_check 25 sn, self_review 25 sn, tts 17 sn, render 1840 sn, notify 3 sn; render toplamın ~%92'si.
+- Yeni ücretli servis/anahtar/hesap, secrets, workflow değişikliği yapılmadı.
+- Araştırma raporu (2026-11-25) yeni render hızlandırıcı araç bulmadı; GPU gerektiren avatar/video modelleri (LongCat, ComfyUI) GPU'suz runner'da işe yaramaz.
