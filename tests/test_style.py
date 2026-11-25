@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 """PromptLab tarzı: 40 sn tavan ve kanca varsayılan görseli."""
 from fabrika import spec as specmod
@@ -71,3 +72,43 @@ def test_hook_with_objects_preserved():
     assert hook["objects"][0]["preset"] == "earth"
     assert hook["objects"][0]["r"] == 2.2
     assert hook["camera"]["pos"] == [0, 1, 8]
+
+
+def test_sun_and_hook_typography():
+    root = Path(__file__).resolve().parent.parent
+    engine3d_path = root / "fabrika" / "engine3d.js"
+    engine_html_path = root / "fabrika" / "engine.html"
+
+    e3d_code = engine3d_path.read_text(encoding="utf-8")
+    html_code = engine_html_path.read_text(encoding="utf-8")
+
+    color_match = re.search(r"new\s+THREE\.Color\s*\(\s*([\d\.]+)\s*,\s*([\d\.]+)\s*,\s*([\d\.]+)\s*\)", e3d_code)
+    assert color_match, "Could not find THREE.Color(...) in engine3d.js"
+    r_val, g_val, b_val = map(float, color_match.groups())
+    assert r_val <= 1.3 and g_val <= 1.3 and b_val <= 1.3, f"Sun color components too high: {r_val}, {g_val}, {b_val}"
+
+    light_match = re.search(r"new\s+THREE\.PointLight\s*\([^,]+,\s*([^\)]+)\)", e3d_code)
+    assert light_match, "Could not find THREE.PointLight in engine3d.js"
+    light_expr = light_match.group(1)
+    assert "400" not in light_expr, "PointLight intensity factor should be far below 400"
+
+    assert "hasSun" in e3d_code, "engine3d.js missing hasSun check"
+    assert "bloom.strength" in e3d_code, "engine3d.js missing bloom.strength assignment"
+
+    for func_name in ["sHook", "hookText"]:
+        func_start = html_code.find(f"function {func_name}")
+        assert func_start != -1, f"Missing function {func_name} in engine.html"
+        
+        next_func = html_code.find("function ", func_start + 1)
+        func_body = html_code[func_start:next_func if next_func != -1 else len(html_code)]
+        
+        sub_font_match = re.search(r"ctx\.font\s*=\s*mono\s*\(\s*(\d+)\s*\)", func_body)
+        assert sub_font_match, f"{func_name} missing mono() font in subtitle"
+        assert int(sub_font_match.group(1)) >= 50, f"{func_name} subtitle font size too small"
+
+        assert "roundRect" in func_body, f"{func_name} missing roundRect backing fill"
+        assert "rgba(6,14,26" in func_body, f"{func_name} missing correct backing fill color"
+
+        shadow_blur_matches = re.findall(r"shadowBlur\s*=\s*(\d+)", func_body)
+        assert "40" in shadow_blur_matches, f"{func_name} title shadowBlur = 40 missing"
+
