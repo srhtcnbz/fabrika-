@@ -5,13 +5,13 @@ Kullanım: python -m fabrika.yt_auth <hesap> [--request|--wait]
 import json, os, sys, time, requests
 from . import notify
 
-# youtube: yükleme; youtube.force-ssl: yorum okuma/yazma (comments.insert);
-# yt-analytics.readonly: izlenme analizi. youtube.upload ayrı eklenmez — youtube kapsamı yüklemeyi kapsar.
-SCOPE = ("https://www.googleapis.com/auth/youtube "
-         "https://www.googleapis.com/auth/youtube.force-ssl "
-         "https://www.googleapis.com/auth/yt-analytics.readonly")
-SCOPE_MIN = ("https://www.googleapis.com/auth/youtube "
-             "https://www.googleapis.com/auth/youtube.force-ssl")
+# Cihaz akışı (TV / Limited Input client) youtube.force-ssl kabul etmez:
+# Google 400 invalid_scope: "Invalid device flow scope: .../youtube.force-ssl"
+# (2026-11-25 run 45660986555). comments.insert yine force-ssl ister; o izin
+# yönlendirmeli (Web/Desktop) OAuth ile alınmalı. youtube.upload eklenmez;
+# youtube kapsamı yüklemeyi zaten kapsar.
+SCOPE = "https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/yt-analytics.readonly"
+SCOPE_MIN = "https://www.googleapis.com/auth/youtube"
 STATE_PATH = os.environ.get("YT_AUTH_STATE", "yt_auth_state.json")
 
 
