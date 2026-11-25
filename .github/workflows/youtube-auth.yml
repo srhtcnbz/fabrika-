@@ -3,13 +3,16 @@ on:
   workflow_dispatch:
     inputs:
       account: { description: "channels.yaml'daki youtube account adı", default: "demiryolu_yt" }
-concurrency: fabrika
+# Ayrı grup: 30 dk'lık onay beklerken fabrika üret/yükleme işini iptal etmesin veya bekletmesin
+concurrency:
+  group: youtube-auth
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   auth:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -21,4 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install requests
-      - run: python -m fabrika.yt_auth "${{ inputs.account }}"
+      - name: Cihaz kodunu al
+        run: python -u -m fabrika.yt_auth "${{ inputs.account }}" --request
+      - name: Onayı bekle
+        run: python -u -m fabrika.yt_auth "${{ inputs.account }}" --wait
