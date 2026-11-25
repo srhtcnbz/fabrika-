@@ -22,7 +22,7 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
 - Her kuyruk kaydı artık `theme`, `voice`, `format`, `published_at` taşır: hangi tema/ses/kalıbın tuttuğu ölçülebilir.
 
 > ⚠️ Analytics API `yt-analytics.readonly` izni ister. Eski YouTube anahtarlarında bu izin yok; `/youtube` ile yenilenen anahtar
-> (`fabrika/yt_auth.py` `SCOPE`) bu izni de ister. Cihaz akışı izni reddederse yalnızca yükleme izniyle devam eder.
+> (`fabrika/yt_auth.py` `SCOPE`) bu izni de ister; yorum yazmak için `youtube.force-ssl` de eklenir. Cihaz akışı analiz iznini reddederse `youtube` + `youtube.force-ssl` ile devam eder (yorum izni korunur).
 
 > ⚠️ `git commit -a` yeni dosyaları eklemez: `analytics.py` ilk seferde commit'e girmedi ve main bir çalışma boyunca ImportError verdi.
 > Yeni modül eklerken `git add` et.
