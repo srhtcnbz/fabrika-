@@ -610,9 +610,16 @@ function hookText(sc, u) { const n = sc.lines.length, mx = Math.max(...sc.lines.
   sc.lines.forEach((l, k) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 24; richLine(l, 540, 760 + (k - (n - 1) / 2) * size * 1.2, disp(size), 'center', k === 0 ? 1 : eo(seg(u, .1 + k * .2, .6 + k * .2)), P.amber, P.white); ctx.restore() });
   if (sc.sub) { ctx.save(); ctx.globalAlpha = eo(seg(u, .8, 1.3)); ctx.font = mono(36); ctx.fillStyle = P.amber; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = '#000'; ctx.shadowBlur = 16; ctx.fillText(sc.sub, 540, 1130); ctx.restore() } }
 const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, fact: sFact, outro: sOutro };
+function defaultHook3d(sc) {
+  if (sc.type !== 'hook' || (sc.objects && sc.objects.length) || sc.bg_photo) return;
+  sc.env = sc.env || 'space';
+  sc.objects = [{k: 'planet', preset: 'rock', r: 1.6, pos: [0, 0, 0], spin: 28}];
+  sc.camera = Object.assign({pos: [0, 0.5, 5.5], look: [0, 0, 0], to: {pos: [0, 0.3, 3.8]}, at: 0, dur: 2}, sc.camera || {});
+}
 function draw(t) {
   t = Math.min(t, TOTAL - 0.001); let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
   const sc = S.scenes[i], u = t - T[i];
+  defaultHook3d(sc);
   if (sc.type === 's3d' || (sc.type === 'hook' && sc.objects)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
   if (RL()) { if (sc.type === 'diagram') { const c = cam3(sc, u); PAR = [-c.yaw * 90, c.pitch * 60] } else PAR = [Math.sin(t * .2) * 14, Math.cos(t * .17) * 10] }
   bg(t, i); if (sc.bg_photo) photoBg(sc, t, u, i);

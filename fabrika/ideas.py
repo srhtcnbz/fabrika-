@@ -109,18 +109,21 @@ SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sa
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
 KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
  s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
+PROMPT LAB TARZI: hook'un ilk 2 saniyesi görsel bütçedir — tek güçlü hareketli nesne t=0'da zaten hareket etsin (env+objects+camera, camera.dur yaklaşık 2, spin/orbit/move at=0). Logo, başlık kartı veya sadece gecikmeli yazı YASAK; yazı görselin üstüne gelsin. Başlık (title) kancanın kendisi olsun; seri adını ve #Shorts'u title'a YAZMA (açıklamaya otomatik eklenir).
+ Tercih edilen kanca türleri (konu uyuyorsa bunlardan birini seç): YA ŞÖYLE OLSAYDI, BOYUT KARŞILAŞTIRMA / sayı şoku, MİT ve GERÇEK, SIRALAMA (geri sayım veya sıralama). Uzak tarih analojisi ve 10 dakikalık anlatıdan kaçın.
 HER diagram sahnesinde en az bir hareketli eleman (move) olsun: konunun mekanizmasını hareketle göster (kayma, dönme, salınım, akış).
 Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); şekiller dolu malzeme kullansın (solid/stones/earth/hatch), elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin.
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""
 
 
 FORMATS = [
-    "TEK MEKANİZMA: tek bir şaşırtıcı olguyu adım adım, hareketli bir kesit/diyagramla çöz",
-    "BOYUT KARŞILAŞTIRMA: akıl almaz bir ölçeği bilinen nesnelerle yan yana göstererek hissettir",
-    "MİT ve GERÇEK: yaygın bir yanlış inanışı çürüt, gerçeği çizerek göster",
-    "ZAMAN ÇİZELGESİ: bir olayın/keşfin saniye saniye ya da yıl yıl nasıl geliştiğini anlat",
     "YA ŞÖYLE OLSAYDI: bir varsayım (ör. Ay olmasaydı) ve bilimsel sonuçlarını göster",
     "SAYIYLA ŞOK: tek bir inanılmaz rakamla aç, o rakamın nereden geldiğini çizerek açıkla",
+    "BOYUT KARŞILAŞTIRMA: akıl almaz bir ölçeği bilinen nesnelerle yan yana göstererek hissettir",
+    "MİT ve GERÇEK: yaygın bir yanlış inanışı çürüt, gerçeği çizerek göster",
+    "SIRALAMA: 3-5 maddeyi geri sayım veya büyüyen ölçekle sırala (en şaşırtıcı sonda)",
+    "TEK MEKANİZMA: tek bir şaşırtıcı olguyu adım adım, hareketli bir kesit/diyagramla çöz",
+    "ZAMAN ÇİZELGESİ: bir olayın/keşfin saniye saniye ya da yıl yıl nasıl geliştiğini anlat",
     "İÇ YAPI: bir şeyin (gezegen, canlı, antik yapı) içini katman katman açarak göster",
 ]
 
@@ -228,7 +231,7 @@ def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None)
 Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
 Niş: {ch['niche']}
 Dil: {ch['language']}   Ton: {ch['tone']}
-Hedef süre: yaklaşık {ch['video']['duration_sec']} sn, 5-7 sahne.
+Hedef süre: yaklaşık 36 sn (30-40 aralığı, tavan 40 sn; daha kısa olabilir), 4-6 sahne.
 VİDEO DİLİ: {LANGS.get(ch['language'], ch['language'])}. Videodaki TÜM metinler (lines, sub, caption, label/text, items, big, say) ile
 title, caption ve hashtags bu dilde olsun; aşağıdaki örnek Türkçe olsa da sen {LANGS.get(ch['language'], ch['language'])} yaz.
 "claims" listesini ise TÜRKÇE yaz (kanal sahibi Türk, doğruluğu o kontrol edecek). Hook ve altyazı satır sınırları her dilde aynı.
@@ -240,7 +243,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 {ex}
 {_series_note(ch)}{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
-{{"series":"seri adı (aşağıdaki listeden)","title":"≤60 karakter merak uyandıran başlık (seri adını yazma, otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
+{{"series":"seri adı (aşağıdaki listeden)","title":"≤60 karakter kanca başlığı (soru veya sayı şoku; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
   "claims":["videoda geçen doğrulanabilir her somut iddia/rakam, insan kontrol edebilsin diye tek tek"],
   "scenes":[...]}}

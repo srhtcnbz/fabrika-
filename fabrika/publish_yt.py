@@ -6,6 +6,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from . import notify
+from .titles import youtube_title, youtube_description
 
 
 def _tags(item):
@@ -22,12 +23,9 @@ def upload(account, path, item):
                         client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
                         token_uri="https://oauth2.googleapis.com/token")
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
-    title = item["title"]
-    if item.get("series") and item.get("series_no"):
-        full = f"{item['series']} #{item['series_no']}: {title}"
-        title = full if len(full) <= 90 else title
-    body = {"snippet": {"title": title[:90] + " #Shorts",
-                        "description": item["caption"] + "\n\n" + " ".join(item["hashtags"]) + "\n#Shorts",
+    title = youtube_title(item)
+    body = {"snippet": {"title": title,
+                        "description": youtube_description(item),
                         "tags": _tags(item), "categoryId": "27", "defaultLanguage": item.get("lang", "tr"), "defaultAudioLanguage": item.get("lang", "tr")},
             "status": {"privacyStatus": want, "selfDeclaredMadeForKids": False}}
     try:

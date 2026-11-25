@@ -2,6 +2,8 @@
 Küçük kusurlar ONARILIR (uzun yazı motor tarafından küçültülür/kısaltılır, sayı sınıra çekilir, hatalı eleman/sahne atılır);
 yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN listesine yazılır."""
 WARN = []
+SHORTS_MAX_SEC = 40  # Shorts tavanı (PromptLab tarzı: 30-40 sn)
+
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d"}
 ENVS = {"space", "ocean", "sky", "studio"}
@@ -263,8 +265,34 @@ def _parse3d(sc, out, w):
             c["orbit"] = _num(cam["orbit"], -360, 360, f"{w}.camera.orbit")
         if "fov" in cam:
             c["fov"] = _num(cam["fov"], 25, 90, f"{w}.camera.fov")
+        if "at" in cam:
+            c["at"] = _num(cam["at"], 0, out["dur"], f"{w}.camera.at")
+        if "dur" in cam:
+            c["dur"] = _num(cam["dur"], 0.2, out["dur"], f"{w}.camera.dur")
         if c:
             out["camera"] = c
+
+
+def default_hook_visual():
+    """Kanca sahnesinde tek hareketli kahraman (t=0'dan kamera yaklaşır, gezegen döner)."""
+    return {
+        "env": "space",
+        "objects": [{"k": "planet", "preset": "rock", "r": 1.6, "pos": [0, 0, 0], "spin": 28}],
+        "camera": {"pos": [0, 0.5, 5.5], "look": [0, 0, 0], "to": {"pos": [0, 0.3, 3.8]}, "at": 0, "dur": 2},
+    }
+
+
+def ensure_hook_visual(out):
+    """Hook'ta 3D nesne yoksa varsayılan kahramanı yerleştir (ilk 2 sn hareket).
+    validate() bunu otomatik eklemez: kanca daha sonra bg_photo alabilir; motor defaultHook3d ile tamamlar."""
+    if out.get("type") != "hook" or out.get("objects") or out.get("bg_photo"):
+        return out
+    d = default_hook_visual()
+    try:
+        _parse3d(d, out, "hook.default")
+    except SpecError as ex:
+        WARN.append(f"varsayılan hook görseli atıldı: {ex}")
+    return out
 
 
 def _scene(sc, idx):
@@ -353,11 +381,11 @@ def validate(spec, require_diagram=True):
     if require_diagram and not any(s["type"] in ("diagram", "s3d") for s in scenes):
         raise SpecError("en az bir 'diagram' sahnesi olmalı")
     total = sum(s["dur"] for s in scenes)
-    if total > 45:
-        k = 45 / total
+    if total > SHORTS_MAX_SEC:
+        k = SHORTS_MAX_SEC / total
         for sc in scenes:
             sc["dur"] = round(max(2.0, sc["dur"] * k), 2)
-        WARN.append(f"toplam süre {total:.1f} sn, 45'e sığdırıldı")
+        WARN.append(f"toplam süre {total:.1f} sn, {SHORTS_MAX_SEC}'e sığdırıldı")
     out = {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
     if spec.get("look") in ("realistic", "classic"):      # görünüm anahtarı (fabrika/look.py) doğrulamadan geçsin
         out["look"] = spec["look"]
