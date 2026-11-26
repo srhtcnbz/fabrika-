@@ -155,7 +155,7 @@ function makeObject(o, i, seed) {
     const sun = p === 'sun', lava = p === 'lava';
     const mm = p === 'earth' && A.earth ? new THREE.MeshPhongMaterial({ map: A.earth, normalMap: A.earthN, normalScale: new THREE.Vector2(.85, .85), specularMap: A.earthS, specular: new THREE.Color('#3a4a5a'), shininess: 22 })
       : p === 'moon' && A.moon ? new THREE.MeshStandardMaterial({ map: A.moon, bumpMap: A.moon, bumpScale: 3, roughness: 1, metalness: 0 })
-      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(2.2, 1.6, 1.1) })
+      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.15, 0.85, 0.45) })
       : new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: p === 'moon' || p === 'rock' || p === 'mars' ? 2.5 : .6, roughness: p === 'earth' ? .75 : .95, metalness: 0,
         emissive: lava ? new THREE.Color('#ff5a1a') : new THREE.Color(0), emissiveMap: lava ? map : null, emissiveIntensity: lava ? .9 : 0 });
     m = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(r, 128, 64), mm); body.castShadow = body.receiveShadow = !sun; m.add(body); m.userData.body = body;
@@ -163,7 +163,7 @@ function makeObject(o, i, seed) {
     else if (p === 'venus') m.add(atmosphere(r, '#ffd28a'));
     else if (p === 'neptune') m.add(atmosphere(r, '#6fb0ff'));
     else if (p === 'mars') m.add(atmosphere(r * .99, '#ff9a6a'));
-    else if (sun) { m.add(atmosphere(r * 1.05, '#ffb347')); const pl = new THREE.PointLight('#fff1d0', 400 * r * r, 0, 2); m.add(pl) }
+    else if (sun) { m.add(atmosphere(r * 1.05, '#ffb347')); const pl = new THREE.PointLight('#fff1d0', 40 * r * r, 0, 2); m.add(pl) }
     if (o.ring || p === 'saturn' && o.ring !== false) m.add(ringMesh(r));
     body.rotation.z = (o.tilt || (p === 'earth' ? 23.4 : 0)) * D2R;
   } else if (k === 'sphere') { m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), mat()) }
@@ -291,7 +291,8 @@ export function render(sc, idx, u) {
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
-  rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (S.env === 'space' ? .7 : .35);
+  const hasSun = (sc.objects || []).some(o => o.k === 'planet' && o.preset === 'sun');
+  rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (hasSun ? .35 : (S.env === 'space' ? .7 : .35));
   composer.render();
   return { canvas, labels: labels.map(l => { const v = l.v.clone().project(S.cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, text: l.text, c: l.c, a: l.a, vis: v.z < 1 } }) };
 }
