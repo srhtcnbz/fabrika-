@@ -1,0 +1,455 @@
+{
+ "brand_id": "hat_atolyesi",
+ "loop": "punchline",
+ "scenes": [
+  {
+   "type": "hook",
+   "dur": 3.0,
+   "lines": [
+    "YA AY",
+    "YOK OLSAYDI?"
+   ],
+   "sub": "Bir gecede kaybolsaydı",
+   "env": "space",
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "earth",
+     "r": 1.6,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "spin": 24
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.45,
+     "orbit": {
+      "r": 4,
+      "speed": 50,
+      "center": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     0,
+     1.2,
+     8
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "to": {
+     "pos": [
+      0,
+      0.6,
+      5.2
+     ]
+    },
+    "dur": 2.6
+   },
+   "say": "Ya Ay bir gecede yok olsaydı?"
+  },
+  {
+   "type": "s3d",
+   "dur": 3.2,
+   "env": "space",
+   "caption": [
+    "Ay Dünya'yı dengeler"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "earth",
+     "r": 1.5,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "spin": 30
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.42,
+     "orbit": {
+      "r": 3.6,
+      "speed": 70,
+      "center": [
+       0,
+       0,
+       0
+      ]
+     },
+     "label": "Ay"
+    },
+    {
+     "k": "orbitline",
+     "r": 3.6
+    }
+   ],
+   "camera": {
+    "pos": [
+     5,
+     3,
+     7
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "orbit": 60
+   },
+   "say": "Ay, Dünya'nın eksenini dengede tutuyor."
+  },
+  {
+   "type": "s3d",
+   "dur": 3.2,
+   "env": "ocean",
+   "caption": [
+    "Gelgitler zayıflardı"
+   ],
+   "objects": [
+    {
+     "k": "sphere",
+     "r": 1.2,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "c": "#3a9bd5",
+     "glow": false,
+     "bob": 0.5
+    },
+    {
+     "k": "particles",
+     "kind": "bubbles",
+     "n": 500
+    }
+   ],
+   "camera": {
+    "pos": [
+     0,
+     0,
+     8
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "to": {
+     "pos": [
+      2,
+      1,
+      4
+     ]
+    }
+   },
+   "say": "Peki okyanuslar? Gelgitler üçte bire düşerdi."
+  },
+  {
+   "type": "s3d",
+   "dur": 3.2,
+   "env": "sky",
+   "caption": [
+    "Geceler karanlık"
+   ],
+   "objects": [
+    {
+     "k": "pyramid",
+     "r": 9,
+     "h": 9,
+     "c": "#c9a86a",
+     "pos": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 2.2,
+     "pos": [
+      -14,
+      16,
+      -30
+     ],
+     "spin": 6,
+     "move": {
+      "to": [
+       -4,
+       12,
+       -30
+      ],
+      "at": 0,
+      "dur": 3
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     18,
+     6,
+     26
+    ],
+    "look": [
+     0,
+     5,
+     0
+    ],
+    "orbit": 45
+   },
+   "say": "Geceler çok daha karanlık olurdu."
+  },
+  {
+   "type": "s3d",
+   "dur": 2.4,
+   "env": "space",
+   "caption": [
+    "Asıl sorun"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "earth",
+     "r": 1.5,
+     "pos": [
+      -1.5,
+      0,
+      0
+     ],
+     "spin": 90
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.42,
+     "pos": [
+      2.2,
+      0,
+      0
+     ],
+     "move": {
+      "to": [
+       5.5,
+       0.6,
+       -2
+      ],
+      "at": 0,
+      "dur": 3.2
+     },
+     "spin": 10
+    }
+   ],
+   "camera": {
+    "pos": [
+     6,
+     2,
+     8
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "orbit": -70
+   },
+   "say": "Ama asıl sorun başka."
+  },
+  {
+   "type": "fact",
+   "dur": 3.0,
+   "big": [
+    "3,8 CM"
+   ],
+   "text": "Ay her yıl Dünya'dan bu kadar uzaklaşıyor",
+   "say": "Üstelik Ay her yıl üç buçuk santim uzaklaşıyor!"
+  },
+  {
+   "type": "s3d",
+   "dur": 3.2,
+   "env": "space",
+   "caption": [
+    "Gün uzuyor"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "earth",
+     "r": 1.5,
+     "pos": [
+      -1.5,
+      0,
+      0
+     ],
+     "spin": 90
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.42,
+     "pos": [
+      2.2,
+      0,
+      0
+     ],
+     "move": {
+      "to": [
+       5.5,
+       0.6,
+       -2
+      ],
+      "at": 0,
+      "dur": 3.2
+     },
+     "spin": 10
+    }
+   ],
+   "camera": {
+    "pos": [
+     0,
+     1.5,
+     9
+    ],
+    "look": [
+     0.8,
+     0,
+     0
+    ],
+    "to": {
+     "pos": [
+      0.5,
+      0.8,
+      7
+     ]
+    }
+   },
+   "say": "Peki neden eski günler kısaydı?"
+  },
+  {
+   "type": "s3d",
+   "dur": 3.0,
+   "env": "space",
+   "caption": [
+    "Yavaşlayan dönüş"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "earth",
+     "r": 1.5,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "spin": 20
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.42,
+     "orbit": {
+      "r": 3.2,
+      "speed": 90,
+      "center": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     -5,
+     3,
+     8
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "orbit": 80
+   },
+   "say": "Ama Ay dönüşümüzü yavaşlatıyor!"
+  },
+  {
+   "type": "s3d",
+   "dur": 3.0,
+   "env": "space",
+   "caption": [
+    "Sessiz bekçi"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "earth",
+     "r": 1.5,
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "spin": 20
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.42,
+     "orbit": {
+      "r": 3.2,
+      "speed": 90,
+      "center": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "camera": {
+    "pos": [
+     0,
+     4,
+     9
+    ],
+    "look": [
+     0,
+     0,
+     0
+    ],
+    "to": {
+     "pos": [
+      0,
+      0.5,
+      5.5
+     ]
+    }
+   },
+   "say": "Peki Ay olmasa, biz olur muyduk?"
+  },
+  {
+   "type": "outro",
+   "dur": 2.4,
+   "text": "Ay: Dünya'nın *sessiz* bekçisi",
+   "say": "Ay, sessiz bekçimiz."
+  }
+ ]
+}
