@@ -53,3 +53,17 @@ def test_expire_pending(monkeypatch):
          {"id": "d", "status": "pending", "day": "2026-11-21-elle", "video_key": "videos/x/4.mp4"}]
     assert main._expire_pending(q) == 2 and gone == ["videos/x/1.mp4", "videos/x/4.mp4"]
     assert q[1]["status"] == "pending" and q[2]["status"] == "approved"
+
+
+def test_quiet_mode_buffers_auto_video(monkeypatch, tmp_path):
+    from fabrika import notify
+    meta = {}
+    monkeypatch.setattr(storage, "load_meta", lambda: dict(meta))
+    monkeypatch.setattr(storage, "save_meta", lambda m: meta.update(m))
+    monkeypatch.setattr(notify, "QUIET", True)
+    sent = []
+    monkeypatch.setattr(notify.requests, "post", lambda *a, **k: sent.append(a))
+    item = {"id": "x", "channel": "c", "title": "Everest", "caption": "", "hashtags": [], "score": 7, "ses_farki_db": 14.0}
+    notify.send_for_review(item, str(tmp_path / "yok.mp4"), auto=True)
+    assert not sent and "Everest" in meta["digest"][0] and "14.0 dB" in meta["digest"][0]
+    assert notify.take_digest(meta) and "digest" not in meta

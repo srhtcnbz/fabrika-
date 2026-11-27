@@ -55,11 +55,34 @@ def info(text):
     return _send({"chat_id": chat(), "text": text})
 
 
+QUIET = os.environ.get("FABRIKA_TG_QUIET", "1").strip().lower() not in ("0", "false", "no")
+
+
+def digest(line):
+    """Sessiz mod: rutin bilgi anında gönderilmez, günlük rapora eklenmek üzere meta["digest"]'e yazılır."""
+    try:
+        from . import storage
+        meta = storage.load_meta()
+        meta["digest"] = (meta.get("digest") or [])[-30:] + [line]
+        storage.save_meta(meta)
+    except Exception as e:
+        print("özet kaydedilemedi:", type(e).__name__)
+
+
+def take_digest(meta):
+    """Günlük rapor için birikmiş satırları al ve temizle (meta'yı çağıran kaydeder)."""
+    return meta.pop("digest", None) or []
+
+
 def send_for_review(item, video_path, auto=False, label=None):
     """Videoyu doğrudan Telegram'a yükler (≤50 MB); ✅/❌ butonları altında çıkar. auto=True: buton yok, yalnızca bilgi."""
     kb = {"inline_keyboard": [[{"text": "✅ Onayla", "callback_data": f"ok:{item['id']}"},
                                {"text": "❌ Reddet", "callback_data": f"no:{item['id']}"}]]}
     sc = item.get("score")
+    if auto and not label and QUIET:                      # sessiz mod: otomatik yayına giden video gönderilmez, günlük özete yazılır
+        digest(f"🤖 Üretildi: {item['title'][:60]}" + (f" ⭐{sc}/10" if sc else "")
+               + (f", ses farkı {item['ses_farki_db']} dB" if item.get("ses_farki_db") is not None else ""))
+        return
     head = (label or ("🤖 Otomatik yayına gidiyor" if auto else "")) + (
         f"  ⭐ {sc}/10" + (f" (önceki {item['prev_score']}/10)" if item.get("prev_score") else "") if sc else "")
     cap = (head.strip() + "\n" if head.strip() else "") + f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]

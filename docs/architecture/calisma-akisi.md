@@ -134,6 +134,7 @@ videonun en yüksek puanlısından seçilir. Videolar birbirine benzemesin diye 
   (iş akışlarında `secrets.STATE_KEY || secrets.YT_CLIENT_SECRET`). Şifresiz eski dosyalar okunur, ilk kayıtta şifrelenir.
 - Telegram güncellemesi iş akışına `inputs.telegram_update` ile gelir ama env'e konmaz; `notify._event_update` `GITHUB_EVENT_PATH`'ten okur.
 - `pending` video 3 günden eskiyse `publish` başında reddedilir ve depodan silinir (`_expire_pending`).
+- Sessiz mod (`FABRIKA_TG_QUIET`, varsayılan açık): otomatik yayına giden video ve "Yayınlandı" mesajları anında gönderilmez, `meta["digest"]`'e yazılır ve günlük kanal raporunun başında "Son 24 saat" olarak gelir. Hatalar, uyarılar, komut yanıtları ve test videoları anında gelir.
 - Tetikleme: asıl tetik Cloudflare Worker (her 30 dk + Telegram mesajında anında); GitHub cron yalnızca 2 saatte bir yedek.
 
 > ⚠️ Actions günlüğü job/step env değerlerini açık yazar (secret'lar hariç). Repo public iken kişisel veri (Telegram mesajı, not) env'e konmamalı.
