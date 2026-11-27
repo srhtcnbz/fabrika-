@@ -19,5 +19,6 @@
   },
   "cta": "",
   "_not": "name/cta boşsa videoda kanal adı ve takip çağrısı yazmaz. Kanal adını görmek istersen name'e yaz.",
-  "desc": "teknik çizim (blueprint): lacivert ızgara, çizgiler kendini çiziyor"
+  "desc": "teknik çizim (blueprint): lacivert ızgara, çizgiler kendini çiziyor",
+  "img_style": "detailed technical blueprint illustration, crisp white and cyan line art on deep blue drafting paper, engineering drawing style"
 }

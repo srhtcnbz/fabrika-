@@ -16,6 +16,7 @@ channels:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
+    min_score: 7                 # öz puanı bunun altında kalan video (bir yeniden denemeden sonra) kendiliğinden yayınlanmaz
     explore: 0.3                 # videoların ne kadarı yeni/az denenmiş serileri denesin (geri kalanı en iyi gidenlerden)
     series:                      # kanal serileri (YouTube oynatma listeleri); Fabrika ve Grokbot videoları başlığa göre yerleşir
       - {name: "Ya Böyle Olsaydı?", desc: "Bir varsayım, bilimsel sonuçları: Ay yok olsaydı, Dünya dönmeyi bıraksaydı...", keys: ["olsaydı", "olsa ne olur"]}
