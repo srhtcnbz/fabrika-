@@ -2,12 +2,12 @@
 title: Seslendirme ve ses karışımı
 type: subsystem
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-27
 sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: a631356
+verified_at: 1a9f561
 ---
 
 # Seslendirme ve ses karışımı
@@ -22,7 +22,7 @@ Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır.
 3. Kelimeler sahnelere metindeki kelime sayısına göre paylaştırılır; ses, iki sahnenin konuşması arasındaki
    sessizliğin ortasından kesilir. Görüntü konuşmadan uzunsa yalnız sahne sonuna sessizlik eklenir.
 4. Ses zinciri: highpass, 150 Hz sıcaklık, 3,2 kHz netlik, kompresör, limiter.
-5. `fabrika/music.py` `mix`: müzik konuşurken kısılır (sidechain), son karışım -14 LUFS'a normalize edilir.
+5. `fabrika/music.py` `mix`: her iz ölçülüp hedefe çekilir — ses -16 LUFS (HPF 80 Hz, kompresör 4:1, 3,2 kHz netlik), müzik 18 dB, efekt 15 dB altında; müzik konuşurken ayrıca kısılır. Konuşma/arka plan farkı `ses_farki_db` olarak kuyruğa yazılır (hedef ≥ 12 dB). Son karışım iki geçişli loudnorm ile standarda çekilir.
 
 `step=voice` birkaç Gemini sesiyle ve Ahmet ile örnek metni Telegram'a gönderir.
 

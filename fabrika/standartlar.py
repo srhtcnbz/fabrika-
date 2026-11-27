@@ -14,7 +14,7 @@ SURUM = "2026-11-27"
 
 # ---------------------------------------------------------------- biçim / süre
 FORMAT = dict(width=1080, height=1920, fps_min=30)
-SURE = dict(hedef_min_s=22, hedef_max_s=40, max_s=59)
+SURE = dict(hedef_min_s=18, hedef_max_s=32, max_s=59)   # 27 Kas: 35-48 sn'lik videolar ~1000 izlenmede takıldı; hızlı büyüyen TR bilim Shorts'ları 15-35 sn
 
 # ---------------------------------------------------------------- 0-2 sn kanca, anında hareket
 HAREKET = dict(
@@ -129,7 +129,8 @@ SEVIYE = {
     "format_9x16": "zorunlu", "sure": "zorunlu", "ilk_kare_hareket": "zorunlu", "ilk_metin": "zorunlu",
     "ilk_ses": "zorunlu", "cekim_suresi": "zorunlu", "saniye_hareket": "zorunlu", "kamera_hareketi": "zorunlu",
     "altyazi_kelime": "zorunlu", "altyazi_stil": "tavsiye", "lufs": "zorunlu", "sessizlik": "zorunlu",
-    "ses_vurus": "zorunlu", "merak_dongusu": "zorunlu", "doruk": "tavsiye", "loop": "tavsiye",
+    "ses_vurus": "tavsiye",   # zorunlu iken karışım SFX ile sesi bastırıyordu (konuşma arka planın 13 dB altına düştü)
+    "merak_dongusu": "zorunlu", "doruk": "tavsiye", "loop": "tavsiye",
     "sahne_cesitliligi": "tavsiye", "izlenebilirlik_tek_fikir": "zorunlu",
 }
 

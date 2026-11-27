@@ -2,13 +2,13 @@
 title: Maskot Prizma
 type: subsystem
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-27
 sources:
   - code: fabrika/engine.html
   - code: fabrika/render_scenes.py
   - code: fabrika/video.py
   - code: assets/prizma_referans.png
-verified_at: 96cf1bd
+verified_at: 1a9f561
 ---
 
 # Maskot Prizma

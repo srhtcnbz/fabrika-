@@ -10,7 +10,7 @@ sources:
   - code: fabrika/engine.html
   - code: fabrika/music.py
   - code: fabrika/video.py
-verified_at: 138c0d2
+verified_at: 1a9f561
 ---
 
 # Viral kalite standartları
@@ -43,7 +43,9 @@ El ile: `python -m fabrika.kalite_kontrol video.mp4 [--spec spec.json] [--json r
 ## Kinetik katman ve ses darbesi (örnek render doğrulaması)
 - `standartlar.KINETIK`: sahne başından itibaren her 0.5 sn'de ortak darbe ızgarası. `engine.html kinetik()` punch-zoom + sürekli yumuşak salınım uygular (60 ms atak: kesim sanılmaz); videonun ~%72'sinde yoğunluk zirvesi (`doruk`).
 - Sarsıntı (`sarsinti_px`) ve flaş (`flas`, `sahne_basi_flas`) 2026-11-27'de KAPATILDI (değerler 0; yeniden açmak için standartlar.KINETIK).
-- `music.make_sfx` aynı ızgarada boom/tık vurur; `music.mix` SFX ile ses/müziği sidechain "pompalar" -> her vuruş net RMS sıçraması (`ses_vurus`).
+- `music.make_sfx` aynı ızgarada boom/tık vurur; efektler sesin 15 dB altında kalır ve sesi bastırmaz. `ses_vurus` artık tavsiye.
 - `music._loudnorm_2pass`: ön sıkıştırma/limiter + iki geçişli doğrusal loudnorm + son limiter. Darbeli karışımda limiter ~2 LU düşürdüğü için `norm_I=-10.5` (ölçülen ≈ -14, hedef -12±2.5). Hazır m4a mux'ta yeniden AAC'lenmez (TP şişmesi).
 - Müzikte son akor sönmez (fade-out yok): bitişte sessizlik yok.
 - Not: ses_vurus (1.53/sn) ve LUFS (-14.2) sınıra yakın; yeni TTS sesi/spec ile yeniden ölçülmeli.
+
+> ⚠️ `ses_vurus` zorunluyken karışım efektle sesi "pompalıyordu": konuşma arka planın ~13 dB altına düştü (izleyici: "seslendirme arkada kalmış"). Bir ölçü kuralını tutturmak için konuşmayı asla bastırma; asıl metrik `ses_farki_db` (konuşma − arka plan, hedef ≥ 12 dB).

@@ -105,7 +105,7 @@ GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sah
   b) diagram "elements" içinde 2B kart: {"k":"photo","search":"...","x":520,"y":10,"w":360,"h":260,"at":1} (x,y çizim alanında sol-üst; modelin üstüne bindirme, boş köşeye koy)
   c) sahne alanı "bg_photo": "..." (hook-3D'siz / diagram / compare / fact): koyulaştırılmış, yavaş yakınlaşan fotoğraf arka plan; yazılar okunur kalır. Videoda en çok 1 tane.
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
- Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 8-12 sahne, toplam 22-40 sn). Sembol, kısaltma, parantez KULLANMA;
+ Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 6-9 sahne, toplam 20-30 sn; 30 sn'yi AŞMA: kısa video sonuna kadar izlenir, YouTube onu daha çok kişiye gösterir). Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
 KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
  s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
@@ -247,7 +247,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 {ex}
 {_series_note(ch)}{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
-{{"series":"seri adı (aşağıdaki listeden)","title":"≤60 karakter kanca başlığı (soru veya sayı şoku; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
+{{"series":"seri adı (aşağıdaki listeden)","title":"≤55 karakter kanca başlığı (en iyi tutan kalıplar: \"Ya ... olsaydı?\", \"... ne olur?\", \"Herkes yanlış biliyor: ...\"; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
   "claims":["videoda geçen doğrulanabilir her somut iddia/rakam, insan kontrol edebilsin diye tek tek"],
   "scenes":[...]}}

@@ -81,6 +81,10 @@ def _render_blueprint(ch, idea):
     from . import music, standartlar
     if ch["video"].get("music", True):
         audio = music.mix(music.make(spec, idea.get("title", "")), audio, music.make_sfx(spec))   # müzik + kesimlerde SFX vuruşu + LUFS normalizasyonu
+        if music.LAST_MIX.get("vmr_db") is not None:          # konuşma ile arka plan farkı (dB): ölçülen kalite metriği
+            idea["ses_farki_db"] = music.LAST_MIX["vmr_db"]
+            if idea["ses_farki_db"] < music.VMR_MIN_DB:
+                print(f"UYARI: konuşma arka plandan yalnızca {idea['ses_farki_db']} dB önde (hedef >= {music.VMR_MIN_DB})")
     elif audio:
         audio = music.normalize(audio)                          # müziksiz de aynı ses seviyesi standardı
     idea["kalite_spec"] = standartlar.kontrol_spec(spec)         # render öncesi spec denetimi (tts süreleri uygulanmış)
