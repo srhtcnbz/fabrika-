@@ -9,7 +9,7 @@ sources:
   - code: channel_setup.json
   - code: fabrika/publish_yt.py
   - code: fabrika/analytics.py
-verified_at: a4667a9
+verified_at: 3bb9cb3
 ---
 
 # Kanal yapısı

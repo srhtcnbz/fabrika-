@@ -117,6 +117,7 @@ def generate():
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
                 meta["last_error"] = f"{now:%d.%m %H:%M} video üretimi: {type(e).__name__}"
                 storage.save_meta(meta)
+                notify.info(f"⚠️ Bugünkü video durduruldu ({type(e).__name__}: {str(e)[:160]}). Kötü video yayınlamak yerine sonraki çalışmada yeniden denenecek.")
                 raise
             _record_score(meta, idea, today)
             from . import series as seriesmod
@@ -126,7 +127,13 @@ def generate():
             storage.save_meta(meta)
             key = f"videos/{ch['id']}/{uuid.uuid4().hex}.mp4"
             storage.put_file(clip, key)
-            auto = bool(ch.get("auto_publish")) and not idea.get("fallback")   # yedek şablon asla kendiliğinden yayınlanmaz
+            low = bool(ch.get("min_score")) and idea.get("score") is not None and idea["score"] < ch["min_score"] and not idea.get("fallback")
+            auto = bool(ch.get("auto_publish")) and not idea.get("fallback") and not low   # yedek şablon / düşük puan kendiliğinden yayınlanmaz
+            if low:
+                notify.info(f"⚠️ Bugünkü video öz denetimde {idea.get('score')}/10 aldı (alt sınır {ch['min_score']}), yeniden denemede de geçemedi. "
+                            "Yayınlamadım; beğenirsen videoyu bota ilet, yayınlarım.")
+            if idea.get("ai_images"):                          # dürüstlük: illüstrasyonlar yapay zekâ ile üretildi
+                idea["caption"] = idea.get("caption", "") + "\n\nİllüstrasyonlar yapay zekâ ile üretilmiştir; bilgiler kaynaklarla doğrulanmıştır."
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today,
                         status="approved" if auto else "pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
@@ -205,6 +212,7 @@ def preview():
     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                            notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
     idea["notes"] = meta.get("notes", [])
+    idea["retried"] = True                                         # önizleme: kalite kapısı durdurmasın, puanı başlıkta görelim
     clip = video.render(ch, idea)
     item = dict(id="test", channel=ch["id"], title="🧪 TEST: " + idea["title"], caption=idea["caption"],
                 hashtags=idea["hashtags"], claims=idea.get("claims", []), fallback=idea.get("fallback", False),

@@ -80,6 +80,11 @@ HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0
  yoyo:true = gidip gelme (titreşim, salınım, yay gibi). Örnek: tekerlek yuvarlanması {"k":"circle",...,"move":{"dx":300,"rot":360,"at":1,"dur":2}};
  ray üzerinde yana salınan dingil {"move":{"dx":40,"at":1,"dur":1.2,"yoyo":true}}; aşağı inen yük {"k":"rect",...,"move":{"dy":60,"at":1.5,"dur":1}}.
  Bağlı parçalara (ör. tekerlek + aks + etiket) AYNI move'u ver ki birlikte hareket etsinler.
+İLLÜSTRASYON SAHNESİ (illus): yapay zekâ ile üretilen fotogerçekçi tam ekran görsel + yavaş kamera hareketi:
+ {"type":"illus","dur":5,"prompt":"İNGİLİZCE, çok somut sahne tarifi: kim/ne, nerede, ne yapıyor, ışık, kamera açısı","motion":"zoom_in|zoom_out|pan_left|pan_right|pan_up","caption":["kısa sahne başlığı ≤28"],"say":"..."}
+ Gerçek dünyadan kişi, nesne, yer, hayvan, olay, tarihî an anlatılırken BUNU KULLAN (ör. Darwin çalışma odasında, kitabın ilk baskısı
+ kitapçı vitrininde, derin denizde fener balığı). Görselde yazı OLMAZ; prompt'ta yazı/harf/tabela isteme. Ana konu net, tek ve üst-ortada olsun.
+ Kutu/küre/silindirle gerçek nesne TAKLİT ETME: kitap, insan, hayvan, bina, gemi, alet gösterilecekse illus ya da photo kullan.
 GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en etkileyici kısmı BUNLAR olsun):
  {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["sahnenin kısa başlığı, 1 satır ≤28 karakter (ekranın üstünde etiket olur; konuşma zaten kelime kelime altyazılanır)"],"objects":[...],"camera":{...},"say":"..."}
  env: space = yıldızlı uzay + güneş ışığı | ocean = su altı (sis, ışık hüzmeleri, kabarcıklar, kum zemin) |
@@ -95,6 +100,8 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
  HAREKET (her nesneye): "spin": derece/sn (kendi ekseninde) | "orbit":{"r":4,"speed":30,"center":[0,0,0]} (yörüngede dolanır) |
   "move":{"to":[x,y,z],"at":1,"dur":2} | "grow":{"from":0.2,"to":1,"at":1,"dur":1.5} (büyüyerek ölçek farkı göster) | "bob":0.3 (süzülme) | "at": saniye (o anda belirir)
   "label": nesnenin üstünde etiket (≤26 karakter).
+ KAHRAMAN: sahnenin ana nesnesine "hero":true ver (yoksa ilk nesne sayılır). Motor onu her karede otomatik kadraja oturtur ve
+  etiketleri, altyazıyı, maskotu çakışmayacak şekilde kendisi yerleştirir; bu yüzden büyüklük/kamera ayarıyla uğraşma, ANLATIMA odaklan.
  KAMERA (isteğe bağlı): {"pos":[0,2,9],"look":[0,0,0],"to":{"pos":[0,1,5]}} (sahne boyunca yaklaş) ya da "orbit":40 (sahne boyunca etrafında 40° dön).
  Boyut karşılaştırmada nesneleri GERÇEK oranlarında ver (ör. Dünya r=1 ise Jüpiter r=11) ve kamerayı geriye al ya da grow kullan.
 GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sahne çizimle aynen devam eder, ona BAĞIMLI olma; videoda en çok 2-3 fotoğraf):
@@ -105,10 +112,11 @@ GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sah
   b) diagram "elements" içinde 2B kart: {"k":"photo","search":"...","x":520,"y":10,"w":360,"h":260,"at":1} (x,y çizim alanında sol-üst; modelin üstüne bindirme, boş köşeye koy)
   c) sahne alanı "bg_photo": "..." (hook-3D'siz / diagram / compare / fact): koyulaştırılmış, yavaş yakınlaşan fotoğraf arka plan; yazılar okunur kalır. Videoda en çok 1 tane.
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
- Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 6-9 sahne, toplam 20-30 sn; 30 sn'yi AŞMA: kısa video sonuna kadar izlenir, YouTube onu daha çok kişiye gösterir). Sembol, kısaltma, parantez KULLANMA;
+ Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 6-9 sahne, toplam 20-30 sn; TÜM seslendirme en fazla 60 kelime (konuşma süreyi belirler: 60 kelime ≈ 28 sn); 30 sn'yi AŞMA: kısa video sonuna kadar izlenir, YouTube onu daha çok kişiye gösterir). Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
-KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
- s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
+KURALLAR: ilk sahne hook, son sahne outro. Sahne türünü konuya göre seç: uzay, gezegen, ölçek, yörünge -> s3d;
+ gerçek dünyadan kişi/nesne/yer/olay -> illus (konu uzay değilse sahnelerin çoğu illus olsun); mekanizma/kesit -> diagram.
+ illus + s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
 PROMPT LAB TARZI: hook'un ilk 2 saniyesi görsel bütçedir — tek güçlü hareketli nesne t=0'da zaten hareket etsin (env+objects+camera, camera.dur yaklaşık 2, spin/orbit/move at=0). Logo, başlık kartı veya sadece gecikmeli yazı YASAK; yazı görselin üstüne gelsin. Başlık (title) kancanın kendisi olsun; seri adını ve #Shorts'u title'a YAZMA (açıklamaya otomatik eklenir).
  Tercih edilen kanca türleri (konu uyuyorsa bunlardan birini seç): YA ŞÖYLE OLSAYDI, BOYUT KARŞILAŞTIRMA / sayı şoku, MİT ve GERÇEK, SIRALAMA (geri sayım veya sıralama). Uzak tarih analojisi ve 10 dakikalık anlatıdan kaçın.
 VİRAL KALİTE STANDARTLARI (fabrika/standartlar.py; render sonrası otomatik denetlenir):
@@ -278,11 +286,13 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
-Kontrol et: yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
+illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt.
+Kontrol et: HER NESNE anlatılan şeye gerçekten benziyor mu (kitap denildiyse kitap gibi mi? benzemiyorsa illus sahnesine çevir ya da çıkar;
+kutu/küre ile gerçek nesne taklidi KABUL ETME), yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
 çizim konuyu gerçekten anlatıyor mu, (photo / bg_photo alanlarını SİLME, search metnini değiştirme), şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.
 {notes}
 Ayrıca videoyu 1-10 arası PUANLA (sert ol; 10 = profesyonel bir mühendislik kanalı kalitesi). Kriterler: ilk karenin çekiciliği (hook),
-konuyu çizimle gerçekten anlatıyor mu, hareket miktarı ve akıcılık, görsel zenginlik ve derinlik (3D), okunabilirlik, bilgi doğruluğu.
+nesneler anlatılan şeye benziyor mu (benzemeyen nesne puanı sert düşürür), konuyu görselle gerçekten anlatıyor mu, hareket miktarı ve akıcılık, görsel zenginlik ve derinlik (3D), okunabilirlik, bilgi doğruluğu.
 "weak" = en zayıf 1-3 yön, kısa ve somut (sonraki video bunları düzeltecek).
 Sorun YOKSA: {{"ok": true, "score": 7, "weak": ["..."]}}
 Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "score": 6, "weak": ["..."], "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}
@@ -303,6 +313,7 @@ def critique(spec, sheet_path, notes=None):
         global LAST_SCORE
         try:
             LAST_SCORE = {"score": max(1, min(10, int(res.get("score")))), "weak": [str(w)[:100] for w in res.get("weak", [])][:3]}
+            print(f"öz puan {LAST_SCORE['score']}/10, zayıf yönler: {LAST_SCORE['weak']}")
         except (TypeError, ValueError):
             LAST_SCORE = None
         if res.get("ok") or not res.get("scenes"):
