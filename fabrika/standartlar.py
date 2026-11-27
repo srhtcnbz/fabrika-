@@ -113,13 +113,13 @@ GORSEL = dict(
 KINETIK = dict(
     aralik_s=0.5,        # darbe ızgarası: sahne başından itibaren her 0.5 sn (görüntü punch-zoom + flaş + SFX vuruşu aynı anda) -> 2 vuruş/sn
     zoom=0.03,          # darbe anında ek ölçek
-    flas=0.045,           # darbe anında beyaz-sıcak flaş (alfa)
-    sarsinti_px=5,       # darbe anında kamera sarsıntısı
+    flas=0.0,             # KAPALI (Serhat kararı 2026-11-27): darbe flaşı yok
+    sarsinti_px=0,       # KAPALI (Serhat kararı 2026-11-27): darbe sarsıntısı yok
     roll_derece=0.8,
     salinim_zoom=0.012,  # sürekli yumuşak nefes (kare kare hareket tabanı)
     salinim_px=12,       # sürekli yumuşak sallanma     # sürekli hafif yalpalama
     sahne_basi_zoom=0.09,  # sahne başı "whip" yaklaşma
-    sahne_basi_flas=0.30,
+    sahne_basi_flas=0.0,  # KAPALI: sahne başı flaşı yok
     doruk_kat=1.4,       # videonun ~%72'sinde yoğunluk zirvesi (doruk kuralı)
     doruk_konum=0.72,
 )
