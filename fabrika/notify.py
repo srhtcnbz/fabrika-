@@ -105,6 +105,16 @@ def webhook_mode():
     return os.environ.get("FABRIKA_TELEGRAM_WEBHOOK", "").strip().lower() in ("1", "true", "yes")
 
 
+def _event_update():
+    """Worker'ın gönderdiği Telegram güncellemesi iş akışı olay dosyasından okunur (env'e konmaz:
+    Actions günlüğü env değerlerini açık yazar, repo public olunca mesajlar görünürdü)."""
+    try:
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+            return str((json.load(f).get("inputs") or {}).get("telegram_update") or "")
+    except Exception:
+        return ""
+
+
 def _env_updates(raw):
     """TELEGRAM_UPDATE: tek update nesnesi ya da {"result":[...]} / liste. Bozuksa boş döner."""
     try:
@@ -122,7 +132,7 @@ def _env_updates(raw):
 def poll():
     """Telegram güncellemeleri: (onay/red kararları, komutlar, notlar). Komutlar yalnızca TG_CHAT_ID sohbetinden kabul edilir.
     TELEGRAM_UPDATE doluysa (Worker webhook'u) yalnızca onu işler: getUpdates/deleteWebhook/offset yok, Worker zaten tüketti."""
-    raw = os.environ.get("TELEGRAM_UPDATE", "").strip()
+    raw = (os.environ.get("TELEGRAM_UPDATE") or _event_update()).strip()
     if raw:
         return _handle_updates(_env_updates(raw))
     if webhook_mode():                                   # webhook canlı: getUpdates 409 verir; yeni güncelleme yalnızca Worker'dan gelir

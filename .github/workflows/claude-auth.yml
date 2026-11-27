@@ -3,6 +3,8 @@ on: workflow_dispatch
 concurrency: fabrika          # fabrika çalışmalarıyla aynı anda Telegram'ı okumasın
 permissions:
   contents: write
+env:
+  STATE_KEY: ${{ secrets.STATE_KEY || secrets.YT_CLIENT_SECRET }}   # depolama şifresi (repo public: release dosyaları şifreli)
 jobs:
   auth:
     runs-on: ubuntu-latest

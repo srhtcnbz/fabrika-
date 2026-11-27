@@ -360,8 +360,9 @@ def review():
 
 
 def publish():
-    """Onaylı ve saati gelmiş videoları yayınla. Platform başına ilerler; kimlik bilgisi eksik
-    platform atlanır (video onaylı kalır, bilgi eklenince yayınlanır), hata diğer platformu durdurmaz."""
+    """Onaylı ve saati gelmiş videoları yayınla. Platform başına ilerler; kimlik bilgisi eksik platform atlanır.
+    En az bir platformda yayınlandıysa ve kalanların kimlik bilgisi hiç yoksa video 'published' olur ve depodan silinir
+    (eskiden TikTok anahtarı olmadığı için YouTube'daki videolar depoda birikiyordu). Hata diğer platformu durdurmaz."""
     q = storage.load_queue()
     chans = {c["id"]: c for c in load_channels()}
     hour = dt.datetime.now(TR).hour
@@ -392,8 +393,9 @@ def publish():
             notify.info(f"ℹ️ '{it['title']}' onaylandı ama şu platformlar için kimlik bilgisi eksik, atlandı: "
                         + ", ".join(skipped))
             it["skip_notified"] = True
-        if all(n in results for n, _, _ in plats if n in ch["platforms"]):
-            it["status"] = "published"
+        nocred = {x.split(" ")[0] for x in skipped}           # kimlik bilgisi hiç olmayan platform yayını bekletmesin
+        if results and all(n in results or n in nocred for n, _, _ in plats if n in ch["platforms"]):
+            it["status"] = "published"                     # (repo public: yayınlanan videonun kopyası depoda kalmasın)
             storage.delete_file(it["video_key"])          # depolamayı şişirme
         storage.save_queue(q)
     storage.save_queue(q)
