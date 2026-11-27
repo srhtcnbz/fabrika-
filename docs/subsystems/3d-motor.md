@@ -4,6 +4,7 @@ type: subsystem
 created: 2026-11-20
 updated: 2026-11-24
 sources:
+  - code: fabrika/shots.py
   - code: fabrika/engine3d.js
   - code: fabrika/engine.html
   - code: fabrika/render_scenes.py
@@ -65,3 +66,11 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 
 > ⚠️ Kahraman boyutu `userData.r`'den alınmamalı (varsayılan 1; kutu ve halkalı gezegende yanlış). Bounding sphere de kutuda fazla büyük
 > çıkıp nesneyi küçültüyordu; ekrana bakan Box3 en/boyu kullanılır.
+
+## Çekim bölme
+
+`fabrika/shots.py` seslendirmeden sonra 4,6 sn'den uzun `s3d`/`illus` sahnelerini kelime sınırında iki çekime böler (ses değişmez).
+s3d'de ikinci çekim (`shot: 2`, `t0`) aynı sahneyi 38° farklı açıdan ve daha yakından gösterir, nesne animasyonu kaldığı yerden sürer;
+illus'ta kamera hareketi değişir. İkinci çekim sert kesmeyle başlar (kararma yok).
+
+> ⚠️ Bölme TTS'ten ÖNCE yapılırsa süreler ve kelime zamanları henüz kesin değildir; `video.py` içinde `tts.synth`'ten hemen sonra çağrılır.

@@ -340,12 +340,14 @@ export function render(sc, idx, u) {
   }
   for (const ch of S.scene.children) if (ch.userData.ray !== undefined) ch.material.opacity = .04 + .03 * Math.sin(u * 1.3 + ch.userData.ray * 1.7);
   // kamera: varsayılan nesneleri çerçeveler; "to" ile sahne boyunca kayar, "orbit" ile etrafında döner
+  u = u - (sc.t0 || 0);   // ikinci çekim (shot 2): nesneler kaldığı yerden sürer (yukarıda tam süre), kamera kendi hareketine baştan başlar (u)
   const c = sc.camera || {}, easeCam = KG.kamera_baslangic_hizi === false ? ease : (x => 1 - Math.pow(1 - clamp(x), 2)),   // ease-out: hareket ilk karede başlar (ease(x)=4x³ ilk saniyede ~durur)
     f = easeCam(seg(u, c.at || 0, (c.at || 0) + (c.dur || dur)));
   const pos0 = new THREE.Vector3(...(c.pos || [0, 1.5, 9])), look0 = new THREE.Vector3(...(c.look || [0, 0, 0]));
   const pos = c.to?.pos ? pos0.clone().lerp(new THREE.Vector3(...c.to.pos), f) : pos0, look = c.to?.look ? look0.clone().lerp(new THREE.Vector3(...c.to.look), f) : look0;
   if (!c.to?.pos && !c.orbit && KG.kamera_it) pos.lerp(look, KG.kamera_it * seg(u, 0, dur));   // kamera verilmemiş/sabitse: çekim boyunca kadrajın %14'ü kadar yavaş yaklaşma
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
+  if (sc.shot === 2) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 38 * D2R); rel.multiplyScalar(.8); rel.y += rel.length() * .12; pos.copy(look).add(rel) }   // açı değişimi: gerçek kesme
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
   const hb = frameHero(S, pos, look);
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();

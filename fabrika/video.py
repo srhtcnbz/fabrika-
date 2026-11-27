@@ -91,6 +91,11 @@ def _render_blueprint(ch, idea):
             print(f"öz denetim yapılamadı ({type(e).__name__})")
     with phase("tts"):
         audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    try:                                                       # uzun sahneleri iki çekime böl (ses değişmez, kesim sıklığı artar)
+        from . import shots
+        shots.split_long(spec)
+    except Exception as e:
+        print(f"çekim bölme atlandı ({type(e).__name__})")
     if audio and ch["video"].get("mascot", True):           # maskotun ağzı yalnızca konuşmayı izlesin (müzik eklenmeden önce)
         try:
             spec["mouth"] = render_scenes.mouth_envelope(audio, render_scenes.resolve_fps(spec))
