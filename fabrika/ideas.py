@@ -117,6 +117,7 @@ SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sa
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
 7/10 ALAN YAPI (bunu örnek al): 3D kanca (tek büyük nesne, hareketli kamera) -> 3-4 illus (her biri FARKLI mekân/ölçek/açı, konuyu somut gösteren) ->
  1 "etki" sahnesi (konunun değişimini 3D'de GÖSTER: ringFade, grow, move) -> 3D kapanış. Aynı nesnenin aynı açıdan iki sahnesi OLMASIN.
+ diagram YALNIZCA gerçek bir mekanizma/kesit anlatırken ve videoda en fazla 1 kez; ölçek, boyut, mesafe karşılaştırması için diagram KULLANMA (3D'de grow/move ya da illus kullan).
  3D sahnede "hero":true nesneyi motor ekranın ortasına büyükçe oturtur; yanına en fazla 1-2 küçük nesne koy. Kutu/küre/silindir yığınıyla sahne kurma.
 KURALLAR: ilk sahne hook, son sahne outro. Sahne türünü konuya göre seç: uzay, gezegen, ölçek, yörünge -> s3d;
  gerçek dünyadan kişi/nesne/yer/olay -> illus (konu uzay değilse sahnelerin çoğu illus olsun); mekanizma/kesit -> diagram.

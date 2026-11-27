@@ -31,7 +31,7 @@ channels:
       - {name: "Zihin Oyunları", desc: "Psikoloji, algı yanılmaları ve beynimizin bize oynadığı oyunlar.", keys: ["psikoloji", "yanılsama", "illüzyon", "hafıza", "algı", "neden unut"]}
       - {name: "Gündelik Bilim", desc: "Mutfakta, evde, sokakta her gün gördüğümüz şeylerin arkasındaki bilim.", keys: ["mutfak", "yemek", "neden kabarır", "buz", "kahve", "çay"]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
-    themes: [tema_poster, hat_atolyesi, tema_radar, tema_arsiv]   # tema_holo çıkarıldı (27 Kas: denetçi "gezegenler yeşil tel kafes, gerçek görünmüyor");  her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
+    themes: [tema_poster, tema_radar, hat_atolyesi]   # tema_arsiv (siyah-beyaz: gri Güneş/gezegen sönük) ve tema_holo çıkarıldı (27 Kas: denetçi "gezegenler yeşil tel kafes, gerçek görünmüyor");  her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
       music: true                # kodla üretilen telifsiz arka plan müziği + geçiş sesleri

@@ -68,7 +68,8 @@ const PRESETS = {
       const d = Math.hypot(x - cx / L, y - cy / L, z - cz / L) / r; if (d < 1) c += (d > .8 ? .5 : -.35) * (1 - d * .3) }
     const v = clamp(.35 + .45 * n + .2 * c); return [...mix([70, 70, 74], [200, 200, 205], v), 255, 128 + 110 * c] },
   rock: (x, y, z, lat, s) => { const n = fbm(x * 4, y * 4, z * 4, s); return [...mix([80, 70, 62], [170, 155, 140], n), 255, 255 * n] },
-  sun: (x, y, z, lat, s) => { const n = fbm(x * 6, y * 6, z * 6, s, 4); return [...mix([255, 120, 20], [255, 235, 140], n), 255, 128] },
+  sun: (x, y, z, lat, s) => { const g = fbm(x * 22, y * 22, z * 22, s, 3), b = fbm(x * 3.5, y * 3.5, z * 3.5, s + 9, 4), n = Math.min(1, Math.max(0, .15 + .55 * g + .5 * (b - .45) * 2)), spot = b < .3 ? .55 : 1;   // granülasyon (ince hücreler) + büyük parlak/koyu bölgeler + lekeler
+    return [...mix([150, 38, 4], [255, 226, 120], Math.pow(n, 1.25)).map(v => v * spot), 255, 128] },
   lava: (x, y, z, lat, s) => { const n = fbm(x * 4, y * 4, z * 4, s), crack = Math.abs(n - .5) < .04; return crack ? [255, 120, 30, 255, 40] : [...mix([30, 24, 22], [70, 55, 48], n), 255, 200 * n] },
 };
 const texCache = {};
@@ -84,6 +85,14 @@ function atmosphere(r, col) {   // kenarda parlayan ince atmosfer kabuğu (fresn
   return new THREE.Mesh(new THREE.SphereGeometry(r * 1.035, 64, 32), m);
 }
 
+function corona(r) {   // Güneş tacı: gövdenin çevresinde yumuşak, ışınlı parıltı (additive sprite; koyu kenar çizgisi yok)
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); let sd = 41; const R = () => (sd = (sd * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const gr = g.createRadialGradient(256, 256, 96, 256, 256, 256); gr.addColorStop(0, 'rgba(255,214,130,1)'); gr.addColorStop(.12, 'rgba(255,170,70,.75)'); gr.addColorStop(.4, 'rgba(255,110,30,.22)'); gr.addColorStop(1, 'rgba(255,80,10,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 70; i++) { const a = R() * 6.283, l = 130 + R() * 120, w = .02 + R() * .05; g.fillStyle = `rgba(255,${150 + R() * 70 | 0},60,${.05 + R() * .08})`; g.beginPath(); g.moveTo(256 + Math.cos(a - w) * 98, 256 + Math.sin(a - w) * 98); g.lineTo(256 + Math.cos(a) * l, 256 + Math.sin(a) * l); g.lineTo(256 + Math.cos(a + w) * 98, 256 + Math.sin(a + w) * 98); g.fill() }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(r * 2 * 256 / 100); sp.userData.corona = true; return sp;
+}
 function ringMesh(r) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 8; const g = c.getContext('2d');
   for (let i = 0; i < 512; i++) { const f = i / 512, a = (.45 + .55 * fbm(f * 14, 0, 0, 77, 3)) * (f < .05 || f > .97 ? 0 : 1) * (Math.abs(f - .62) < .02 ? .1 : 1);
@@ -166,7 +175,7 @@ function makeObject(o, i, seed) {
     const sun = p === 'sun', lava = p === 'lava';
     const mm = p === 'earth' && A.earth ? new THREE.MeshPhongMaterial({ map: A.earth, normalMap: A.earthN, normalScale: new THREE.Vector2(.85, .85), specularMap: A.earthS, specular: new THREE.Color('#3a4a5a'), shininess: 22 })
       : p === 'moon' && A.moon ? new THREE.MeshStandardMaterial({ map: A.moon, bumpMap: A.moon, bumpScale: 3, roughness: 1, metalness: 0 })
-      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.15, 0.85, 0.45) })
+      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.5, 1.12, .7) })
       : new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: p === 'moon' || p === 'rock' || p === 'mars' ? 2.5 : .6, roughness: p === 'earth' ? .75 : .95, metalness: 0,
         emissive: lava ? new THREE.Color('#ff5a1a') : new THREE.Color(0), emissiveMap: lava ? map : null, emissiveIntensity: lava ? .9 : 0 });
     m = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(r, 128, 64), mm); body.castShadow = body.receiveShadow = !sun; m.add(body); m.userData.body = body;
@@ -174,7 +183,7 @@ function makeObject(o, i, seed) {
     else if (p === 'venus') m.add(atmosphere(r, '#ffd28a'));
     else if (p === 'neptune') m.add(atmosphere(r, '#6fb0ff'));
     else if (p === 'mars') m.add(atmosphere(r * .99, '#ff9a6a'));
-    else if (sun) { m.add(atmosphere(r * 1.05, '#ffb347')); const pl = new THREE.PointLight('#fff1d0', 40 * r * r, 0, 2); m.add(pl) }
+    else if (sun) { m.add(corona(r)); const pl = new THREE.PointLight('#fff1d0', 40 * r * r, 0, 2); m.add(pl) }
     if (o.ring || p === 'saturn' && o.ring !== false) { const rm = ringMesh(r); m.userData.ringMesh = rm; m.add(rm) }
     body.rotation.z = (o.tilt || (p === 'earth' ? 23.4 : 0)) * D2R;
   } else if (k === 'sphere') { m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), mat()) }
@@ -292,7 +301,7 @@ function build(sc, idx) {
 function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında büyük yazı var) -> kahraman daha yukarıda
   const m = S.hero; if (!m || !m.visible) return null;
   m.updateMatrixWorld(true);
-  const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
+  const bx = new THREE.Box3().setFromObject(m.userData.o.preset === 'sun' && m.userData.body ? m.userData.body : m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
   const c = bx.getCenter(new THREE.Vector3()), R = Math.max(.05, Math.max(sz.x, sz.y) / 2 * (m.userData.o.k === 'planet' ? .95 : 1));
   const half = Math.tan(S.cam.fov * D2R / 2), halfW = half * W / H;
   // 1) bakış noktasını kahramana yaklaştır (ekran merkezinin biraz üstü hedef)
