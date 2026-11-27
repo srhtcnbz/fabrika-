@@ -4,7 +4,7 @@ on:
     # YALNIZCA YEDEK. GitHub cron güvenilmez/gecikmeli: e8b71ee'den sonra hiç schedule çalışması tetiklenmedi.
     # Asıl tetik Cloudflare Worker (cron + Telegram webhook): workers/telegram-dispatch/README.md.
     # Worker kurulana kadar akşam komutları da görülsün diye biraz geniş: UTC 10-20 = TR 13:00-23:30.
-    - cron: "0,30 10-20 * * *"
+    - cron: "15 10-20/2 * * *"   # yedek: 2 saatte bir (asıl tetik Worker; ikisi birden her 30 dk çalışınca dakikalar bitti)
   workflow_dispatch:
     inputs:
       step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | diag | channel_show | channel_apply", default: "auto" }
@@ -16,6 +16,7 @@ permissions:
   actions: write          # /youtube komutu youtube-auth iş akışını başlatabilsin
 
 env:
+  STATE_KEY: ${{ secrets.STATE_KEY || secrets.YT_CLIENT_SECRET }}   # depolama şifresi (repo public: release dosyaları şifreli)
   PYTHONUNBUFFERED: "1"   # `| tee` arkasında günlük satır satır akar (aşama süreleri görünür)
 
 jobs:
@@ -37,7 +38,7 @@ jobs:
       TT_CLIENT_SECRET: ${{ secrets.TT_CLIENT_SECRET }}
       TT_REFRESH_DEMIRYOLU_TIKTOK: ${{ secrets.TT_REFRESH_DEMIRYOLU_TIKTOK }}
       STEP: ${{ github.event_name == 'workflow_dispatch' && inputs.step || 'auto' }}
-      TELEGRAM_UPDATE: ${{ inputs.telegram_update }}          # schedule'da boş; doluysa getUpdates/deleteWebhook yok
+      # Telegram güncellemesi env'e KONMAZ (günlükte açık yazılır): notify.py olay dosyasından (GITHUB_EVENT_PATH) okur.
       FABRIKA_TELEGRAM_WEBHOOK: ${{ vars.FABRIKA_TELEGRAM_WEBHOOK }}
     steps:
       - uses: actions/checkout@v4

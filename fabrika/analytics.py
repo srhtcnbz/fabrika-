@@ -159,7 +159,10 @@ def run(force=False):
     prev = [v for k, v in sorted(hist.items()) if k < today]
     rows = sorted(perf.values(), key=lambda p: -p["per_day"])
     total = sum(p["views"] for p in perf.values())
-    lines = [f"📊 Kanal raporu: {subs} abone" + (f" ({subs - prev[-1]:+d})" if prev else "") + f", son {len(perf)} videoda {total} izlenme"]
+    dg = notify.take_digest(meta)                       # sessiz mod: dünden bu yana üretilen/yayınlanan videolar
+    if dg:
+        storage.save_meta(meta)
+    lines = (["🗓 Son 24 saat:"] + [f"• {x}" for x in dg] + [""] if dg else []) + [f"📊 Kanal raporu: {subs} abone" + (f" ({subs - prev[-1]:+d})" if prev else "") + f", son {len(perf)} videoda {total} izlenme"]
     for p in rows[:8]:
         extra = (f", %{p['avg_pct']} izlendi" if p.get("avg_pct") else "") + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
         lines.append(f"• {p['views']} izl. ({p['per_day']:.0f}/gün){extra} - {p['title'][:45]}")

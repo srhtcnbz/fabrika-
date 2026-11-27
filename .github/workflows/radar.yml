@@ -6,6 +6,8 @@ on:
 concurrency: radar
 permissions:
   contents: write
+env:
+  STATE_KEY: ${{ secrets.STATE_KEY || secrets.YT_CLIENT_SECRET }}   # depolama şifresi (repo public: release dosyaları şifreli)
 jobs:
   radar:
     runs-on: ubuntu-latest
