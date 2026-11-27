@@ -2,8 +2,9 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-11-22
+updated: 2026-11-27
 sources:
+  - code: fabrika/storage.py
   - code: requirements-poll.txt
   - code: workers/telegram-dispatch/src/index.js
   - code: fabrika/notify.py
@@ -14,7 +15,7 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: pending
+verified_at: b1998a6
 ---
 
 # Çalışma akışı
@@ -56,9 +57,8 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 > videoda güncellenir (`fabrika/main.py:146`). `auto_publish` açıkken bu değer donar; kalite
 > geri bildirimi artık yalnızca Telegram notlarından gelir.
 
-> ⚠️ Bir video, kanalın **tüm** platformlarına yüklenmeden `published` olmaz
-> (`fabrika/main.py:198`). TikTok anahtarları eksikse video `approved` kalır, her çalışmada
-> yeniden denenir; YouTube sonucu `results` içinde tutulduğu için iki kez yüklenmez.
+> ⚠️ Video en az bir platformda yayınlandıysa ve kalan platformların kimlik bilgisi hiç yoksa `published` olur ve depodan silinir
+> (`fabrika/main.py` `publish`). Eskiden TikTok anahtarı olmadığı için YouTube'daki 14 video `approved` kalıp depoda birikmişti.
 
 > ⚠️ İş akışındaki GitHub `schedule` tetiği yalnızca yedek (`0,30 10-20 * * *`): saatlerce gecikir, e8b71ee'den sonra hiç tetiklenmedi.
 > Asıl tetik `workers/telegram-dispatch/` Cloudflare Worker'ı (cron + Telegram webhook → `workflow_dispatch`). O kurulmadan
@@ -128,4 +128,15 @@ videonun en yüksek puanlısından seçilir. Videolar birbirine benzemesin diye 
 İlgili: depolama GitHub Releases'te (`fabrika/storage.py`), çizim motoru
 `fabrika/engine.html`; bunların sayfaları henüz yok.
 
+## Depolama ve gizlilik
 
+- `fabrika/storage.py`: kuyruk, meta ve videolar GitHub Releases'ta **şifreli** (AES-256, `openssl enc -pbkdf2`) durur; anahtar `STATE_KEY`
+  (iş akışlarında `secrets.STATE_KEY || secrets.YT_CLIENT_SECRET`). Şifresiz eski dosyalar okunur, ilk kayıtta şifrelenir.
+- Telegram güncellemesi iş akışına `inputs.telegram_update` ile gelir ama env'e konmaz; `notify._event_update` `GITHUB_EVENT_PATH`'ten okur.
+- Tetikleme: asıl tetik Cloudflare Worker (her 30 dk + Telegram mesajında anında); GitHub cron yalnızca 2 saatte bir yedek.
+
+> ⚠️ Actions günlüğü job/step env değerlerini açık yazar (secret'lar hariç). Repo public iken kişisel veri (Telegram mesajı, not) env'e konmamalı.
+
+> ⚠️ Şifreli bir depolama dosyası anahtarsız okunursa `storage.NoKey` fırlar; boş kuyruk/meta gibi davranılsa ilk kayıtta tüm durum silinirdi. STATE_KEY'i değiştirmek eski dosyaları okunmaz yapar: önce eski anahtarla indirip yenisiyle yükle.
+
+> ⚠️ Private repoda ücretsiz Actions dakikası (2000/ay) Worker + GitHub cron'un ikisi birden 30 dk'da bir çalışmasıyla 27 Kasım'da bitti; tüm işler "spending limit" ile başlamadan düştü.
