@@ -2,13 +2,13 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-27
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
   - code: fabrika/ideas.py
   - code: fabrika/yt_auth.py
-verified_at: a631356
+verified_at: afa8d76
 ---
 
 # Kanal analizi

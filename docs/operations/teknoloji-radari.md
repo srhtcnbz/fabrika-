@@ -2,11 +2,11 @@
 title: Haftalık teknoloji radarı
 type: operation
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-27
 sources:
   - code: fabrika/radar.py
   - code: .github/workflows/radar.yml
-verified_at: c3c009e
+verified_at: b1998a6
 ---
 
 # Haftalık teknoloji radarı
