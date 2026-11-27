@@ -3,7 +3,8 @@ seslendirme hiçbir zaman üretimi durdurmaz.
 
 Doğallık için tüm anlatım TEK parça seslendirilir (cümleler arası tonlama kopmaz), sonra kelime zaman damgalarıyla
 sahne sınırlarından kesilir. Sahne görüntüsü konuşmadan uzunsa yalnızca o sahnenin sonuna sessizlik eklenir."""
-import asyncio, os, re, subprocess, tempfile
+import asyncio, os, re, subprocess, tempfile, time
+from .tts_models import model_chain, is_transient, retry_rounds
 import imageio_ffmpeg
 
 VOICE = os.environ.get("FABRIKA_VOICE", "tr-TR-AhmetNeural")
@@ -80,8 +81,7 @@ def _scene_spans(texts, words):
 
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODELS = [m for m in os.environ.get("FABRIKA_TTS_MODEL", "").split(",") if m] + [
-    "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]          # ana model 3.8; hata/kota olursa sıradakine geçer
+GEMINI_MODELS = model_chain(os.environ.get("FABRIKA_TTS_MODEL", ""))          # ana model 3.8; hata/kota olursa sıradakine geçer
 LAST_VOICE = [None]
 GEMINI_VOICES = ["Charon", "Puck", "Fenrir", "Orus", "Kore"]
 
@@ -112,27 +112,35 @@ def _gemini(text, path, voice=None, models=None):
     """Gemini TTS: tek parça doğal anlatım -> wav. Başarısızsa istisna. Kullanılan modeli LAST_MODEL'e yazar."""
     import base64, requests, wave
     voice, last = voice or _rotating_voice(), None
-    for model in (models or GEMINI_MODELS):
-        try:
-            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                              headers={"x-goog-api-key": GEMINI_KEY}, json=_body(model, text, voice), timeout=180)
-            if r.status_code != 200:
-                last = f"{model}: HTTP {r.status_code} {r.text[:200]}"
-                print("Gemini TTS:", last)
-                continue
-            part = next(p for p in r.json()["candidates"][0]["content"]["parts"] if "inlineData" in p)
-            data = base64.b64decode(part["inlineData"]["data"])
-            if data[:4] == b"RIFF":
-                open(path, "wb").write(data)
-            else:                                            # başlıksız 16 bit PCM, 24 kHz mono
-                with wave.open(path, "wb") as w:
-                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
-            print(f"seslendirme: Gemini {model} / {voice}")
-            LAST_VOICE[0] = voice
-            LAST_MODEL[0] = model
-            return
-        except Exception as e:
-            last = f"{model}: {type(e).__name__} {str(e)[:120]}"
+    rounds = 1 + retry_rounds(os.environ.get("FABRIKA_TTS_RETRY", "1"))
+    for rnd in range(rounds):
+        transient = False
+        for model in (models or GEMINI_MODELS):
+            try:
+                r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                                  headers={"x-goog-api-key": GEMINI_KEY}, json=_body(model, text, voice), timeout=180)
+                if r.status_code != 200:
+                    last = f"{model}: HTTP {r.status_code} {r.text[:200]}"
+                    print("Gemini TTS:", last)
+                    transient = transient or is_transient(r.status_code)
+                    continue
+                part = next(p for p in r.json()["candidates"][0]["content"]["parts"] if "inlineData" in p)
+                data = base64.b64decode(part["inlineData"]["data"])
+                if data[:4] == b"RIFF":
+                    open(path, "wb").write(data)
+                else:                                            # başlıksız 16 bit PCM, 24 kHz mono
+                    with wave.open(path, "wb") as w:
+                        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
+                print(f"seslendirme: Gemini {model} / {voice}")
+                LAST_VOICE[0] = voice
+                LAST_MODEL[0] = model
+                return
+            except Exception as e:
+                last = f"{model}: {type(e).__name__} {str(e)[:120]}"
+        if not transient or rnd == rounds - 1:
+            break
+        print("Gemini TTS: kota/sunucu hatası, 20 sn sonra tüm modeller bir kez daha denenecek")
+        time.sleep(20)
     raise RuntimeError(f"Gemini TTS olmadı ({last})")
 
 

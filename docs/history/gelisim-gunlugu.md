@@ -2,7 +2,7 @@
 title: Günlük gelişim günlüğü
 type: history
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-11-27
 sources:
   - code: fabrika/render_scenes.py
   - code: fabrika/frame_split.py
@@ -13,6 +13,8 @@ sources:
   - code: tests/test_look.py
   - code: fabrika/photos.py
   - code: tests/test_photos.py
+  - code: fabrika/tts_models.py
+  - code: tests/test_tts_models.py
 verified_at: 4e61e68
 ---
 
@@ -105,4 +107,33 @@ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki 
 
 > ⚠️ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok, fotoğraf yok): önceki realistic 298.6 sn, bu tur (altyazı bandı + biraz küçültülmüş diyagram) 259.5 sn. Fotoğraflı sahnelerde kare başı ek maliyet yaklaşık +30–70 ms (bkz. [[gorseller]]).
 > ⚠️ Fotoğraf yoksa ya da ağ kapalıysa video öncekiyle aynı çizilir; kaynak bloğu yalnızca gerçekten alınan fotoğraflar için eklenir. Telegram önizlemesi caption'ı 1000 karaktere kırpar, kaynak satırları orada görünmeyebilir (YouTube açıklaması tam alır).
+
+## 2026-11-26
+
+- Araştırma: Gemini web araması kota (429) nedeniyle çalışmadı; rapor doğrulanmamış ve konu dışı maddeler içeriyordu, kullanılmadı.
+- Uygulama: Claude Code haftalık limitte olduğundan kod değişikliği denenmedi. PR açılmadı.
+- Actions: 25 Kas akşamı ve 26 Kas gece çalıştırmalarında `generate` atlandı (poll başarılı); değerlendirilecek yeni üretim yok. PR #7 (PromptLab tarzı) 26 Kas 07:04'te birleşti; 13:00 üretimi ilk yeni tarzlı çalıştırma olacaktı.
+- **[Serhat onayı gerekir]** Gemini arama kotası için ücretli katman ya da alternatif arama kaynağı.
+
+## 2026-11-27
+
+### Ne denendi
+Gemini TTS hata yolu sağlamlaştırıldı (yeni servis/anahtar yok). Neden: araştırma Gemini TTS önizleme fiyatının/kotasının oynak olduğunu, günlüklerde ücretsiz katmanda 429 görüldüğünü söylüyor; tüm modeller 429 verince ses hemen edge-tts'ye düşüyordu.
+- `fabrika/tts_models.py` (saf yardımcı): `model_chain` (`FABRIKA_TTS_MODEL` öne eklenir, boşluk atılır, tekrar elenir), `is_transient` (429/5xx), `retry_rounds`.
+- `fabrika/tts.py` `_gemini`: tüm modeller *geçici* hata (429/5xx) verirse 20 sn bekleyip zinciri bir tur daha dener, sonra edge-tts'ye düşer. Eski davranış: `FABRIKA_TTS_RETRY=0`. Varsayılan model sırası değişmedi.
+
+### Sonuç
+- `pytest -q`: 104 geçti (4 yeni: `tests/test_tts_models.py`); `py_compile` geçti.
+- Sahte 429 yanıtıyla `_gemini`: 6 istek + 1 bekleme, sonra istisna (edge-tts yoluna geçiş korunur). 400/403 gibi kalıcı hatalarda bekleme yok.
+- `example_spec.json` yüklenip `tts.clean` ile okunuşa çevrildi (ağsız kuru çalışma); render/TTS ağ gerektirdiği için çalıştırılmadı.
+
+### Araştırmadan öneriler
+- **[Serhat onayı gerekir]** Gemini 3.8 Flash/Flash-Lite TTS tanıtım fiyatı 31 Aralık 2026'da bitiyor (rapor; fiyat sayfası teyit edilmeli). Flash-Lite model adı doğrulanmadı, zincire eklenmedi; adı kesinleşince `FABRIKA_TTS_MODEL` ile denenebilir.
+- **[Serhat onayı gerekir]** ZONOS3-Mini açık TTS yedeği: Türkçe desteği doğrulanmadı, yeni bağımlılık getirir.
+- MiniMax H3, Alibaba, Meta video modelleri: GPU/ücretli API gerektirir **[Serhat onayı gerekir]**, denenmedi.
+- TikTok Content Posting API: hesap audit'ten geçmediyse videolar özel kalır; Serhat kontrol etmeli.
+- Rapor kaynaklarının bir kısmı ikincil/doğrulanmamış; Claude fast mode kalkışı tarihi resmî changelog'dan teyit edilmeli.
+
+### Actions notları
+26 Kas 13:00 – 27 Kas 02:22 çalıştırmaları ~2 dk sürdü, `generate` yeni üretim yapmadı; render/maliyet verisi yok. PR #8 04:29 UTC'de birleşti, PR #6 (yorum izni) açık, dokunulmadı. Çoklu bulut runner havuzu nedeniyle render süresi çalıştırmadan çalıştırmaya değişebilir, izlenmeli.
 

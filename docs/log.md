@@ -35,3 +35,4 @@ Append-only. Newest entries at the bottom.
 - [2026-11-27] engine3d çökme düzeltmesi (setup tamamlanmadan render; `isReady`, `needs3d`) ve viral kalite standartları: `fabrika/standartlar.py`, `fabrika/kalite_kontrol.py`, SFX/LUFS (`music.py`), altyazı 2-4 kelime, kamera/renk geçişi. Sayfa: `subsystems/kalite-standartlari`.
 
 - 2026-11-27 — Kinetik katman (engine.html), SFX darbe ızgarası + sidechain pompa, iki geçişli loudnorm, örnek spec 10 sahneye bölündü; örnek render kalite kontrolden GEÇTİ (0 zorunlu ihlal, 0 uyarı).
+- [2026-11-27] Gemini TTS: geçici hatada (429/5xx) zincir bir tur yeniden denenir (`FABRIKA_TTS_RETRY`, 0 = eski), `fabrika/tts_models.py`. Sayfa: `history/gelisim-gunlugu`.
