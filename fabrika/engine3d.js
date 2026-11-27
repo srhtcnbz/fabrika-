@@ -175,7 +175,7 @@ function makeObject(o, i, seed) {
     else if (p === 'neptune') m.add(atmosphere(r, '#6fb0ff'));
     else if (p === 'mars') m.add(atmosphere(r * .99, '#ff9a6a'));
     else if (sun) { m.add(atmosphere(r * 1.05, '#ffb347')); const pl = new THREE.PointLight('#fff1d0', 40 * r * r, 0, 2); m.add(pl) }
-    if (o.ring || p === 'saturn' && o.ring !== false) m.add(ringMesh(r));
+    if (o.ring || p === 'saturn' && o.ring !== false) { const rm = ringMesh(r); m.userData.ringMesh = rm; m.add(rm) }
     body.rotation.z = (o.tilt || (p === 'earth' ? 23.4 : 0)) * D2R;
   } else if (k === 'sphere') { m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), mat()) }
   else if (k === 'box') { const s = o.size || [1, 1, 1]; m = new THREE.Mesh(new THREE.BoxGeometry(...s), mat()) }
@@ -300,14 +300,14 @@ function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında 
   if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
   // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
   const d = pos.distanceTo(c), frac = R / (d * halfW);
-  const ring = !!(m.userData.o.ring || m.userData.o.preset === 'saturn'), want = Math.min(title ? (ring ? .98 : .74) : (ring ? 1.08 : .84), Math.max(title ? (ring ? .9 : .62) : (ring ? .96 : .66), frac));   // halkalı gezegende halka kenardan hafif taşabilir: gövde büyük görünsün   // denetçi: 'nesne küçük, ekranın yarısı boş'
+  const ring = !!(m.userData.o.ring || m.userData.o.preset === 'saturn'), want = Math.min(title ? (ring ? .9 : .74) : (ring ? .94 : .84), Math.max(title ? (ring ? .84 : .62) : (ring ? .88 : .66), frac));   // halkalı gezegende halka kenardan hafif taşabilir: gövde büyük görünsün   // denetçi: 'nesne küçük, ekranın yarısı boş'
   if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
   // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
   const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = 0, ty = title ? .24 : .02;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
+    const tx = 0, ty = title ? .3 : .02;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };
@@ -327,6 +327,7 @@ export function render(sc, idx, u) {
     if (o.orbit) { const a = ((o.orbit.phase || 0) + (o.orbit.speed ?? 30) * u) * D2R, c = o.orbit.center || [0, 0, 0], R = o.orbit.r || 4;
       p.set(c[0] + R * Math.cos(a), c[1], c[2] + R * Math.sin(a) * (o.orbit.ry ?? 1)) }
     if (o.bob) p.y += Math.sin(u * 2.2 + base.x) * o.bob;
+    if (o.ringFade && m.userData.ringMesh) { const rf = o.ringFade === true ? {} : o.ringFade; m.userData.ringMesh.material.opacity = 1 - ease(seg(u, rf.at ?? .4, (rf.at ?? .4) + (rf.dur ?? Math.max(1, dur - 1)))) }   // halkalar gözümüzün önünde silinir
     if (o.k !== 'arrow') m.position.copy(p);
     const spin = (o.spin ?? (o.k === 'planet' ? 12 : 0)) * D2R * u;
     if (o.k === 'planet') { m.userData.body.rotation.y = spin; if (m.userData.clouds) m.userData.clouds.rotation.y = spin * 1.25 + .3 }

@@ -207,6 +207,10 @@ def _obj3d(o, i, dur):
         out["size"] = [_num(x, .02, 60, f"{w}.size") for x in _vec(o["size"], f"{w}.size")]
     if o["k"] == "planet":
         out["preset"] = o.get("preset") if o.get("preset") in PRESETS3D else "rock"
+    if o.get("ringFade"):                               # halkanın sahne içinde silinmesi (Satürn)
+        out["ringFade"] = True
+    if o.get("ring") is False:
+        out["ring"] = False
     if o["k"] == "particles":
         out["kind"] = o.get("kind") if o.get("kind") in ("stars", "bubbles", "dust", "snow") else "dust"
         out["n"] = int(_num(o.get("n", 500), 50, 3000, f"{w}.n"))

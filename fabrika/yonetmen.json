@@ -91,11 +91,11 @@
   {
    "type": "illus",
    "dur": 4,
-   "motion": "pan_up",
+   "motion": "zoom_in",
    "caption": [
     "Yarım saatte bir havuz dolusu"
    ],
-   "prompt": "A colossal waterfall of sparkling ice crystals pouring down from space into swirling golden gas clouds of a giant planet, seen from the side, immense scale, glowing mist where the ice meets the clouds, dramatic cinematic light, photorealistic",
+   "prompt": "Countless sparkling ice crystals falling like heavy glittering rain from a bright band of rings in a black sky down into swirling golden gas clouds far below, wide view from high altitude, streaks of light, immense scale, photorealistic",
    "say": "Her yarım saatte bir olimpik havuz dolusu buz kayboluyor!"
   },
   {
@@ -103,20 +103,20 @@
    "dur": 4.2,
    "env": "space",
    "caption": [
-    "300 milyon yıl sonra"
+    "300 milyon yıl sonra: halkasız"
    ],
    "objects": [
     {
      "k": "planet",
      "preset": "saturn",
-     "ring": false,
+     "ringFade": true,
      "r": 2,
      "hero": true,
      "spin": 22,
      "rot": [
-      10,
+      24,
       0,
-      8
+      10
      ]
     },
     {
