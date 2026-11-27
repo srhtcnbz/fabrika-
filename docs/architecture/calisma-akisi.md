@@ -133,6 +133,7 @@ videonun en yüksek puanlısından seçilir. Videolar birbirine benzemesin diye 
 - `fabrika/storage.py`: kuyruk, meta ve videolar GitHub Releases'ta **şifreli** (AES-256, `openssl enc -pbkdf2`) durur; anahtar `STATE_KEY`
   (iş akışlarında `secrets.STATE_KEY || secrets.YT_CLIENT_SECRET`). Şifresiz eski dosyalar okunur, ilk kayıtta şifrelenir.
 - Telegram güncellemesi iş akışına `inputs.telegram_update` ile gelir ama env'e konmaz; `notify._event_update` `GITHUB_EVENT_PATH`'ten okur.
+- `pending` video 3 günden eskiyse `publish` başında reddedilir ve depodan silinir (`_expire_pending`).
 - Tetikleme: asıl tetik Cloudflare Worker (her 30 dk + Telegram mesajında anında); GitHub cron yalnızca 2 saatte bir yedek.
 
 > ⚠️ Actions günlüğü job/step env değerlerini açık yazar (secret'lar hariç). Repo public iken kişisel veri (Telegram mesajı, not) env'e konmamalı.

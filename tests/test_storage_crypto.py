@@ -40,3 +40,16 @@ def test_event_update(tmp_path, monkeypatch):
     ev.write_text(json.dumps({"inputs": {"telegram_update": "{\"update_id\": 5}"}}), encoding="utf-8")
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(ev))
     assert notify._event_update() == "{\"update_id\": 5}"
+
+
+def test_expire_pending(monkeypatch):
+    main = __import__("pytest").importorskip("fabrika.main")
+    gone = []
+    monkeypatch.setattr(main.storage, "delete_file", gone.append)
+    monkeypatch.setattr(main.storage, "save_queue", lambda q: None)
+    q = [{"id": "a", "status": "pending", "day": "2026-10-30", "video_key": "videos/x/1.mp4"},
+         {"id": "b", "status": "pending", "day": "2099-01-01", "video_key": "videos/x/2.mp4"},
+         {"id": "c", "status": "approved", "day": "2026-10-30", "video_key": "videos/x/3.mp4"},
+         {"id": "d", "status": "pending", "day": "2026-11-21-elle", "video_key": "videos/x/4.mp4"}]
+    assert main._expire_pending(q) == 2 and gone == ["videos/x/1.mp4", "videos/x/4.mp4"]
+    assert q[1]["status"] == "pending" and q[2]["status"] == "approved"

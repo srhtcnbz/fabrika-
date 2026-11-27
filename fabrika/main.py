@@ -359,6 +359,33 @@ def review():
             notify.info(HELP)
 
 
+PENDING_DAYS = 3
+
+
+def _expire_pending(q):
+    """Onay bekleyen video 3 günden eskiyse reddedilir ve depodan silinir (eski videolar birikmesin; repo public)."""
+    today = dt.datetime.now(TR).date()
+    n = 0
+    for it in q:
+        if it.get("status") != "pending" or it.get("id") == "test":
+            continue
+        try:
+            day = dt.date.fromisoformat(str(it.get("day", ""))[:10])
+        except ValueError:
+            continue
+        if (today - day).days > PENDING_DAYS:
+            if it.get("video_key"):
+                storage.delete_file(it["video_key"])
+            it["status"] = "rejected"
+            it["note"] = f"{PENDING_DAYS} günden uzun onay bekledi, otomatik silindi"
+            it.pop("spec", None)
+            n += 1
+    if n:
+        storage.save_queue(q)
+        print(f"{n} eski bekleyen video silindi")
+    return n
+
+
 def publish():
     """Onaylı ve saati gelmiş videoları yayınla. Platform başına ilerler; kimlik bilgisi eksik platform atlanır.
     En az bir platformda yayınlandıysa ve kalanların kimlik bilgisi hiç yoksa video 'published' olur ve depodan silinir
@@ -366,6 +393,7 @@ def publish():
     q = storage.load_queue()
     chans = {c["id"]: c for c in load_channels()}
     hour = dt.datetime.now(TR).hour
+    _expire_pending(q)
     plats = (("youtube", publish_yt, "YT_REFRESH_"), ("tiktok", publish_tt, "TT_REFRESH_"))
     for it in q:
         ch = chans[it["channel"]]
