@@ -31,13 +31,13 @@ channels:
       - {name: "Zihin Oyunları", desc: "Psikoloji, algı yanılmaları ve beynimizin bize oynadığı oyunlar.", keys: ["psikoloji", "yanılsama", "illüzyon", "hafıza", "algı", "neden unut"]}
       - {name: "Gündelik Bilim", desc: "Mutfakta, evde, sokakta her gün gördüğümüz şeylerin arkasındaki bilim.", keys: ["mutfak", "yemek", "neden kabarır", "buz", "kahve", "çay"]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
-    themes: [tema_poster, hat_atolyesi, tema_radar, tema_holo, tema_arsiv]   # her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
+    themes: [tema_poster, hat_atolyesi, tema_radar, tema_arsiv]   # tema_holo çıkarıldı (27 Kas: denetçi "gezegenler yeşil tel kafes, gerçek görünmüyor");  her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
       music: true                # kodla üretilen telifsiz arka plan müziği + geçiş sesleri
       voice_name: tr-TR-AhmetNeural    # edge-tts sesi (en için: en-US-AndrewNeural)
       voice: true                # true = ücretsiz Türkçe seslendirme (edge-tts); olmazsa sessiz devam eder
-      duration_sec: 36           # PromptLab Shorts hedefi (tavan 40, spec.SHORTS_MAX_SEC)
+      duration_sec: 28           # Shorts hedefi 20-30 sn (27 Kas: 35-48 sn videolar ~1000 izlenmede takıldı)
       # fps: 24   # isteğe bağlı; varsayılan 30. 24 kare/sn Actions süresini kısaltır.
       aspect: "9:16"
       style: "çizerek anlatan bilim illüstrasyonu (blueprint)"
