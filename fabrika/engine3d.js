@@ -300,14 +300,14 @@ function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında 
   if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
   // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
   const d = pos.distanceTo(c), frac = R / (d * halfW);
-  const want = Math.min(title ? .6 : .66, Math.max(title ? .5 : .42, frac));   // denetçi: 'nesne küçük, ekranın yarısı boş'
+  const ring = !!(m.userData.o.ring || m.userData.o.preset === 'saturn'), want = Math.min(title ? (ring ? .98 : .74) : (ring ? 1.08 : .84), Math.max(title ? (ring ? .9 : .62) : (ring ? .96 : .66), frac));   // halkalı gezegende halka kenardan hafif taşabilir: gövde büyük görünsün   // denetçi: 'nesne küçük, ekranın yarısı boş'
   if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
   // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
   const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = title ? 0 : -.08, ty = title ? .38 : .2;                                                   // hedef: biraz solda, üst-orta
+    const tx = 0, ty = title ? .3 : .1;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };
@@ -345,7 +345,8 @@ export function render(sc, idx, u) {
     f = easeCam(seg(u, c.at || 0, (c.at || 0) + (c.dur || dur)));
   const pos0 = new THREE.Vector3(...(c.pos || [0, 1.5, 9])), look0 = new THREE.Vector3(...(c.look || [0, 0, 0]));
   const pos = c.to?.pos ? pos0.clone().lerp(new THREE.Vector3(...c.to.pos), f) : pos0, look = c.to?.look ? look0.clone().lerp(new THREE.Vector3(...c.to.look), f) : look0;
-  if (!c.to?.pos && !c.orbit && KG.kamera_it) pos.lerp(look, KG.kamera_it * seg(u, 0, dur));   // kamera verilmemiş/sabitse: çekim boyunca kadrajın %14'ü kadar yavaş yaklaşma
+  if (!c.to?.pos && !c.orbit && KG.kamera_it) pos.lerp(look, KG.kamera_it * seg(u, 0, dur));
+  if (!c.orbit && !c.to?.pos) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 30 * D2R * (u / Math.max(dur, .1))); pos.copy(look).add(rel) }   // kamera verilmemişse varsayılan yavaş dolanma: sahne durağan kalmasın   // kamera verilmemiş/sabitse: çekim boyunca kadrajın %14'ü kadar yavaş yaklaşma
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   if (sc.shot === 2) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 38 * D2R); rel.multiplyScalar(.8); rel.y += rel.length() * .12; pos.copy(look).add(rel) }   // açı değişimi: gerçek kesme
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes

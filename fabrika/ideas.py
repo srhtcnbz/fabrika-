@@ -83,7 +83,7 @@ HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0
 İLLÜSTRASYON SAHNESİ (illus): yapay zekâ ile üretilen fotogerçekçi tam ekran görsel + yavaş kamera hareketi:
  {"type":"illus","dur":5,"prompt":"İNGİLİZCE, çok somut sahne tarifi: kim/ne, nerede, ne yapıyor, ışık, kamera açısı","motion":"zoom_in|zoom_out|pan_left|pan_right|pan_up","caption":["kısa sahne başlığı ≤28"],"say":"..."}
  Gerçek dünyadan kişi, nesne, yer, hayvan, olay, tarihî an anlatılırken BUNU KULLAN (ör. Darwin çalışma odasında, kitabın ilk baskısı
- kitapçı vitrininde, derin denizde fener balığı). Görselde yazı OLMAZ; prompt'ta yazı/harf/tabela isteme. Ana konu net, tek ve üst-ortada olsun.
+ kitapçı vitrininde, derin denizde fener balığı). Görselde yazı OLMAZ; prompt'ta yazı/harf/tabela isteme. Yazı ya da logo çağrıştıran şeyleri de isteme (olimpik, stadyum, marka, ekran, kitap kapağı, tabela, harita, etiket): model bunlara bozuk yazı ekler. Ana konu net, tek ve üst-ortada olsun.
  Kutu/küre/silindirle gerçek nesne TAKLİT ETME: kitap, insan, hayvan, bina, gemi, alet gösterilecekse illus ya da photo kullan.
 GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en etkileyici kısmı BUNLAR olsun):
  {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["sahnenin kısa başlığı, 1 satır ≤28 karakter (ekranın üstünde etiket olur; konuşma zaten kelime kelime altyazılanır)"],"objects":[...],"camera":{...},"say":"..."}
@@ -286,7 +286,8 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
-illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt.
+illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt. Görselde bozuk yazı/logo varsa prompt'u yazı çağrıştırmayan bir sahneyle DEĞİŞTİR ve o sahnenin "src" alanını sil (yeniden üretilir).
+Puan verirken bu turda GÖRDÜĞÜN karelere puan ver; önceki turda düzeltilmiş şeyler için puan kırma. 3D sahnede ana nesne ekran genişliğinin ~%60-85'ini motor kendisi ayarlar; r ya da kamera ile oynayarak düzeltmeye çalışma.
 Kontrol et: HER NESNE anlatılan şeye gerçekten benziyor mu (kitap denildiyse kitap gibi mi? benzemiyorsa illus sahnesine çevir ya da çıkar;
 kutu/küre ile gerçek nesne taklidi KABUL ETME), yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
 çizim konuyu gerçekten anlatıyor mu, (photo / bg_photo alanlarını SİLME, search metnini değiştirme), şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.

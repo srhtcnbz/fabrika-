@@ -639,7 +639,7 @@ function s3d(sc, u, i) {
   else if (sc.type === 'outro') outroText(sc, u);
   else if (!wordCaps(sc, u) && sc.caption) caption(sc.caption, u);
   else if (sc.words && sc.caption) topTag(sc.caption, u);
-  if (sc.type === 'hook') wordCaps(sc, u, CAP_Y);
+  // 3D kancada kelime altyazısı yok: büyük kanca yazısı zaten aynı cümle (çift yazı kalabalık yapıyordu)
   ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(T[i] / TOTAL + u / TOTAL), 8);
 }
 // kelime altyazısı varken sahne başlığı küçük bir etiket olarak üstte durur
@@ -647,7 +647,7 @@ function topTag(lines, u) { const t = lines.map(plain).join(' '); ctx.save(); ct
   const w = Math.min(980, ctx.measureText(t).width + 48); ctx.fillStyle = 'rgba(6,14,26,.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 270, w, 64, 14); ctx.fill();
   ctx.strokeStyle = P.amber; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = P.amber; ctx.fillText(t, 540, 303, 940); ctx.restore() }
 // 3D üstünde kanca yazısı: ilk karede dev, kontrastlı başlık
-const HOOK_Y = 990;   // kanca/kapanış yazısı kahraman nesnenin ALTINDA (eskiden 760: gezegenin üstüne biniyordu)
+const HOOK_Y = 1130;   // kanca/kapanış yazısı kahraman nesnenin ALTINDA (eskiden 760: gezegenin üstüne biniyordu)
 function outroText(sc, u) { if (!sc.text) return; const ls = wrap(sc.text, 900, disp(76)).slice(0, 3), n = ls.length;
   const g = ctx.createLinearGradient(0, HOOK_Y - 240, 0, HOOK_Y + 240); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, HOOK_Y - 240, W, 480);
   ls.forEach((l, k) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 36; richLine(l, 540, HOOK_Y + (k - (n - 1) / 2) * 96, disp(76), 'center', eo(seg(u, .15 + k * .2, .7 + k * .2)), P.amber, P.white); ctx.restore() }) }
