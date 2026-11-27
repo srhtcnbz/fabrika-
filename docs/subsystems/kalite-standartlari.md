@@ -41,7 +41,8 @@ El ile: `python -m fabrika.kalite_kontrol video.mp4 [--spec spec.json] [--json r
 > ⚠️ Altyazı/ilk metin süreleri videodan değil spec zamanlamasından denetlenir (`--spec`); video üstünde yalnızca ses/görüntü ölçülür.
 
 ## Kinetik katman ve ses darbesi (örnek render doğrulaması)
-- `standartlar.KINETIK`: sahne başından itibaren her 0.5 sn'de ortak darbe ızgarası. `engine.html kinetik()` punch-zoom + sarsıntı + sıcak flaş + sürekli yumuşak salınım uygular (60 ms atak: kesim sanılmaz); videonun ~%72'sinde yoğunluk zirvesi (`doruk`).
+- `standartlar.KINETIK`: sahne başından itibaren her 0.5 sn'de ortak darbe ızgarası. `engine.html kinetik()` punch-zoom + sürekli yumuşak salınım uygular (60 ms atak: kesim sanılmaz); videonun ~%72'sinde yoğunluk zirvesi (`doruk`).
+- Sarsıntı (`sarsinti_px`) ve flaş (`flas`, `sahne_basi_flas`) 2026-11-27'de KAPATILDI (değerler 0; yeniden açmak için standartlar.KINETIK).
 - `music.make_sfx` aynı ızgarada boom/tık vurur; `music.mix` SFX ile ses/müziği sidechain "pompalar" -> her vuruş net RMS sıçraması (`ses_vurus`).
 - `music._loudnorm_2pass`: ön sıkıştırma/limiter + iki geçişli doğrusal loudnorm + son limiter. Darbeli karışımda limiter ~2 LU düşürdüğü için `norm_I=-10.5` (ölçülen ≈ -14, hedef -12±2.5). Hazır m4a mux'ta yeniden AAC'lenmez (TP şişmesi).
 - Müzikte son akor sönmez (fade-out yok): bitişte sessizlik yok.
