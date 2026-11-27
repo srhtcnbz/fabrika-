@@ -1,6 +1,6 @@
 """Telifsiz, kodla üretilen arka plan müziği + sahne geçiş sesleri (whoosh), seslendirmenin altında otomatik kısılır.
 Her video için konuya göre farklı ton/akor sırası seçilir (tohum = başlık). Hata olursa None döner, video sessiz müziksiz devam eder."""
-import hashlib, subprocess, tempfile, wave
+import hashlib, json, subprocess, tempfile, wave
 import numpy as np
 import imageio_ffmpeg
 from . import standartlar
@@ -168,27 +168,63 @@ def normalize(path):
         return path
 
 
+VOICE_LUFS = -16.0      # seslendirme önce bu seviyeye çekilir
+BED_UNDER_DB = 18.0     # müzik yatağı sesin bu kadar altında (konuşma sırasında ayrıca kısılır)
+SFX_UNDER_DB = 15.0     # efekt vuruşları sesin bu kadar altında; sesi ASLA bastırmaz
+VMR_MIN_DB = 12.0       # kalite kapısı: konuşma ile arka plan arası en az bu kadar fark
+LAST_MIX = {}
+
+
+def _lufs(path):
+    """Entegre ses yüksekliği (LUFS). Ölçülemezse None."""
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    r = subprocess.run([ff, "-hide_banner", "-nostats", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    try:
+        v = float(json.loads(r.stderr[r.stderr.rindex("{"):])["input_i"])
+        return v if v > -70 else None
+    except Exception:
+        return None
+
+
+def _gain(path, target):
+    """target LUFS'e ulaşmak için gereken dB kazanç (ölçülemezse 0)."""
+    v = _lufs(path)
+    return 0.0 if v is None else max(-30.0, min(30.0, target - v))
+
+
 def mix(music_path, voice_path, sfx_path=None):
-    """Müziği seslendirmenin altına yerleştirir (konuşurken otomatik kısılır). İkisinden biri yoksa diğerini döndürür.
-    SFX vuruşları ses/müziği kısa süre 'pompalar' (sidechain) -> her vuruş net RMS sıçraması (ses_vurus kuralı)."""
+    """Konuşma önde, müzik ve efekt arkada. Her iz önce ÖLÇÜLÜR ve hedef seviyeye çekilir:
+    ses -16 LUFS (yüksek geçiren + hafif kompresör + netlik), müzik 18 dB altında ve konuşurken ~8 dB daha kısılır,
+    efekt 9 dB altında; efekt sesi bastırmaz. Sonuç ses/arka plan farkı (VMR) LAST_MIX'e yazılır."""
     if not music_path:
         return voice_path
     d = tempfile.mkdtemp()
-    raw, out = f"{d}/mix.wav", f"{d}/mix.m4a"
+    raw, out, bed = f"{d}/mix.wav", f"{d}/mix.m4a", f"{d}/bed.wav"
     ff = imageio_ffmpeg.get_ffmpeg_exe()
+    LAST_MIX.clear()
     try:
         if voice_path:
-            flt = ("[0:a]volume=0.32[m];[1:a]aresample=44100,asplit[v1][v2];"
-                   "[m][v1]sidechaincompress=threshold=0.015:ratio=12:attack=10:release=450[md];")
+            gv, gm = _gain(voice_path, VOICE_LUFS), _gain(music_path, VOICE_LUFS - BED_UNDER_DB)
+            vchain = (f"aresample=44100,volume={gv:.2f}dB,highpass=f=80,"
+                      "acompressor=threshold=-22dB:ratio=4:attack=5:release=120:makeup=1,"
+                      "equalizer=f=3200:t=q:w=1.2:g=3,equalizer=f=250:t=q:w=1:g=-2")
+            flt = (f"[1:a]{vchain},asplit[v1][v2];[0:a]aresample=44100,volume={gm:.2f}dB[m];"
+                   "[m][v1]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350:makeup=1[md];")
             ins = ["-i", music_path, "-i", voice_path]
             if sfx_path:
+                gs = _gain(sfx_path, VOICE_LUFS - SFX_UNDER_DB)
                 ins += ["-i", sfx_path]
-                flt += ("[2:a]aresample=44100,volume=1.3,asplit=3[s1][s2][s3];[v2][s1]sidechaincompress=threshold=0.01:ratio=4:attack=1:release=110[vd];"
-                        "[md][s2]sidechaincompress=threshold=0.01:ratio=4:attack=1:release=110[mdd];"
-                        "[mdd][vd][s3]amix=inputs=3:duration=longest:normalize=0[a]")
+                flt += (f"[2:a]aresample=44100,volume={gs:.2f}dB[s];[md][s]amix=inputs=2:duration=longest:normalize=0,asplit[b1][b2];"
+                        "[b1][v2]amix=inputs=2:duration=longest:normalize=0[a]")
             else:
-                flt += "[md][v2]amix=inputs=2:duration=longest:normalize=0[a]"
-            subprocess.run([ff, "-y", "-v", "error", *ins, "-filter_complex", flt, "-map", "[a]", "-ar", "44100", raw], check=True)
+                flt += "[md]asplit[b1][b2];[b1][v2]amix=inputs=2:duration=longest:normalize=0[a]"
+            subprocess.run([ff, "-y", "-v", "error", *ins, "-filter_complex", flt, "-map", "[a]", "-ar", "44100", raw,
+                            "-map", "[b2]", "-ar", "44100", bed], check=True)
+            lv, lb = _lufs(voice_path), _lufs(bed)
+            if lv is not None and lb is not None:          # ses hedefe çekildiği için konuşma seviyesi = VOICE_LUFS
+                LAST_MIX.update(vmr_db=round(VOICE_LUFS - lb, 1), voice_in=lv, bed=lb)
+                print(f"ses karışımı: konuşma {VOICE_LUFS} LUFS, arka plan {lb} LUFS -> fark {LAST_MIX['vmr_db']} dB")
         else:
             subprocess.run([ff, "-y", "-v", "error", "-i", music_path, "-af", "volume=0.8", "-ar", "44100", raw], check=True)
         _loudnorm_2pass(raw, out)

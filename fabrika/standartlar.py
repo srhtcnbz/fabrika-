@@ -129,7 +129,8 @@ SEVIYE = {
     "format_9x16": "zorunlu", "sure": "zorunlu", "ilk_kare_hareket": "zorunlu", "ilk_metin": "zorunlu",
     "ilk_ses": "zorunlu", "cekim_suresi": "zorunlu", "saniye_hareket": "zorunlu", "kamera_hareketi": "zorunlu",
     "altyazi_kelime": "zorunlu", "altyazi_stil": "tavsiye", "lufs": "zorunlu", "sessizlik": "zorunlu",
-    "ses_vurus": "zorunlu", "merak_dongusu": "zorunlu", "doruk": "tavsiye", "loop": "tavsiye",
+    "ses_vurus": "tavsiye",   # zorunlu iken karışım SFX ile sesi bastırıyordu (konuşma arka planın 13 dB altına düştü)
+    "merak_dongusu": "zorunlu", "doruk": "tavsiye", "loop": "tavsiye",
     "sahne_cesitliligi": "tavsiye", "izlenebilirlik_tek_fikir": "zorunlu",
 }
 
