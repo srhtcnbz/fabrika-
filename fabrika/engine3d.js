@@ -307,7 +307,7 @@ function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında 
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = 0, ty = title ? .3 : .1;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
+    const tx = 0, ty = title ? .24 : .02;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };

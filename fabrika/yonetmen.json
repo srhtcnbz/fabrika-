@@ -59,39 +59,13 @@
    "say": "Satürn'ün halkaları yok oluyor!"
   },
   {
-   "type": "s3d",
+   "type": "illus",
    "dur": 3.5,
-   "env": "space",
+   "motion": "pan_left",
    "caption": [
     "Halkalar kaya değil, buz"
    ],
-   "objects": [
-    {
-     "k": "planet",
-     "preset": "saturn",
-     "r": 2,
-     "hero": true,
-     "spin": 30,
-     "rot": [
-      32,
-      0,
-      -14
-     ]
-    },
-    {
-     "k": "particles",
-     "kind": "dust",
-     "n": 900
-    }
-   ],
-   "camera": {
-    "pos": [
-     -6,
-     0.5,
-     6
-    ],
-    "orbit": 80
-   },
+   "prompt": "View skimming just above Saturn's vast flat rings stretching to the horizon like an endless glittering plain made of countless tiny ice particles, the enormous golden striped globe of Saturn rising at the left, black starry sky, sharp sunlight, photorealistic NASA Cassini style",
    "say": "Bu halkalar kaya değil, milyarlarca buz parçası."
   },
   {
@@ -117,21 +91,48 @@
   {
    "type": "illus",
    "dur": 4,
-   "motion": "zoom_out",
+   "motion": "pan_up",
    "caption": [
-    "Yarım saatte bir havuz"
+    "Yarım saatte bir havuz dolusu"
    ],
-   "prompt": "Aerial view of an Olympic swimming pool filled to the brim with a deep heap of crushed ice cubes, no water visible, lane ropes half buried in ice, empty stadium at night under floodlights, no signs, photorealistic",
+   "prompt": "A colossal waterfall of sparkling ice crystals pouring down from space into swirling golden gas clouds of a giant planet, seen from the side, immense scale, glowing mist where the ice meets the clouds, dramatic cinematic light, photorealistic",
    "say": "Her yarım saatte bir olimpik havuz dolusu buz kayboluyor!"
   },
   {
-   "type": "illus",
+   "type": "s3d",
    "dur": 4.2,
-   "motion": "zoom_in",
+   "env": "space",
    "caption": [
     "300 milyon yıl sonra"
    ],
-   "prompt": "The planet Saturn completely without rings, a bare pale golden gas giant with soft cloud bands, alone in dark empty space with distant stars, lonely mood, photorealistic NASA style",
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "ring": false,
+     "r": 2,
+     "hero": true,
+     "spin": 22,
+     "rot": [
+      10,
+      0,
+      8
+     ]
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 1200
+    }
+   ],
+   "camera": {
+    "pos": [
+     5,
+     1,
+     9
+    ],
+    "orbit": -70
+   },
    "say": "NASA'ya göre halkalar üç yüz milyon yılda tamamen bitebilir."
   },
   {
@@ -148,10 +149,19 @@
      "hero": true,
      "spin": 20,
      "rot": [
-      14,
+      30,
       0,
-      6
+      -18
      ]
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.3,
+     "orbit": {
+      "r": 6,
+      "speed": 50
+     }
     },
     {
      "k": "particles",
@@ -161,17 +171,11 @@
    ],
    "camera": {
     "pos": [
-     2,
-     1.5,
-     8
+     -6,
+     4,
+     9
     ],
-    "to": {
-     "pos": [
-      -2,
-      3,
-      15
-     ]
-    }
+    "orbit": 90
    }
   }
  ]
