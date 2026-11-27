@@ -48,7 +48,7 @@ Gerçek dışı/uydurma bilgi verme; emin olmadığın rakamı yazma."""
     return _json(_ask(prompt))
 
 
-DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-7, "say" = o sahnenin seslendirme cümlesi):
+DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-5, "say" = o sahnenin seslendirme cümlesi):
 - hook:    {"type":"hook","dur":3.4,"lines":["EN FAZLA 4 satır","her biri ≤18 karakter"],"sub":"≤34 karakter alt başlık","say":"..."}
    HOOK'A MUTLAKA 3D ARKA PLAN VER (ilk kare aksiyonla açılsın): hook'a s3d gibi "env", "objects" (ve istersen "camera") ekle,
    ör. {"type":"hook",...,"env":"space","objects":[{"k":"planet","preset":"venus","r":1.6,"spin":-15}],"camera":{"pos":[0,0.5,5],"to":{"pos":[0,0.3,3.6]}}}.
@@ -105,12 +105,16 @@ GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sah
   b) diagram "elements" içinde 2B kart: {"k":"photo","search":"...","x":520,"y":10,"w":360,"h":260,"at":1} (x,y çizim alanında sol-üst; modelin üstüne bindirme, boş köşeye koy)
   c) sahne alanı "bg_photo": "..." (hook-3D'siz / diagram / compare / fact): koyulaştırılmış, yavaş yakınlaşan fotoğraf arka plan; yazılar okunur kalır. Videoda en çok 1 tane.
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
- Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 8-22 kelime. Sembol, kısaltma, parantez KULLANMA;
+ Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 8-12 sahne, toplam 22-40 sn). Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
 KURALLAR: ilk sahne hook, son sahne outro. Konuyu GERÇEKÇİ göstermek için EN AZ 2 s3d sahnesi kullan; mekanizma/kesit anlatımı gerekiyorsa diagram ekle.
  s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
 PROMPT LAB TARZI: hook'un ilk 2 saniyesi görsel bütçedir — tek güçlü hareketli nesne t=0'da zaten hareket etsin (env+objects+camera, camera.dur yaklaşık 2, spin/orbit/move at=0). Logo, başlık kartı veya sadece gecikmeli yazı YASAK; yazı görselin üstüne gelsin. Başlık (title) kancanın kendisi olsun; seri adını ve #Shorts'u title'a YAZMA (açıklamaya otomatik eklenir).
  Tercih edilen kanca türleri (konu uyuyorsa bunlardan birini seç): YA ŞÖYLE OLSAYDI, BOYUT KARŞILAŞTIRMA / sayı şoku, MİT ve GERÇEK, SIRALAMA (geri sayım veya sıralama). Uzak tarih analojisi ve 10 dakikalık anlatıdan kaçın.
+VİRAL KALİTE STANDARTLARI (fabrika/standartlar.py; render sonrası otomatik denetlenir):
+ - İlk cümle (hook say) tek bir soru ya da koşuldur ("Ya ... olsaydı?", "Peki ... ne olur?"); hook satırları toplam 4-8 kelime.
+ - Her 6-8 saniyede yeni bir soru/rakam/dönüş ("Ama...", "Peki neden?") koy; ilk 3 saniye bile hareketle dolu olsun.
+ - Son sahne kısa bir punchline (son cümle ≤1.5 sn, 6 kelime altı) ya da ilk cümleye bağlanan döngü cümlesi olsun.
 HER diagram sahnesinde en az bir hareketli eleman (move) olsun: konunun mekanizmasını hareketle göster (kayma, dönme, salınım, akış).
 Diyagram gerçekten konuyu ÇİZEREK anlatsın (kesit, akış, kuvvet okları); şekiller dolu malzeme kullansın (solid/stones/earth/hatch), elemanlar sahne alanını aşmasın, birbirinin üstüne binmesin.
 Yazılar kısa olsun: hook satırı ≤18, altyazı satırı ≤28 karakter."""

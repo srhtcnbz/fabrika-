@@ -27,6 +27,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 - [[maskot]] -- Prizma: konuşmayla senkron ağızlı kanal maskotu
 - [[kanal-yapisi]] -- seriler, oynatma listeleri, Fabrika + Grokbot ortak yapı
 - [[kanal-analizi]] -- YouTube verisiyle günlük rapor ve izleyiciden öğrenme
+- [[kalite-standartlari]] -- viral Shorts ölçülebilir kalite eşikleri + render sonrası otomatik kalite kontrol
 - [[gorsel-temalar]] -- her gün farklı görsel tema (poster, radar, hologram, arşiv, blueprint)
 - [[seslendirme]] -- doğal Türkçe seslendirme, sahne senkronu, ses karışımı
 - [[3d-motor]] -- three.js ile gerçekçi 3D sahneler (s3d): ortamlar, gezegenler, hareket, hız

@@ -56,3 +56,5 @@ fonksiyonudur, saat kullanılmaz; kare kare render deterministiktir.
 > Önemli hiçbir yazıyı y>1400'e ya da sağ kenara koyma.
 
 
+
+> ⚠️ `render()` yalnızca `setup()` bittikten sonra çağrılabilir (`E3.isReady()`); aksi halde net hata atar. Objesiz `hook` sahnesi `defaultHook3d` ile 3B'ye döner; bu yüzden `init` önce `defaultHook3d`'yi uygular, sonra setup ihtiyacını hesaplar (eskiden `rpass` tanımsız kalıp çöküyordu). Görsel kalite ayarları: [[kalite-standartlari]].

@@ -3,6 +3,7 @@ Her video için konuya göre farklı ton/akor sırası seçilir (tohum = başlı
 import hashlib, subprocess, tempfile, wave
 import numpy as np
 import imageio_ffmpeg
+from . import standartlar
 
 SR = 44100
 # akor dizileri (yarım ton, A=0'a göre): sakin-merak uyandıran, teknik belgesel havası
@@ -43,7 +44,8 @@ def make(spec, title=""):
             a, b = int(i * bar * SR), min(n, int((i + 1) * bar * SR + 0.6 * SR))
             tt = t[a:b] - t[a]
             semi = root + prog[i % len(prog)]
-            env = np.minimum(1, tt / 0.8) * np.minimum(1, np.maximum(0, (tt[-1] - tt)) / 0.6 + 0.0)
+            tail = 1.0 if b >= n else np.minimum(1, np.maximum(0, (tt[-1] - tt)) / 0.6)     # son akor sönmez: kesik bitiş (fade-out yok)
+            env = np.minimum(1, tt / 0.8) * tail
             freqs = [_note(semi, -1), _note(semi + 7, -1), _note(semi + 12, -1), _note(semi + 15 + (0 if i % 2 else 1), -1)]
             mix[a:b] += 0.55 * _pad(tt, freqs, env)
             i += 1
@@ -81,8 +83,10 @@ def make(spec, title=""):
             noise = rng.standard_normal(L)
             sw = np.sin(np.linspace(0, np.pi, L)) ** 2
             mix[a:a + L] += 0.22 * _lowpass(noise, 0.06) * sw * 6
-        mix[: int(0.5 * SR)] *= np.linspace(0, 1, int(0.5 * SR))
-        mix[-int(1.2 * SR):] *= np.linspace(1, 0, int(1.2 * SR))
+        # standart: ilk 0.3 sn'de ses var, bitiş kesik (fade-out yok -> son 0.3 sn RMS >= -30 dB); yalnızca klik önleyen 30 ms rampa
+        ramp = int(0.03 * SR)
+        mix[:ramp] *= np.linspace(0, 1, ramp)
+        mix[-ramp:] *= np.linspace(1, 0, ramp)
         mix = mix / (np.max(np.abs(mix)) + 1e-9) * 0.6
         path = f"{tempfile.mkdtemp()}/music.wav"
         with wave.open(path, "wb") as w:
@@ -94,21 +98,100 @@ def make(spec, title=""):
         return None
 
 
-def mix(music_path, voice_path):
-    """Müziği seslendirmenin altına yerleştirir (konuşurken otomatik kısılır). İkisinden biri yoksa diğerini döndürür."""
+def make_sfx(spec):
+    """Kinetik darbe ızgarasında (standartlar.KINETIK.aralik_s, sahne başından) her vuruşta: alt bas 'boom' + tık patlaması (görüntüdeki punch-zoom/flaşla aynı an).
+    Sahne başlarında daha güçlü boom + kesimden önce yükselen whoosh. Müzik gibi seslendirmenin altında KISILMAZ (mix içinde ayrı iz). wav yolu ya da None."""
+    try:
+        K = standartlar.KINETIK
+        durs = [float(s["dur"]) for s in spec["scenes"]]
+        n = int((sum(durs) + 0.5) * SR)
+        out = np.zeros(n)
+        rng = np.random.default_rng(7)
+        tc = 0.0
+        for d in durs:
+            k = 0
+            while k * K["aralik_s"] < d - 0.05:
+                a = int((tc + k * K["aralik_s"]) * SR)
+                L = min(n - a, int(0.38 * SR))
+                if L > 0:
+                    tt = np.arange(L) / SR
+                    big = 1.0 if k == 0 else (0.85 if k % 2 == 0 else 0.7)
+                    f0 = 52 if k % 2 == 0 else 70
+                    boom = np.sin(2 * np.pi * (f0 + 95 * np.exp(-tt * 30)) * tt) * np.exp(-tt * 10)
+                    hit = _lowpass(rng.standard_normal(L), 0.5) * np.exp(-tt * 55)
+                    out[a:a + L] += big * (0.9 * boom + 0.45 * hit)
+                k += 1
+            if tc > 0:                                           # kesime yükselen whoosh (tepe kesim anında)
+                w0, wl = int((tc - 0.4) * SR), int(0.4 * SR)
+                if w0 >= 0:
+                    sw = np.linspace(0, 1, wl) ** 2
+                    out[w0:w0 + wl] += 0.30 * _lowpass(rng.standard_normal(wl), 0.07) * sw * 7
+            tc += d
+        out = np.tanh(out * 1.6)                                 # yumuşak kırpma: tepe/RMS oranı düşer, vuruşlar kısıtlanmadan yüksek duyulur
+        out = out / (np.max(np.abs(out)) + 1e-9) * 0.8
+        path = f"{tempfile.mkdtemp()}/sfx.wav"
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes((out * 32767).astype(np.int16).tobytes())
+        return path
+    except Exception as e:
+        print(f"sfx üretilemedi ({type(e).__name__})")
+        return None
+
+
+def _loudnorm_2pass(src, out):
+    """İki geçişli (doğrusal) loudnorm + tepe sınırlayıcı: tek geçiş darbeli (SFX'li) karışımda hedefin altında kalıyor / TP aşıyor."""
+    import json, re
+    ff, n = imageio_ffmpeg.get_ffmpeg_exe(), standartlar.SES
+    tgt = f"I={n['norm_I']}:TP={n['norm_TP']}:LRA={n['norm_LRA']}"
+    lim = subprocess.run([ff, "-y", "-v", "error", "-i", src, "-af", "alimiter=limit=0.6:attack=2:release=40:level=disabled", f"{src}.lim.wav"], capture_output=True)
+    if lim.returncode == 0:
+        src = f"{src}.lim.wav"                              # darbeler önce sınırlanır: yoksa tepe, hedef gürlüğe ulaşmayı engeller
+    r = subprocess.run([ff, "-hide_banner", "-nostats", "-i", src, "-af", f"loudnorm={tgt}:print_format=json", "-f", "null", "-"], capture_output=True, text=True)
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr, re.S)
+    d = json.loads(m.group(0))
+    flt = (f"loudnorm={tgt}:measured_I={d['input_i']}:measured_TP={d['input_tp']}:measured_LRA={d['input_lra']}:measured_thresh={d['input_thresh']}"
+           f":offset={d['target_offset']}:linear=true,alimiter=limit=0.62:level=disabled,aresample=44100")
+    subprocess.run([ff, "-y", "-v", "error", "-i", src, "-af", flt, "-c:a", "aac", "-b:a", "256k", out], check=True)
+
+
+def normalize(path):
+    """Tek iz için standart ses seviyesi (LUFS/TP/LRA hedefi standartlar.SES). Hata olursa girdiyi döndürür."""
+    if not path:
+        return path
+    out = f"{tempfile.mkdtemp()}/norm.m4a"
+    try:
+        _loudnorm_2pass(path, out)
+        return out
+    except Exception as e:
+        print(f"ses normalizasyonu başarısız ({type(e).__name__})")
+        return path
+
+
+def mix(music_path, voice_path, sfx_path=None):
+    """Müziği seslendirmenin altına yerleştirir (konuşurken otomatik kısılır). İkisinden biri yoksa diğerini döndürür.
+    SFX vuruşları ses/müziği kısa süre 'pompalar' (sidechain) -> her vuruş net RMS sıçraması (ses_vurus kuralı)."""
     if not music_path:
         return voice_path
-    out = f"{tempfile.mkdtemp()}/mix.m4a"
+    d = tempfile.mkdtemp()
+    raw, out = f"{d}/mix.wav", f"{d}/mix.m4a"
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     try:
         if voice_path:
             flt = ("[0:a]volume=0.32[m];[1:a]aresample=44100,asplit[v1][v2];"
-                   "[m][v1]sidechaincompress=threshold=0.015:ratio=12:attack=10:release=450[md];"
-                   "[md][v2]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100[a]")
-            subprocess.run([ff, "-y", "-v", "error", "-i", music_path, "-i", voice_path, "-filter_complex", flt,
-                            "-map", "[a]", "-c:a", "aac", "-b:a", "160k", out], check=True)
+                   "[m][v1]sidechaincompress=threshold=0.015:ratio=12:attack=10:release=450[md];")
+            ins = ["-i", music_path, "-i", voice_path]
+            if sfx_path:
+                ins += ["-i", sfx_path]
+                flt += ("[2:a]aresample=44100,volume=1.3,asplit=3[s1][s2][s3];[v2][s1]sidechaincompress=threshold=0.01:ratio=4:attack=1:release=110[vd];"
+                        "[md][s2]sidechaincompress=threshold=0.01:ratio=4:attack=1:release=110[mdd];"
+                        "[mdd][vd][s3]amix=inputs=3:duration=longest:normalize=0[a]")
+            else:
+                flt += "[md][v2]amix=inputs=2:duration=longest:normalize=0[a]"
+            subprocess.run([ff, "-y", "-v", "error", *ins, "-filter_complex", flt, "-map", "[a]", "-ar", "44100", raw], check=True)
         else:
-            subprocess.run([ff, "-y", "-v", "error", "-i", music_path, "-af", "volume=0.8", "-c:a", "aac", "-b:a", "160k", out], check=True)
+            subprocess.run([ff, "-y", "-v", "error", "-i", music_path, "-af", "volume=0.8", "-ar", "44100", raw], check=True)
+        _loudnorm_2pass(raw, out)
         return out
     except Exception as e:
         print(f"ses karıştırma başarısız ({type(e).__name__}), yalnızca seslendirme")

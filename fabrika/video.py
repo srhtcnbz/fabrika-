@@ -78,12 +78,36 @@ def _render_blueprint(ch, idea):
         except Exception as e:
             print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
     spec["mascot"] = ch["video"].get("mascot", True)
+    from . import music, standartlar
     if ch["video"].get("music", True):
-        from . import music
-        audio = music.mix(music.make(spec, idea.get("title", "")), audio)
+        audio = music.mix(music.make(spec, idea.get("title", "")), audio, music.make_sfx(spec))   # müzik + kesimlerde SFX vuruşu + LUFS normalizasyonu
+    elif audio:
+        audio = music.normalize(audio)                          # müziksiz de aynı ses seviyesi standardı
+    idea["kalite_spec"] = standartlar.kontrol_spec(spec)         # render öncesi spec denetimi (tts süreleri uygulanmış)
     out = f"{tempfile.mkdtemp()}/final.mp4"
     with phase("render"):
-        return render_scenes.render_spec(spec, out, audio)
+        clip = render_scenes.render_spec(spec, out, audio)
+    _kalite_kapisi(ch, idea, clip, spec)
+    return clip
+
+
+def _kalite_kapisi(ch, idea, clip, spec):
+    """Render sonrası otomatik kalite kontrol (ffprobe/ffmpeg). video.quality_gate: warn (varsayılan, yalnızca uyarı) | fail (eşik altı = hata)
+    | off. Ölçüm hatası üretimi asla durdurmaz (fail-open); sonuç idea["kalite"] içinde özetlenir."""
+    mode = ch["video"].get("quality_gate", "warn")
+    if mode == "off":
+        return
+    try:
+        from . import kalite_kontrol
+        rap = kalite_kontrol.olc(clip, spec)
+    except Exception as e:
+        print(f"kalite kontrol ölçülemedi ({type(e).__name__}: {str(e)[:120]})")
+        return
+    kotu = [r for r in rap["sonuclar"] if r["durum"] != "gecti"]
+    idea["kalite"] = dict(gecti=rap["gecti"], ihlal=[f"{r['id']}:{r['durum']}" for r in kotu])
+    kalite_kontrol.yazdir(rap)
+    if mode == "fail" and not rap["gecti"]:
+        raise RuntimeError("kalite kapısı: zorunlu standart(lar) sağlanmadı: " + ", ".join(r["id"] for r in kotu if r["durum"] == "basarisiz"))
 
 
 def _render_ai(ch, idea):

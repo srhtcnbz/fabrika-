@@ -5,13 +5,21 @@ import { EffectComposer } from './vendor/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from './vendor/jsm/postprocessing/ShaderPass.js';
 import { RGBELoader } from './vendor/jsm/loaders/RGBELoader.js';
 
 const W = 1080, H = 1920, D2R = Math.PI / 180, RS = .72;   // RS: iç render ölçeği (yazılımsal WebGL hızı için), 2D katmanda 1080x1920'ye büyütülür
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 };
 const seg = (t, a, b) => clamp((t - a) / Math.max(1e-6, b - a));
-let renderer, composer, bloom, rpass, canvas, PAL = {}, TH = {};
+let renderer, composer, bloom, rpass, grade, canvas, PAL = {}, TH = {}, KG = {};   // KG: fabrika/standartlar.py GORSEL (spec.kalite.gorsel)
+const GRADE = {   // renk/kontrast derecelendirme + vinyet (OutputPass'ten sonra, görüntü uzayında)
+  uniforms: { tDiffuse: { value: null }, contrast: { value: 1 }, saturation: { value: 1 }, vignette: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float contrast, saturation, vignette; varying vec2 vUv;' +
+    'void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(.2126,.7152,.0722)); vec3 g = mix(vec3(l), c.rgb, saturation);' +
+    'g = (g - .5) * contrast + .5; float d = distance(vUv, vec2(.5)); g *= 1.0 - vignette * smoothstep(.35, .85, d); gl_FragColor = vec4(clamp(g, 0., 1.), c.a); }'
+};
 const A = {};   // gerçek dokular (NASA Dünya/Ay haritaları) ve HDRI ışık ortamları (Poly Haven, CC0)
 
 // ---------- gürültü (tohumlu 3D değer gürültüsü, küre üstünde dikişsiz doku için)
@@ -117,9 +125,12 @@ function environment(scene, env, seed) {
     scene.background = new THREE.Color('#02030a'); scene.add(points('stars', 2500, seed));
     L.sun = new THREE.DirectionalLight('#fff4e0', 3.2); L.sun.position.set(-8, 3, 6); scene.add(L.sun, new THREE.AmbientLight('#4060a0', .12));
     if (TH.cold) { scene.background = new THREE.Color('#000'); L.sun.color.set('#cfe6ff'); const rim = new THREE.DirectionalLight('#7fb8ff', 2.5); rim.position.set(6, 2, -8); scene.add(rim) }
+    else if (KG.kenar_isigi) { const rim = new THREE.DirectionalLight('#6aa8ff', 1.1); rim.position.set(7, 2.5, -8); scene.add(rim) }   // arkadan kenar ışığı: nesne arka plandan ayrılır (derinlik)
   } else if (env === 'ocean') {
     scene.background = new THREE.Color('#03243a'); scene.fog = new THREE.FogExp2('#06395a', .06);
-    L.sun = new THREE.DirectionalLight('#bfe8ff', 2.2); L.sun.position.set(2, 10, 3); scene.add(L.sun, new THREE.HemisphereLight('#3fa7d6', '#02121e', 1.1));
+    L.sun = new THREE.DirectionalLight('#bfe8ff', 2.2); L.sun.position.set(2, 10, 3);
+    if (KG.golge) { L.sun.castShadow = true; L.sun.shadow.mapSize.set(KG.golge_harita || 1024, KG.golge_harita || 1024); Object.assign(L.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 40 }); L.sun.shadow.bias = -.0005 }
+    scene.add(L.sun, new THREE.HemisphereLight('#3fa7d6', '#02121e', 1.1));
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 120, 120), new THREE.MeshStandardMaterial({ color: '#8a7d5f', roughness: 1 }));
     const pos = floor.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, (fbm(pos.getX(i) * .15, pos.getY(i) * .15, 0, seed, 4) - .5) * 2.4);
     floor.geometry.computeVertexNormals(); floor.rotation.x = -Math.PI / 2; floor.position.y = -4; floor.receiveShadow = true; scene.add(floor);
@@ -129,7 +140,7 @@ function environment(scene, env, seed) {
   } else if (env === 'sky') {
     scene.add(skyDome('#3a7bd5', '#e9d8b4')); scene.fog = new THREE.Fog('#d8d2c0', 30, 140);
     if (A.envSky) { scene.environment = A.envSky; scene.environmentIntensity = .7 }
-    L.sun = new THREE.DirectionalLight('#fff1d6', 3); L.sun.position.set(-10, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(1024, 1024);
+    L.sun = new THREE.DirectionalLight('#fff1d6', 3); L.sun.position.set(-10, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(KG.golge_harita || 1024, KG.golge_harita || 1024);
     Object.assign(L.sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 120 }); scene.add(L.sun, new THREE.HemisphereLight('#bcd7ff', '#6b5a3e', 1.2));
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400, 160, 160), new THREE.MeshStandardMaterial({ color: '#c2a878', roughness: 1 }));
     const pos = ground.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, (fbm(pos.getX(i) * .03, pos.getY(i) * .03, 0, seed, 4) - .5) * 6 * clamp(Math.hypot(pos.getX(i), pos.getY(i)) / 40));
@@ -137,7 +148,7 @@ function environment(scene, env, seed) {
   } else {   // studio: koyu stüdyo, yumuşak gölgeli zemin (tarih/teknoloji nesneleri)
     scene.background = new THREE.Color('#0b0f16'); scene.fog = new THREE.Fog('#0b0f16', 20, 60);
     if (A.envStudio) { scene.environment = A.envStudio; scene.environmentIntensity = .55 }
-    L.sun = new THREE.SpotLight('#ffffff', 600, 0, .5, .6); L.sun.position.set(6, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(1024, 1024);
+    L.sun = new THREE.SpotLight('#ffffff', 600, 0, .5, .6); L.sun.position.set(6, 14, 8); L.sun.castShadow = true; L.sun.shadow.mapSize.set(KG.golge_harita || 1024, KG.golge_harita || 1024);
     const rim = new THREE.DirectionalLight('#7fc8ff', 1.4); rim.position.set(-8, 4, -6); scene.add(L.sun, rim, new THREE.HemisphereLight('#9fb4c8', '#101418', .5));
     const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: '#1a2230', roughness: .55, metalness: .2 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -2; floor.receiveShadow = true; scene.add(floor);
@@ -235,16 +246,29 @@ function stylize(root, o) {
   });
 }
 
-export async function setup(palette, theme) {
-  PAL = palette || {}; TH = (theme && theme.d3) || {};
+let readyFlag = false, setupPromise = null;
+/** Motor setup() ile tamamen hazır mı (renderer + composer + dokular)? */
+export function isReady() { return readyFlag }
+
+/** Tekrar çağrılabilir/eşzamanlı güvenli: aynı promise döner; hata olursa bir sonraki çağrıda yeniden dener. */
+export function setup(palette, theme, kalite) {
+  if (setupPromise) return setupPromise;
+  readyFlag = false;
+  setupPromise = doSetup(palette, theme, kalite).then(c => { readyFlag = true; return c }, e => { setupPromise = null; readyFlag = false; throw e });
+  return setupPromise;
+}
+
+async function doSetup(palette, theme, kalite) {
+  PAL = palette || {}; TH = (theme && theme.d3) || {}; KG = (kalite && kalite.gorsel) || {};
   canvas = document.createElement('canvas'); canvas.width = Math.round(W * RS); canvas.height = Math.round(H * RS);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(canvas.width, canvas.height, false);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = KG.pozlama ?? 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   composer = new EffectComposer(renderer); rpass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
   bloom = new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), .55, .5, .82);
   composer.addPass(rpass); composer.addPass(bloom); composer.addPass(new OutputPass());
+  grade = new ShaderPass(GRADE); grade.uniforms.contrast.value = KG.kontrast ?? 1; grade.uniforms.saturation.value = KG.doygunluk ?? 1; grade.uniforms.vignette.value = KG.vinyet ?? 0; composer.addPass(grade);
   await preload();
   return canvas;
 }
@@ -261,6 +285,7 @@ function build(sc, idx) {
 
 // u: sahne içi saniye. Dönen: 2D katmanda çizilecek etiketler [{x,y,text,c,a}]
 export function render(sc, idx, u) {
+  if (!readyFlag) throw new Error('3D motoru hazır değil: render() öncesi await E3.setup() tamamlanmalı');
   const S = sc._3d || build(sc, idx), dur = sc.dur, labels = [];
   for (const m of S.objs) {
     const o = m.userData.o, base = m.userData.base;
@@ -285,9 +310,11 @@ export function render(sc, idx, u) {
   }
   for (const ch of S.scene.children) if (ch.userData.ray !== undefined) ch.material.opacity = .04 + .03 * Math.sin(u * 1.3 + ch.userData.ray * 1.7);
   // kamera: varsayılan nesneleri çerçeveler; "to" ile sahne boyunca kayar, "orbit" ile etrafında döner
-  const c = sc.camera || {}, f = ease(seg(u, c.at || 0, (c.at || 0) + (c.dur || dur)));
+  const c = sc.camera || {}, easeCam = KG.kamera_baslangic_hizi === false ? ease : (x => 1 - Math.pow(1 - clamp(x), 2)),   // ease-out: hareket ilk karede başlar (ease(x)=4x³ ilk saniyede ~durur)
+    f = easeCam(seg(u, c.at || 0, (c.at || 0) + (c.dur || dur)));
   const pos0 = new THREE.Vector3(...(c.pos || [0, 1.5, 9])), look0 = new THREE.Vector3(...(c.look || [0, 0, 0]));
   const pos = c.to?.pos ? pos0.clone().lerp(new THREE.Vector3(...c.to.pos), f) : pos0, look = c.to?.look ? look0.clone().lerp(new THREE.Vector3(...c.to.look), f) : look0;
+  if (!c.to?.pos && !c.orbit && KG.kamera_it) pos.lerp(look, KG.kamera_it * seg(u, 0, dur));   // kamera verilmemiş/sabitse: çekim boyunca kadrajın %14'ü kadar yavaş yaklaşma
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();

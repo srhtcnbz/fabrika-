@@ -1,6 +1,8 @@
 """Sahne spec'i doğrulama + onarma + yedek (fallback) spec.
 Küçük kusurlar ONARILIR (uzun yazı motor tarafından küçültülür/kısaltılır, sayı sınıra çekilir, hatalı eleman/sahne atılır);
 yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN listesine yazılır."""
+from . import standartlar
+
 WARN = []
 SHORTS_MAX_SEC = 40  # Shorts tavanı (PromptLab tarzı: 30-40 sn)
 
@@ -369,7 +371,7 @@ def validate(spec, require_diagram=True):
         raise SpecError("spec bir nesne olmalı ve 'scenes' listesi içermeli")
     del WARN[:]
     scenes = []
-    for i, sc in enumerate(spec["scenes"][:10]):
+    for i, sc in enumerate(spec["scenes"][:standartlar.RITIM["max_sahne"]]):
         try:
             scenes.append(_scene(sc, i))
         except SpecError as ex:
@@ -387,6 +389,8 @@ def validate(spec, require_diagram=True):
             sc["dur"] = round(max(2.0, sc["dur"] * k), 2)
         WARN.append(f"toplam süre {total:.1f} sn, {SHORTS_MAX_SEC}'e sığdırıldı")
     out = {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
+    if spec.get("loop") in ("punchline", "gorsel"):       # bitiş modu (standartlar.BITIS): punchline | gorsel (son kare ≈ ilk kare)
+        out["loop"] = spec["loop"]
     if spec.get("look") in ("realistic", "classic"):      # görünüm anahtarı (fabrika/look.py) doğrulamadan geçsin
         out["look"] = spec["look"]
     return out

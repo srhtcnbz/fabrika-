@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 from .fps import resolve_fps
 from .frame_split import resolve_workers, split_ranges
 from .look import resolve_look
+from . import standartlar
 
 ROOT = Path(__file__).resolve().parent.parent
 FPS = 30                  # varsayılan; spec["fps"] ile geçersiz kılınır (fabrika/fps.py)
@@ -102,7 +103,8 @@ def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, varsayılan 30 fps; spec["fps"] ile değişir)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
     full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"),
-            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True), "look": resolve_look(spec, brand), "photos": _photos(spec)}
+            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True), "look": resolve_look(spec, brand), "photos": _photos(spec),
+            "kalite": standartlar.motor_ayarlari(), "loop": spec.get("loop")}
     fps = resolve_fps(spec)
     full["fps"] = fps                                    # engine.html ağız zarfını bu hızla okuyabilsin
     frames = tempfile.mkdtemp()
@@ -136,8 +138,10 @@ def render_spec(spec, out_path, audio_path=None):
     else:
         cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-shortest"]
     # keskinlik: düşük crf + animasyon ayarı; üst sınır 7 Mbit/sn (40 sn ≈ 35 MB, Telegram 50 MB sınırının altında)
+    # hazır AAC (m4a, music.mix/normalize çıktısı) yeniden kodlanmaz: ikinci AAC turu true-peak'i ~1 dB şişirir
+    acodec = ["copy"] if (audio_path and str(audio_path).endswith(".m4a")) else ["aac", "-b:a", "160k"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-tune", "animation", "-crf", "17", "-maxrate", "7M", "-bufsize", "14M",
-            "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out_path]
+            "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", *acodec, "-movflags", "+faststart", out_path]
     subprocess.run(cmd, check=True)
     return out_path
 
@@ -161,7 +165,8 @@ def mouth_envelope(voice_path, fps=None):
 def contact_sheet(spec, out_path):
     """Her sahnenin oturmuş anından bir kare (sahne sonuna yakın) -> numaralı tek görsel (öz denetim için)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "look": resolve_look(spec, brand), "photos": _photos(spec)}
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "look": resolve_look(spec, brand), "photos": _photos(spec),
+            "kalite": standartlar.motor_ayarlari(), "loop": spec.get("loop")}
     d = tempfile.mkdtemp()
     t0, times = 0.0, []
     for sc in spec["scenes"]:
