@@ -2,7 +2,7 @@
 title: Gerçek fotoğraflar (Wikimedia Commons) ve altyazı bandı
 type: subsystem
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-11-27
 sources:
   - code: fabrika/photos.py
   - code: fabrika/video.py
@@ -16,7 +16,7 @@ sources:
   - code: tools/smoke_frames.py
   - ext: https://commons.wikimedia.org/w/api.php
   - ext: https://meta.wikimedia.org/wiki/User-Agent_policy
-verified_at: 4e61e68
+verified_at: 1a9f561
 ---
 
 # Gerçek fotoğraflar ve altyazı bandı

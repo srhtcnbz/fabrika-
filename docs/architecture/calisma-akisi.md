@@ -2,7 +2,7 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-11-22
+updated: 2026-11-27
 sources:
   - code: requirements-poll.txt
   - code: workers/telegram-dispatch/src/index.js
@@ -14,7 +14,7 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: pending
+verified_at: 1a9f561
 ---
 
 # Çalışma akışı
