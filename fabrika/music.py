@@ -1,6 +1,6 @@
 """Telifsiz, kodla üretilen arka plan müziği + sahne geçiş sesleri (whoosh), seslendirmenin altında otomatik kısılır.
 Her video için konuya göre farklı ton/akor sırası seçilir (tohum = başlık). Hata olursa None döner, video sessiz müziksiz devam eder."""
-import hashlib, json, subprocess, tempfile, wave
+import hashlib, json, re, subprocess, tempfile, wave
 import numpy as np
 import imageio_ffmpeg
 from . import standartlar
@@ -181,7 +181,7 @@ def _lufs(path):
     r = subprocess.run([ff, "-hide_banner", "-nostats", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
                        capture_output=True, text=True)
     try:
-        v = float(json.loads(r.stderr[r.stderr.rindex("{"):])["input_i"])
+        v = float(json.loads(re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r.stderr, re.S).group(0))["input_i"])   # JSON'dan sonra satır gelebilir (bulut ffmpeg)
         return v if v > -70 else None
     except Exception:
         return None
@@ -222,6 +222,8 @@ def mix(music_path, voice_path, sfx_path=None):
             subprocess.run([ff, "-y", "-v", "error", *ins, "-filter_complex", flt, "-map", "[a]", "-ar", "44100", raw,
                             "-map", "[b2]", "-ar", "44100", bed], check=True)
             lv, lb = _lufs(voice_path), _lufs(bed)
+            if lv is None or lb is None:
+                print(f"UYARI: ses seviyesi ölçülemedi (konuşma {lv}, arka plan {lb}); kazançlar uygulanmamış olabilir")
             if lv is not None and lb is not None:          # ses hedefe çekildiği için konuşma seviyesi = VOICE_LUFS
                 LAST_MIX.update(vmr_db=round(VOICE_LUFS - lb, 1), voice_in=lv, bed=lb)
                 print(f"ses karışımı: konuşma {VOICE_LUFS} LUFS, arka plan {lb} LUFS -> fark {LAST_MIX['vmr_db']} dB")
