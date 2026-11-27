@@ -10,7 +10,7 @@ sources:
   - code: fabrika/engine.html
   - code: fabrika/music.py
   - code: fabrika/video.py
-verified_at: 1a9f561
+verified_at: 76c3cdf
 ---
 
 # Viral kalite standartları
