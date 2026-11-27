@@ -289,7 +289,7 @@ function build(sc, idx) {
 // Kahraman nesneyi kadraja oturt (her karede, deterministik): ekranda çapı genişliğin %34-%70'i olsun, merkezi güvenli alanda
 // (x 200-880, y 420-1020; altta altyazı ve Shorts arayüzü var). Kamera yalnızca bakış doğrultusunda yaklaşır/uzaklaşır ve
 // bakış noktası kahramana doğru kaydırılır; Claude'un yazdığı kamera hareketinin yönü korunur.
-function frameHero(S, pos, look) {
+function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında büyük yazı var) -> kahraman daha yukarıda
   const m = S.hero; if (!m || !m.visible) return null;
   m.updateMatrixWorld(true);
   const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
@@ -300,14 +300,14 @@ function frameHero(S, pos, look) {
   if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
   // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
   const d = pos.distanceTo(c), frac = R / (d * halfW);
-  const want = Math.min(.56, Math.max(.34, frac));
+  const want = Math.min(title ? .48 : .56, Math.max(.34, frac));
   if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
   // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
   const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = -.08, ty = .26;                                                   // hedef: biraz solda, üst-orta
+    const tx = title ? 0 : -.08, ty = title ? .42 : .26;                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };
@@ -349,7 +349,7 @@ export function render(sc, idx, u) {
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   if (sc.shot === 2) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 38 * D2R); rel.multiplyScalar(.8); rel.y += rel.length() * .12; pos.copy(look).add(rel) }   // açı değişimi: gerçek kesme
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
-  const hb = frameHero(S, pos, look);
+  const hb = frameHero(S, pos, look, sc.type === 'hook' || sc.type === 'outro');
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
   const hasSun = (sc.objects || []).some(o => o.k === 'planet' && o.preset === 'sun');
   rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (hasSun ? .35 : (S.env === 'space' ? .7 : .35));

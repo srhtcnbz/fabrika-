@@ -209,8 +209,17 @@ def preview():
     q = storage.load_queue()
     ideas.PERF[0] = analytics.prompt_block(meta)
     ideas.GUNDEM[0] = meta.get("gundem", [])
-    idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
-                           notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
+    yon = os.path.join(os.path.dirname(__file__), "yonetmen.json")   # elle yazılmış "yönetmen" senaryosu varsa onu kullan
+    if os.path.exists(yon):
+        import json as _json
+        from . import spec as specmod
+        y = _json.load(open(yon, encoding="utf-8"))
+        idea = dict(title=y["title"], caption=y.get("caption", ""), hashtags=y.get("hashtags", []), claims=y.get("claims", []),
+                    spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch))}))
+        print("yönetmen senaryosu kullanılıyor:", y["title"])
+    else:
+        idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
+                               notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
     idea["notes"] = meta.get("notes", [])
     idea["retried"] = True                                         # önizleme: kalite kapısı durdurmasın, puanı başlıkta görelim
     clip = video.render(ch, idea)

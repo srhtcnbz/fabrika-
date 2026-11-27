@@ -1,0 +1,168 @@
+{
+ "title": "Satürn'ün halkaları yok oluyor! Ne kadar vakit kaldı?",
+ "caption": "Satürn'ün halkaları buzdan oluşuyor ve gezegenin çekimiyle yavaş yavaş Satürn'e yağıyor. NASA'nın hesabına göre halkalar yaklaşık 300 milyon yılda tamamen yok olabilir.",
+ "hashtags": [
+  "#uzay",
+  "#satürn",
+  "#bilim",
+  "#ilginçbilgiler"
+ ],
+ "claims": [
+  "Satürn'ün halkaları büyük oranda su buzundan oluşur",
+  "Halka yağmuru yarım saatte bir olimpik havuzu dolduracak kadar madde taşır (NASA, 2018)",
+  "Halkalar yaklaşık 300 milyon yılda yok olabilir (NASA, 2018)"
+ ],
+ "brand_id": "tema_radar",
+ "scenes": [
+  {
+   "type": "hook",
+   "dur": 3,
+   "lines": [
+    "Satürn'ün halkaları",
+    "*yok oluyor!*"
+   ],
+   "env": "space",
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "r": 2,
+     "hero": true,
+     "spin": 25,
+     "rot": [
+      18,
+      0,
+      12
+     ]
+    }
+   ],
+   "camera": {
+    "pos": [
+     0,
+     3,
+     13
+    ],
+    "to": {
+     "pos": [
+      3,
+      1.5,
+      8
+     ]
+    },
+    "dur": 3
+   },
+   "say": "Satürn'ün halkaları yok oluyor!"
+  },
+  {
+   "type": "s3d",
+   "dur": 3.5,
+   "env": "space",
+   "caption": [
+    "Halkalar kaya değil, buz"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "r": 2,
+     "hero": true,
+     "spin": 30,
+     "rot": [
+      24,
+      0,
+      -8
+     ]
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 900
+    }
+   ],
+   "camera": {
+    "pos": [
+     -5,
+     2.5,
+     8
+    ],
+    "orbit": 55
+   },
+   "say": "Bu halkalar kaya değil, milyarlarca buz parçası."
+  },
+  {
+   "type": "illus",
+   "dur": 3.5,
+   "motion": "pan_right",
+   "caption": [
+    "Toz kadar küçük, ev kadar büyük"
+   ],
+   "prompt": "Extreme close-up inside Saturn's rings: thousands of bright white water-ice chunks and house-sized ice boulders drifting in space, sunlight glinting off the ice, the huge golden striped globe of Saturn filling the background, photorealistic NASA style",
+   "say": "Kimi toz kadar küçük, kimi bir ev kadar büyük."
+  },
+  {
+   "type": "illus",
+   "dur": 4,
+   "motion": "zoom_in",
+   "caption": [
+    "Halka yağmuru"
+   ],
+   "prompt": "Glowing streaks of ice particles raining down from Saturn's bright rings onto Saturn's golden cloud tops, seen from just above the atmosphere, the rings arching overhead across a black starry sky, dramatic cinematic light, photorealistic",
+   "say": "Ama Satürn'ün çekimi bu buzu yağmur gibi kendine çekiyor."
+  },
+  {
+   "type": "illus",
+   "dur": 4,
+   "motion": "zoom_out",
+   "caption": [
+    "Yarım saatte bir havuz"
+   ],
+   "prompt": "Aerial view of an Olympic swimming pool completely filled with glittering crushed ice instead of water, lane ropes visible, empty stadium at night under floodlights, photorealistic",
+   "say": "Her yarım saatte bir olimpik havuz dolusu buz kayboluyor!"
+  },
+  {
+   "type": "illus",
+   "dur": 4.2,
+   "motion": "zoom_in",
+   "caption": [
+    "300 milyon yıl sonra"
+   ],
+   "prompt": "The planet Saturn completely without rings, a bare pale golden gas giant with soft cloud bands, alone in dark empty space with distant stars, lonely mood, photorealistic NASA style",
+   "say": "NASA'ya göre halkalar üç yüz milyon yılda tamamen bitebilir."
+  },
+  {
+   "type": "outro",
+   "dur": 3.2,
+   "text": "Halkaları görebilen *şanslı* canlılarız.",
+   "say": "Yani halkaları görebilen şanslı bir dönemde yaşıyoruz.",
+   "env": "space",
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "r": 2,
+     "hero": true,
+     "spin": 20,
+     "rot": [
+      14,
+      0,
+      6
+     ]
+    }
+   ],
+   "camera": {
+    "pos": [
+     2,
+     1.5,
+     8
+    ],
+    "to": {
+     "pos": [
+      -2,
+      3,
+      15
+     ]
+    }
+   }
+  }
+ ]
+}

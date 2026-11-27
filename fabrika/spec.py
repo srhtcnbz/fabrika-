@@ -366,6 +366,13 @@ def _scene(sc, idx):
     elif t == "outro":
         if sc.get("text"):
             out["text"] = _text(sc["text"], 80, f"{w}.text")
+        if sc.get("objects"):                         # 3D arka planlı kapanış: son sahne boş/durağan kalmasın
+            try:
+                _parse3d(sc, out, w)
+            except SpecError as ex:
+                WARN.append(f"{w}: 3D arka plan atıldı: {ex}")
+                for k in ("env", "objects", "camera"):
+                    out.pop(k, None)
     bg = sc.get("bg_photo") or sc.get("photo")           # fotoğraflı arka plan (hook / diagram / compare / fact); 3D arka planlı sahnede yok sayılır
     if bg and t in ("hook", "diagram", "compare", "fact") and not out.get("objects"):
         try:
