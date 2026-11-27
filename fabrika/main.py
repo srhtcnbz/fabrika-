@@ -413,7 +413,7 @@ def publish():
                 path = path or storage.get_file(it["video_key"])
                 results[name] = mod.upload(acct, path, it)
                 it.setdefault("published_at", dt.datetime.now(TR).isoformat())
-                notify.info(f"Yayınlandı [{name}]: {it['title']} -> {results[name]}")
+                (notify.digest if notify.QUIET else notify.info)(f"✅ Yayınlandı [{name}]: {it['title'][:60]} -> {results[name]}")
             except Exception as e:
                 notify.info(f"⚠️ {name} yüklemesi başarısız ({it['title']}): {type(e).__name__}")
                 print(f"{name} hata: {e!r}")
