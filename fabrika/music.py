@@ -155,14 +155,14 @@ def _loudnorm_2pass(src, out):
     subprocess.run([ff, "-y", "-v", "error", "-i", src, "-af", flt, "-c:a", "aac", "-b:a", "256k", out], check=True)
     got = _lufs(out)                                        # loudnorm hedefe varamadıysa (bulutta -15.6 ölçüldü) farkı kazançla kapat
     if got is not None and n["lufs_hedef"] - got > 1.0:
-        g = min(8.0, n["lufs_hedef"] - got)
+        g = min(8.0, n["lufs_hedef"] - 1.0 - got)            # hedefin 1 dB altı: tepe payı (ilk denemede TP +1.9 dBTP çıktı)
         fix = out.replace(".m4a", ".fix.m4a")
-        r = subprocess.run([ff, "-y", "-v", "error", "-i", out, "-af", f"volume={g:.2f}dB,alimiter=limit=0.84:attack=2:release=60:level=disabled,aresample=44100",
+        r = subprocess.run([ff, "-y", "-v", "error", "-i", out, "-af", f"volume={g:.2f}dB,alimiter=limit=0.6:attack=2:release=60:level=disabled,aresample=44100",
                             "-c:a", "aac", "-b:a", "256k", fix], capture_output=True)
         if r.returncode == 0:
             import os
             os.replace(fix, out)
-            print(f"ses seviyesi düzeltildi: {got} -> ~{got + g:.1f} LUFS")
+            print(f"ses seviyesi düzeltildi: {got} -> {_lufs(out)} LUFS")
 
 
 def normalize(path):
