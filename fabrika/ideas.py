@@ -303,6 +303,7 @@ def critique(spec, sheet_path, notes=None):
         global LAST_SCORE
         try:
             LAST_SCORE = {"score": max(1, min(10, int(res.get("score")))), "weak": [str(w)[:100] for w in res.get("weak", [])][:3]}
+            print(f"öz puan {LAST_SCORE['score']}/10, zayıf yönler: {LAST_SCORE['weak']}")
         except (TypeError, ValueError):
             LAST_SCORE = None
         if res.get("ok") or not res.get("scenes"):
