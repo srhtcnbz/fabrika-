@@ -34,19 +34,24 @@
       0,
       12
      ]
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 1200
     }
    ],
    "camera": {
     "pos": [
-     0,
-     3,
-     13
+     -4,
+     3.5,
+     12
     ],
     "to": {
      "pos": [
-      3,
-      1.5,
-      8
+      4,
+      1,
+      7
      ]
     },
     "dur": 3
@@ -85,7 +90,7 @@
      2.5,
      8
     ],
-    "orbit": 55
+    "orbit": 80
    },
    "say": "Bu halkalar kaya değil, milyarlarca buz parçası."
   },
@@ -96,7 +101,7 @@
    "caption": [
     "Toz kadar küçük, ev kadar büyük"
    ],
-   "prompt": "Extreme close-up inside Saturn's rings: thousands of bright white water-ice chunks and house-sized ice boulders drifting in space, sunlight glinting off the ice, the huge golden striped globe of Saturn filling the background, photorealistic NASA style",
+   "prompt": "Extreme close-up inside Saturn's rings: thousands of translucent glassy blue-white water-ice crystals and house-sized clear ice boulders drifting in space, sunlight refracting and sparkling through the ice, the huge golden striped globe of Saturn filling the background, photorealistic NASA style",
    "say": "Kimi toz kadar küçük, kimi bir ev kadar büyük."
   },
   {
@@ -116,7 +121,7 @@
    "caption": [
     "Yarım saatte bir havuz"
    ],
-   "prompt": "Aerial view of an Olympic swimming pool completely filled with glittering crushed ice instead of water, lane ropes visible, empty stadium at night under floodlights, photorealistic",
+   "prompt": "Aerial view of an Olympic swimming pool filled to the brim with a deep heap of crushed ice cubes, no water visible, lane ropes half buried in ice, empty stadium at night under floodlights, no signs, photorealistic",
    "say": "Her yarım saatte bir olimpik havuz dolusu buz kayboluyor!"
   },
   {
@@ -147,6 +152,11 @@
       0,
       6
      ]
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 1200
     }
    ],
    "camera": {

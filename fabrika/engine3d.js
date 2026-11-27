@@ -86,8 +86,8 @@ function atmosphere(r, col) {   // kenarda parlayan ince atmosfer kabuğu (fresn
 
 function ringMesh(r) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 8; const g = c.getContext('2d');
-  for (let i = 0; i < 512; i++) { const f = i / 512, a = (.35 + .65 * fbm(f * 40, 0, 0, 77, 3)) * (f < .05 || f > .97 ? 0 : 1) * (Math.abs(f - .62) < .02 ? .1 : 1);
-    g.fillStyle = `rgba(${210 + 30 * Math.sin(f * 30)},${185 + 20 * Math.sin(f * 21)},${140},${a})`; g.fillRect(i, 0, 1, 8) }
+  for (let i = 0; i < 512; i++) { const f = i / 512, a = (.45 + .55 * fbm(f * 14, 0, 0, 77, 3)) * (f < .05 || f > .97 ? 0 : 1) * (Math.abs(f - .62) < .02 ? .1 : 1);
+    const k = .82 + .18 * Math.sin(f * 9); g.fillStyle = `rgba(${226 * k | 0},${205 * k | 0},${168 * k | 0},${a})`; g.fillRect(i, 0, 1, 8) }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const geo = new THREE.RingGeometry(r * 1.3, r * 2.3, 128, 1), pos = geo.attributes.position, uv = geo.attributes.uv, v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); uv.setXY(i, (v.length() - r * 1.3) / (r * 1.0), .5) }
@@ -300,14 +300,14 @@ function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında 
   if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
   // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
   const d = pos.distanceTo(c), frac = R / (d * halfW);
-  const want = Math.min(title ? .48 : .56, Math.max(.34, frac));
+  const want = Math.min(title ? .6 : .66, Math.max(title ? .5 : .42, frac));   // denetçi: 'nesne küçük, ekranın yarısı boş'
   if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
   // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
   const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = title ? 0 : -.08, ty = title ? .42 : .26;                                                   // hedef: biraz solda, üst-orta
+    const tx = title ? 0 : -.08, ty = title ? .38 : .2;                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };
