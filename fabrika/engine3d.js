@@ -235,7 +235,19 @@ function stylize(root, o) {
   });
 }
 
-export async function setup(palette, theme) {
+let readyFlag = false, setupPromise = null;
+/** Motor setup() ile tamamen hazır mı (renderer + composer + dokular)? */
+export function isReady() { return readyFlag }
+
+/** Tekrar çağrılabilir/eşzamanlı güvenli: aynı promise döner; hata olursa bir sonraki çağrıda yeniden dener. */
+export function setup(palette, theme) {
+  if (setupPromise) return setupPromise;
+  readyFlag = false;
+  setupPromise = doSetup(palette, theme).then(c => { readyFlag = true; return c }, e => { setupPromise = null; readyFlag = false; throw e });
+  return setupPromise;
+}
+
+async function doSetup(palette, theme) {
   PAL = palette || {}; TH = (theme && theme.d3) || {};
   canvas = document.createElement('canvas'); canvas.width = Math.round(W * RS); canvas.height = Math.round(H * RS);
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' });
@@ -261,6 +273,7 @@ function build(sc, idx) {
 
 // u: sahne içi saniye. Dönen: 2D katmanda çizilecek etiketler [{x,y,text,c,a}]
 export function render(sc, idx, u) {
+  if (!readyFlag) throw new Error('3D motoru hazır değil: render() öncesi await E3.setup() tamamlanmalı');
   const S = sc._3d || build(sc, idx), dur = sc.dur, labels = [];
   for (const m of S.objs) {
     const o = m.userData.o, base = m.userData.base;
