@@ -16,6 +16,7 @@ channels:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
+    prune: {days: 7, min_views: 300, max_per_run: 3}   # 7 gün sonra 300 izlenme altı video GİZLENİR (silinmez); kapatmak: enabled: false
     min_score: 6                 # 28 Kas: otomatik üretim 6/10 bandında; 7 ile hiçbir video yayınlanmıyordu. 5 ve altı yayınlanmaz
     explore: 0.3                 # videoların ne kadarı yeni/az denenmiş serileri denesin (geri kalanı en iyi gidenlerden)
     series:                      # kanal serileri (YouTube oynatma listeleri); Fabrika ve Grokbot videoları başlığa göre yerleşir

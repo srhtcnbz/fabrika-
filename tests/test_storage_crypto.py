@@ -67,3 +67,26 @@ def test_quiet_mode_buffers_auto_video(monkeypatch, tmp_path):
     notify.send_for_review(item, str(tmp_path / "yok.mp4"), auto=True)
     assert not sent and "Everest" in meta["digest"][0] and "14.0 dB" in meta["digest"][0]
     assert notify.take_digest(meta) and "digest" not in meta
+
+
+def test_prune_hides_only_old_weak_public(monkeypatch):
+    an = __import__("pytest").importorskip("fabrika.analytics")
+    meta = {}
+    monkeypatch.setattr(an.storage, "load_meta", lambda: dict(meta))
+    monkeypatch.setattr(an.storage, "save_meta", lambda m: meta.update(m))
+    monkeypatch.setattr(an.notify, "info", lambda t: None)
+    calls = []
+    class Req:
+        def __init__(self, b): self.b = b
+        def execute(self): calls.append(self.b["id"]); return {}
+    class Vids:
+        def update(self, part, body): return Req(body)
+    class YT:
+        def videos(self): return Vids()
+    def v(i, days, views, status="public"):
+        import datetime as dt
+        pub = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).isoformat().replace("+00:00", "Z")
+        return {"id": i, "snippet": {"publishedAt": pub, "title": i}, "statistics": {"viewCount": str(views)}, "status": {"privacyStatus": status}}
+    items = [v("eski_zayif", 10, 40), v("yeni_zayif", 2, 5), v("eski_iyi", 10, 1200), v("zaten_gizli", 10, 3, "private")]
+    assert an.prune(YT(), items, cfg={"days": 7, "min_views": 300, "max_per_run": 3}) == ["eski_zayif"]
+    assert calls == ["eski_zayif"] and meta["gizlenen"][0]["views"] == 40
