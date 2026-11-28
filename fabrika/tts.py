@@ -5,6 +5,7 @@ Doğallık için tüm anlatım TEK parça seslendirilir (cümleler arası tonlam
 sahne sınırlarından kesilir. Sahne görüntüsü konuşmadan uzunsa yalnızca o sahnenin sonuna sessizlik eklenir."""
 import asyncio, os, re, subprocess, tempfile, time
 from .tts_models import model_chain, is_transient, retry_rounds
+from .tts_clean import normalize
 import imageio_ffmpeg
 
 VOICE = os.environ.get("FABRIKA_VOICE", "tr-TR-AhmetNeural")
@@ -23,7 +24,7 @@ _UNITS = [(r"(\d)\s*°C", r"\1 derece"), (r"(\d)\s*°", r"\1 derece"), (r"%\s*(\
 
 
 def clean(text):
-    t = str(text)
+    t = normalize(text)                                  # km/h, °F, 1.000.000, $, m/s² ... (FABRIKA_TTS_CLEAN=0 kapatır)
     for a, b in _UNITS:
         t = re.sub(a, b, t)
     t = t.strip()
