@@ -1,7 +1,7 @@
 name: radar
 on:
   schedule:
-    - cron: "17 6 * * 0"     # her pazar ~09:17 TR (GitHub gecikebilir)
+    - cron: "17 5 * * *"     # her gün ~08:17 TR (GitHub gecikebilir); yenilik yoksa Telegram'a yazmaz
   workflow_dispatch:
 concurrency: radar
 permissions:
