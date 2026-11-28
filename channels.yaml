@@ -8,15 +8,15 @@ channels:
       Alanları dönüşümlü kullan, tekrar etme; her video tek bir şaşırtıcı bilgiyi çizerek açıklasın
     language: tr                 # videolar Türkçe (İngilizce içerik için ayrı kanal var)
     tone: "meraklı, enerjik, ilk cümlede güçlü kanca; sade, günlük Türkçe"
-    videos_per_day: 1
-    generate_hour: 13            # TR saati: bu saatten sonra günlük video üretilir (onay için vakit kalsın)
+    videos_per_day: 2            # 28 Kas: dakika sınırı kalktı (public), görsel kotası ~100 görsel/gün yetiyor
+    generate_hour: 11            # TR saati: bu saatten sonra günün videoları üretilir
     publish_hours: []            # boş = onaylanınca hemen yayınla; örn. [19] yazılırsa TR 19:00'dan sonra
     auto_publish: true           # true = onay beklemeden üretilir üretilmez yüklenir (Telegram'a yalnızca bilgi gelir)
     platforms:
       tiktok:  { account: "demiryolu_tiktok" }
       youtube: { account: "demiryolu_yt" }
     brand: hat_atolyesi          # brands/hat_atolyesi.json (renk, font, isim)
-    min_score: 7                 # öz puanı bunun altında kalan video (bir yeniden denemeden sonra) kendiliğinden yayınlanmaz
+    min_score: 6                 # 28 Kas: otomatik üretim 6/10 bandında; 7 ile hiçbir video yayınlanmıyordu. 5 ve altı yayınlanmaz
     explore: 0.3                 # videoların ne kadarı yeni/az denenmiş serileri denesin (geri kalanı en iyi gidenlerden)
     series:                      # kanal serileri (YouTube oynatma listeleri); Fabrika ve Grokbot videoları başlığa göre yerleşir
       - {name: "Ya Böyle Olsaydı?", desc: "Bir varsayım, bilimsel sonuçları: Ay yok olsaydı, Dünya dönmeyi bıraksaydı...", keys: ["olsaydı", "olsa ne olur"]}
