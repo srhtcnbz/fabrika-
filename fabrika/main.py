@@ -234,6 +234,47 @@ def preview():
     notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
 
 
+def vitrin():
+    """Elle yönetilen 'vitrin' videosu: fabrika/vitrin/ içindeki EN YENİ, henüz yapılmamış senaryoyu üretir.
+    Öz puan >= 6 ise onaylı kuyruğa girer ve publish yükler; altındaysa onaya (Telegram) düşer."""
+    import glob, json as _json, uuid as _uuid
+    from . import ideas, video, spec as specmod
+    ch = load_channels()[0]
+    meta = storage.load_meta()
+    done = set(meta.get("vitrin_done") or [])
+    files = sorted(f for f in glob.glob(os.path.join(os.path.dirname(__file__), "vitrin", "*.json")) if os.path.basename(f) not in done)
+    if not files:
+        print("yapılacak vitrin senaryosu yok")
+        return
+    f = files[-1]
+    y = _json.load(open(f, encoding="utf-8"))
+    idea = dict(title=y["title"], caption=y.get("caption", ""), hashtags=y.get("hashtags", []), claims=y.get("claims", []),
+                spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch))}))
+    idea["spec"]["lang"] = ch.get("language", "tr")
+    idea["retried"] = True                                       # vitrin: yeni fikirle değiştirme, puanı yalnızca ölç
+    print("vitrin senaryosu:", y["title"])
+    clip = video.render(ch, idea)
+    ok = (idea.get("score") or 0) >= 6
+    key = f"videos/{ch['id']}/{_uuid.uuid4().hex}.mp4"
+    storage.put_file(clip, key)
+    today = dt.datetime.now(TR).date().isoformat()
+    item = dict(id=_uuid.uuid4().hex[:8], channel=ch["id"], day=today + "-vitrin", status="approved" if ok else "pending",
+                notified=False, title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"], claims=idea.get("claims", []),
+                fallback=False, fixes=idea.get("fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
+                score=idea.get("score"), series=y.get("series"), vitrin=True, video_key=key, created=dt.datetime.now(TR).isoformat())
+    q = storage.load_queue()
+    q.append(item)
+    storage.save_queue(q)
+    meta = storage.load_meta()
+    meta["vitrin_done"] = sorted(done | {os.path.basename(f)})
+    storage.save_meta(meta)
+    notify.send_for_review(item, clip, auto=ok, label=f"🎬 Vitrin videosu ({idea.get('score')}/10)" + ("" if ok else " — puan düşük, onayını bekliyor"))
+    item["notified"] = True
+    storage.save_queue(q)
+    if ok:
+        publish()
+
+
 def voice_test():
     """Seslendirme örneği: farklı seslerle aynı metni Telegram'a gönderir (hangisi daha iyi, dinleyip seç)."""
     from . import tts
@@ -458,4 +499,4 @@ def publish():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "voice": voice_test, "report": report}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report}[sys.argv[1]]()

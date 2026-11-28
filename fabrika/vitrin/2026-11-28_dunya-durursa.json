@@ -1,0 +1,31 @@
+{
+ "title": "Ya Dünya bir anda dönmeyi bıraksaydı?",
+ "series": "Ya Böyle Olsaydı?",
+ "caption": "Dünya ekvatorda saatte yaklaşık 1.670 km hızla dönüyor. Bir anda dursaydı atmosfer ve okyanuslar dönmeye devam eder, yüzeyi süpürürdü. Yavaşça dursaydı ise okyanuslar kutuplara akar, bir gün bir yıl sürerdi: altı ay gündüz, altı ay gece.",
+ "hashtags": ["#bilim", "#uzay", "#dünya", "#yaolsaydı", "#ilginçbilgiler"],
+ "claims": ["Dünya ekvatorda saatte yaklaşık 1.670 km hızla döner", "Dünya dursa atmosfer bu hızla esmeye devam ederdi", "Yavaşça durursa okyanuslar kutuplara akar, ekvatorda dev bir kıta ortaya çıkar (ESRI simülasyonu)", "Dönmeyen bir Dünya'da gündüz ve gece yaklaşık altışar ay sürer"],
+ "brand_id": "tema_radar",
+ "scenes": [
+  {"type": "hook", "dur": 3, "lines": ["Ya Dünya", "*dönmeyi bıraksaydı?*"], "env": "space",
+   "objects": [{"k": "planet", "preset": "earth", "r": 2, "hero": true, "spin": 60}, {"k": "particles", "kind": "dust", "n": 900}],
+   "camera": {"pos": [-4, 2, 11], "to": {"pos": [3, 1, 7]}, "dur": 3},
+   "say": "Ya Dünya bir anda dönmeyi bıraksaydı?"},
+  {"type": "s3d", "dur": 3.6, "env": "space", "caption": ["Saatte 1.670 km"],
+   "objects": [{"k": "planet", "preset": "earth", "r": 2, "hero": true, "spin": 90, "rot": [0, 0, 23]}],
+   "camera": {"pos": [0, 0.6, 7], "orbit": 40},
+   "say": "Ekvatorda Dünya saatte bin altı yüz yetmiş kilometre hızla dönüyor."},
+  {"type": "illus", "dur": 3.8, "motion": "zoom_in", "caption": ["Rüzgâr dönmeye devam eder"],
+   "prompt": "A catastrophic supersonic windstorm sweeping across an empty plain, trees and dust ripped horizontally, a towering wall of dust and clouds racing across the landscape under a dark sky, dramatic cinematic wide shot, photorealistic",
+   "say": "Dünya dursa bile hava bu hızla esmeye devam eder, yüzeyi süpürürdü."},
+  {"type": "illus", "dur": 3.8, "motion": "pan_up", "caption": ["Okyanuslar kutuplara akar"],
+   "prompt": "View of planet Earth from space where the oceans have pooled into two huge seas around the north and south poles, and a single enormous dry brown continent wraps around the whole equator, realistic NASA satellite style, black space background",
+   "say": "Yavaşça dursaydı okyanuslar kutuplara akar, ekvatorda dev bir kara çıkardı."},
+  {"type": "illus", "dur": 3.8, "motion": "zoom_out", "caption": ["Altı ay gündüz, altı ay gece"],
+   "prompt": "A planet surface split in half by a sharp line between scorching daylight desert on one side and frozen dark night with stars on the other, seen from high altitude at sunset line, dramatic cinematic light, photorealistic",
+   "say": "Bir gün bir yıl sürerdi: altı ay gündüz, altı ay gece."},
+  {"type": "outro", "dur": 3.2, "text": "Bizi hayatta tutan *dönüş*.", "env": "space",
+   "objects": [{"k": "planet", "preset": "earth", "r": 2, "hero": true, "spin": 40, "rot": [10, 0, -12]}, {"k": "planet", "preset": "moon", "r": 0.4, "orbit": {"r": 5, "speed": 40}}],
+   "camera": {"pos": [5, 2.5, 9], "orbit": -60},
+   "say": "Yani her gün fark etmeden bizi hayatta tutan şey bu dönüş."}
+ ]
+}
