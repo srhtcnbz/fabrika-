@@ -1,3 +1,4 @@
 Kaynak: three.js r170 deposu (examples/textures), MIT lisanslı depo.
 - earth_*.jpg/png, moon_1024.jpg: NASA kaynaklı Dünya/Ay haritaları (three.js örnek dokuları).
 - *.hdr: Poly Haven HDRI'ları (CC0), three.js örneklerinden.
+- robot.glb: RobotExpressive, Tomás Laulhé (Quaternius), CC0 1.0; Don McCurdy düzenlemesi (yüz ifadeleri). three.js r170 examples/models/gltf.

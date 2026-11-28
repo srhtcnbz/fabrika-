@@ -98,6 +98,10 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
      "c": renk adı ya da "#rrggbb", "metal":0-1, "rough":0-1, "glow":true (kendi ışığını yayar), "rot":[x,y,z] derece.
   particles {"k":"particles","kind":"stars|bubbles|dust|snow","n":600}   orbitline {"k":"orbitline","r":4} (yörünge çizgisi)
   arrow {"k":"arrow","from":[x,y,z],"to":[x,y,z],"c":"amber","at":1}
+  robot {"k":"robot","side":"left|right","act":"Wave","acts":[[0,"Wave"],[2,"Yes"]],"face":"Surprised|Sad|Angry"}
+     -> ANLATICI ROBOT (sevimli 3D sunucu): ekranın alt köşesinde durur, motor yerini kendisi ayarlar (pos verme).
+     act: Wave (el sallar) | Yes (onaylar) | No (hayır der) | ThumbsUp | Jump (şaşırır, zıplar) | Dance | Idle | Walking | Punch.
+     Anlatılanla uyumlu hareket seç ("acts": [saniye, hareket] listesi). Videoda 2-3 sahnede kullan, her sahnede değil.
  HAREKET (her nesneye): "spin": derece/sn (kendi ekseninde) | "orbit":{"r":4,"speed":30,"center":[0,0,0]} (yörüngede dolanır) |
   "move":{"to":[x,y,z],"at":1,"dur":2} | "grow":{"from":0.2,"to":1,"at":1,"dur":1.5} (büyüyerek ölçek farkı göster) | "bob":0.3 (süzülme) | "at": saniye (o anda belirir)
   "label": nesnenin üstünde etiket (≤26 karakter).

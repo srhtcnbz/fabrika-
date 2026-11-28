@@ -10,7 +10,8 @@ SHORTS_MAX_SEC = 40  # Shorts tavanı (PromptLab tarzı: 30-40 sn)
 
 TYPES = {"hook", "diagram", "compare", "steps", "fact", "outro", "s3d", "illus"}
 ENVS = {"space", "ocean", "sky", "studio"}
-K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow", "photo"}
+K3D = {"planet", "sphere", "box", "cylinder", "cone", "pyramid", "torus", "particles", "orbitline", "arrow", "photo", "robot"}
+ROBOT_ACTS = {"Dance", "Idle", "Jump", "No", "Punch", "Running", "Sitting", "Standing", "ThumbsUp", "Walking", "WalkJump", "Wave", "Yes"}
 PRESETS3D = {"earth", "mars", "venus", "jupiter", "saturn", "neptune", "ice", "moon", "rock", "sun", "lava"}
 KINDS = {"rect", "circle", "poly", "line", "arrow", "dim", "label", "dot", "track", "wheelset", "wagon", "gear", "photo"}
 COLORS = {"cyan", "amber", "white", "muted", "red", "green", "blue"}
@@ -212,6 +213,17 @@ def _obj3d(o, i, dur):
         out["ringFade"] = True
     if o.get("ring") is False:
         out["ring"] = False
+    if o["k"] == "robot":                               # anlatıcı robot (CC0): hareket ve yüz ifadesi
+        out["h"] = _num(o.get("h", 2.2), .5, 10, f"{w}.h")
+        if o.get("act") in ROBOT_ACTS:
+            out["act"] = o["act"]
+        acts = [[float(a[0]), a[1]] for a in (o.get("acts") or []) if isinstance(a, (list, tuple)) and len(a) == 2 and a[1] in ROBOT_ACTS]
+        if acts:
+            out["acts"] = sorted(acts)[:6]
+        if o.get("face") in ("Surprised", "Sad", "Angry"):
+            out["face"] = o["face"]
+        if o.get("side") in ("left", "right"):
+            out["side"] = o["side"]
     if o["k"] == "particles":
         out["kind"] = o.get("kind") if o.get("kind") in ("stars", "bubbles", "dust", "snow") else "dust"
         out["n"] = int(_num(o.get("n", 500), 50, 3000, f"{w}.n"))

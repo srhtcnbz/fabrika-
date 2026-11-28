@@ -7,6 +7,8 @@ import { UnrealBloomPass } from './vendor/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from './vendor/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from './vendor/jsm/postprocessing/ShaderPass.js';
 import { RGBELoader } from './vendor/jsm/loaders/RGBELoader.js';
+import { GLTFLoader } from './vendor/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from './vendor/jsm/utils/SkeletonUtils.js';
 
 const W = 1080, H = 1920, D2R = Math.PI / 180, RS = .72;   // RS: iç render ölçeği (yazılımsal WebGL hızı için), 2D katmanda 1080x1920'ye büyütülür
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -203,7 +205,17 @@ function makeObject(o, i, seed) {
     const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: .75 }));
     pic.position.z = .021; frame.castShadow = true; pic.userData.photo = frame.userData.photo = true; m.add(frame, pic); m.userData.r = Math.max(w, h) / 2;
   }
-  else if (k === 'photo') { m = new THREE.Group() }          // fotoğraf yok: sahnede boşluk kalır, uydurma şekil çizilmez
+  else if (k === 'photo') { m = new THREE.Group() }
+  else if (k === 'robot' && A.robot) {   // animasyonlu anlatıcı: el sallar, başını sallar, şaşırır; yükseklik o.h (birim)
+    const g = SkeletonUtils.clone(A.robot.scene); g.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false } });
+    const RH = 4.45, s0 = (o.h || 2.2) / RH; g.scale.setScalar(s0); g.position.y = -(o.h || 2.2) / 2;   // robotun bind-pose boyu ~4,45 birim (deri mesh kutusu ilk karede güvenilmez)
+    m = new THREE.Group(); m.add(g); m.userData.r = (o.h || 2.2) / 2;
+    const mix = new THREE.AnimationMixer(g), clip = n => THREE.AnimationClip.findByName(A.robot.animations, n);
+    const seq = (o.acts || [[0, o.act || 'Wave'], [2.2, 'Idle']]).filter(([, n]) => clip(n)).map(([t, n]) => [t, mix.clipAction(clip(n))]);
+    m.userData.robot = { mix, seq, face: null };
+    g.traverse(n => { if (n.morphTargetDictionary && 'Surprised' in n.morphTargetDictionary) m.userData.robot.face = n });
+  }
+  else if (k === 'robot') { m = new THREE.Group() }          // fotoğraf yok: sahnede boşluk kalır, uydurma şekil çizilmez
   else if (k === 'arrow') { const a = new THREE.Vector3(...(o.from || [0, 0, 0])), b = new THREE.Vector3(...(o.to || [1, 0, 0])), d = b.clone().sub(a);
     m = new THREE.ArrowHelper(d.clone().normalize(), a, d.length(), color(o.c || 'amber'), Math.min(.6, d.length() * .25), Math.min(.35, d.length() * .14)); m.userData.arrow = { a, d } }
   else m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), mat());
@@ -230,6 +242,7 @@ async function preload() {
     moon: tl.loadAsync(u('moon_1024.jpg')).then(col),
     envSky: rl.loadAsync(u('quarry_01_1k.hdr')).then(t => pm.fromEquirectangular(t).texture),
     envStudio: rl.loadAsync(u('royal_esplanade_1k.hdr')).then(t => pm.fromEquirectangular(t).texture),
+    robot: new GLTFLoader().loadAsync(u('robot.glb')),   // CC0 anlatıcı robot (RobotExpressive, Quaternius)
   };
   for (const [k, pr] of Object.entries(jobs)) { try { A[k] = await pr } catch (e) { console.error('doku yüklenemedi: ' + k) } }
 }
@@ -290,7 +303,7 @@ function build(sc, idx) {
   // kamera verilmemişse: en büyük nesneyi dikey ekranın genişliğine sığdır
   if (!sc.camera?.pos) { const R = Math.max(1, ...(sc.objects || []).filter(o => o.k !== 'particles' && o.k !== 'arrow' && (o.k !== 'photo' || (A.photos && A.photos[o.search]))).map(o => (o.k === 'photo' ? (o.w || 3) * .75 : (o.r || 1)) * (o.ring || o.preset === 'saturn' ? 2.3 : 1) + Math.hypot(...(o.pos || [0, 0, 0])))); const hf = Math.atan(Math.tan(cam.fov * D2R / 2) * W / H); sc.camera = Object.assign({}, sc.camera, { pos: [0, R * .35, R * 1.45 / Math.tan(hf)] }) }
   // kahraman nesne: "hero":true işaretli ya da ilk katı nesne; motor onu her karede kadraja oturtur
-  const solid = objs.filter(m => !['particles', 'arrow', 'orbitline'].includes(m.userData.o.k));
+  const solid = objs.filter(m => !['particles', 'arrow', 'orbitline', 'robot'].includes(m.userData.o.k));   // robot sunucu: kahraman olmaz, ekrana sabitlenir
   const hero = solid.find(m => m.userData.o.hero) || solid[0] || null;
   return sc._3d = { scene, cam, objs, lights, env, hero };
 }
@@ -298,7 +311,7 @@ function build(sc, idx) {
 // Kahraman nesneyi kadraja oturt (her karede, deterministik): ekranda çapı genişliğin %34-%70'i olsun, merkezi güvenli alanda
 // (x 200-880, y 420-1020; altta altyazı ve Shorts arayüzü var). Kamera yalnızca bakış doğrultusunda yaklaşır/uzaklaşır ve
 // bakış noktası kahramana doğru kaydırılır; Claude'un yazdığı kamera hareketinin yönü korunur.
-function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında büyük yazı var) -> kahraman daha yukarıda
+function frameHero(S, pos, look, title, side = 0) {   // side: sunucu robot varsa kahraman öbür yana kayar (1 = robot solda)   // title: kanca/kapanış (altında büyük yazı var) -> kahraman daha yukarıda
   const m = S.hero; if (!m || !m.visible) return null;
   m.updateMatrixWorld(true);
   const bx = new THREE.Box3().setFromObject(m.userData.o.preset === 'sun' && m.userData.body ? m.userData.body : m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
@@ -309,14 +322,15 @@ function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında 
   if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
   // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
   const d = pos.distanceTo(c), frac = R / (d * halfW);
-  const ring = !!(m.userData.o.ring || m.userData.o.preset === 'saturn'), want = Math.min(title ? (ring ? .9 : .74) : (ring ? .94 : .84), Math.max(title ? (ring ? .84 : .62) : (ring ? .88 : .66), frac));   // halkalı gezegende halka kenardan hafif taşabilir: gövde büyük görünsün   // denetçi: 'nesne küçük, ekranın yarısı boş'
+  const ring = !!(m.userData.o.ring || m.userData.o.preset === 'saturn'); let want = Math.min(title ? (ring ? .9 : .74) : (ring ? .94 : .84), Math.max(title ? (ring ? .84 : .62) : (ring ? .88 : .66), frac));
+  if (side) { want *= .72 }   // robotla paylaşılan kadraj   // halkalı gezegende halka kenardan hafif taşabilir: gövde büyük görünsün   // denetçi: 'nesne küçük, ekranın yarısı boş'
   if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
   // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
   const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = 0, ty = title ? .3 : .02;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
+    const tx = side * .3, ty = title ? .3 : .02;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };
@@ -336,6 +350,14 @@ export function render(sc, idx, u) {
     if (o.orbit) { const a = ((o.orbit.phase || 0) + (o.orbit.speed ?? 30) * u) * D2R, c = o.orbit.center || [0, 0, 0], R = o.orbit.r || 4;
       p.set(c[0] + R * Math.cos(a), c[1], c[2] + R * Math.sin(a) * (o.orbit.ry ?? 1)) }
     if (o.bob) p.y += Math.sin(u * 2.2 + base.x) * o.bob;
+    if (m.userData.robot) {   // deterministik animasyon: aktif klibi sahne saniyesine göre konumla (paralel işçilerde aynı kare)
+      const R = m.userData.robot; let cur = R.seq[0];
+      for (const st of R.seq) if (u >= st[0]) cur = st;
+      for (const [, ac] of R.seq) { ac.enabled = ac === cur[1]; ac.setEffectiveWeight(ac === cur[1] ? 1 : 0); ac.play() }
+      if (cur) { const d = cur[1].getClip().duration || 1; cur[1].time = Math.max(0, u - cur[0]) % d }
+      R.mix.update(0);
+      if (R.face && o.face) R.face.morphTargetInfluences[R.face.morphTargetDictionary[o.face] ?? 0] = .9;
+    }
     if (o.ringFade && m.userData.ringMesh) { const rf = o.ringFade === true ? {} : o.ringFade; m.userData.ringMesh.material.opacity = 1 - ease(seg(u, rf.at ?? .4, (rf.at ?? .4) + (rf.dur ?? Math.max(1, dur - 1)))) }   // halkalar gözümüzün önünde silinir
     if (o.k !== 'arrow') m.position.copy(p);
     const spin = (o.spin ?? (o.k === 'planet' ? 12 : 0)) * D2R * u;
@@ -360,8 +382,18 @@ export function render(sc, idx, u) {
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
   if (sc.shot === 2) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 38 * D2R); rel.multiplyScalar(.8); rel.y += rel.length() * .12; pos.copy(look).add(rel) }   // açı değişimi: gerçek kesme
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
-  const hb = frameHero(S, pos, look, sc.type === 'hook' || sc.type === 'outro');
+  const bots = S.objs.filter(m => m.userData.robot);
+  const hb = frameHero(S, pos, look, sc.type === 'hook' || sc.type === 'outro', bots.length ? (bots[0].userData.o.side === 'right' ? -1 : 1) : 0);
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
+  for (const m of bots) {   // sunucu robot: ekranın alt köşesine sabit (kamera uzayında), kameraya dönük; dünya konumu (pos) yok sayılır
+    const o = m.userData.o, sideX = o.side === 'right' ? 1 : -1, d = 6, half = Math.tan(S.cam.fov * D2R / 2), hw = half * W / H;
+    const fwd = new THREE.Vector3(); S.cam.getWorldDirection(fwd); const right = new THREE.Vector3().setFromMatrixColumn(S.cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(S.cam.matrixWorld, 1);
+    const hgt = ((sc.type === 'hook' || sc.type === 'outro') ? .28 : .34) * 2 * half * d;   // ekran yüksekliğinin ~%34'ü
+    m.scale.setScalar(hgt / (o.h || 2.2));
+    m.position.copy(S.cam.position).addScaledVector(fwd, d).addScaledVector(right, sideX * .56 * hw * d).addScaledVector(up, ((sc.type === 'hook' || sc.type === 'outro') ? .12 : -.08) * half * d);   // kanca/kapanışta yazının üstünde
+    m.quaternion.copy(S.cam.quaternion); m.rotateY(sideX * .45 + Math.sin(u * .8) * .1);   // yüzü kameraya, hafif kahramana dönük
+    m.updateMatrixWorld(true);
+  }
   const hasSun = (sc.objects || []).some(o => o.k === 'planet' && o.preset === 'sun');
   rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (hasSun ? .35 : (S.env === 'space' ? .7 : .35));
   composer.render();
