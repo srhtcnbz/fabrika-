@@ -344,6 +344,11 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             print(f"fikir üretimi başarısız (deneme {attempt + 1}): {type(e).__name__}: {str(e)[:300]} | çıktı: {raw[:400]!r}")
             continue
         last = idea
+        dup = _duplicate_of(str(idea.get("title", "")), history)
+        if dup and attempt == 0:                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
+            err = f"KONU TEKRARI: '{idea.get('title')}' daha önce yapılan '{dup}' ile aynı konu. Tamamen FARKLI bir konu seç; 'X değil, Y!' ve 'Dünyanın en ...' kalıplarını da kullanma."
+            print("konu tekrarı:", idea.get("title"), "~", dup)
+            continue
         try:
             specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
             if ch.get("fact_check", True):
@@ -365,6 +370,28 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
     idea.pop("scenes", None)
     idea["fallback"] = True
     return _finish(idea)
+
+
+_STOPW = {"dünyanın", "neden", "nasıl", "değil", "peki", "hangisi", "olsaydı", "bir", "daha", "olur", "için", "kadar", "shorts", "gerçekten", "aslında", "olan", "olduğu", "yok", "var"}
+
+
+def _keys(title):
+    import re
+    ws = re.findall(r"[a-zçğıöşü0-9]+", title.lower().replace("İ", "i").replace("I", "ı"))
+    return {w[:5] for w in ws if len(w) > 3 and w not in _STOPW} - {"sırla", "tuhaf", "yerle", "gizem", "şokla", "bilim", "uzayı"}   # seri adları konu değil   # 5 harf kök: Türkçe ekleri kabaca at
+
+
+def _duplicate_of(title, history):
+    """Başlık geçmişteki bir başlıkla aynı konuysa onu döndür: anlamlı kelime köklerinin en az 2si ortak ve oran >= %34."""
+    k = _keys(title)
+    if len(k) < 2:
+        return None
+    for h in history or []:
+        hk = _keys(str(h))
+        common = k & hk
+        if len(common) >= 2 and len(common) / max(1, min(len(k), len(hk))) >= .34:
+            return h
+    return None
 
 
 def _finish(idea):
