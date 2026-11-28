@@ -345,7 +345,7 @@ export function render(sc, idx, u) {
     if (o.k === 'arrow') { const { a, d } = m.userData.arrow, f = ease(seg(u, o.at || 0, (o.at || 0) + .8)); m.setLength(Math.max(.01, d.length() * f), Math.min(.6, d.length() * .25) * f + .001, Math.min(.35, d.length() * .14) * f + .001) }
     if (o.label && m.visible) {   // etiketi nesnenin üst kenarına yerleştir
       const top = p.clone(); top.y += (m.userData.r || .5) * sc0 * (o.k === 'planet' ? 1.15 : 1) + .2; if (o.k === 'arrow') top.copy(new THREE.Vector3(...o.to));
-      labels.push({ v: top, text: o.label, c: o.lc || 'white', a: appear * seg(u, (o.at || 0) + .3, (o.at || 0) + .9) });
+      labels.push({ v: top, cw: p.clone(), rw: (m.userData.r || .5) * sc0, text: o.label, c: o.lc || 'white', a: appear * seg(u, (o.at || 0) + .3, (o.at || 0) + .9) });
     }
   }
   for (const ch of S.scene.children) if (ch.userData.ray !== undefined) ch.material.opacity = .04 + .03 * Math.sin(u * 1.3 + ch.userData.ray * 1.7);
@@ -367,5 +367,9 @@ export function render(sc, idx, u) {
   composer.render();
   let hero = null;
   if (hb) { const v = hb.c.clone().project(S.cam); hero = { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, r: hb.r / (S.cam.position.distanceTo(hb.c) * Math.tan(S.cam.fov * D2R / 2)) * H / 2 } }
-  return { canvas, hero, labels: labels.map(l => { const v = l.v.clone().project(S.cam); return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, text: l.text, c: l.c, a: l.a, vis: v.z < 1 } }) };
+  return { canvas, hero, labels: labels.map(l => { const v = l.v.clone().project(S.cam), c = l.cw.clone().project(S.cam);
+      const right = new THREE.Vector3().setFromMatrixColumn(S.cam.matrixWorld, 0).multiplyScalar(l.rw), e = l.cw.clone().add(right).project(S.cam);
+      const cx = (c.x * .5 + .5) * W, cy = (-c.y * .5 + .5) * H, pr = Math.hypot((e.x - c.x) * .5 * W, (e.y - c.y) * .5 * H);
+      const on = c.z < 1 && cx > -pr && cx < W + pr && cy > -pr && cy < H + pr;   // nesne kadrajda mı? (dışındaysa boşluğu gösteren etiket çizme)
+      return { x: (v.x * .5 + .5) * W, y: (-v.y * .5 + .5) * H, cx, cy, pr, text: l.text, c: l.c, a: l.a, vis: v.z < 1 && on } }) };
 }

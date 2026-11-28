@@ -633,7 +633,11 @@ function s3d(sc, u, i) {
   placeMascot(r.hero);
   for (const l of r.labels) { if (!l.vis || l.a <= 0) continue; ctx.save(); ctx.globalAlpha = l.a * fade; ctx.font = mono(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(l.text).width + 34, sp = freeSpot(clamp(l.x, 140, 880), Math.min(l.y - 70, LAB_MAX), w, 52, 90, 880, 340, LAB_MAX); if (!sp) { ctx.restore(); continue } const [x, y] = sp;
-    ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(clamp(l.x, 0, W), clamp(l.y, 0, H)); ctx.lineTo(x, y + 26); ctx.stroke();
+    const tiny = l.pr < 14;   // ekranda birkaç piksel kalan nesne (ölçek karşılaştırmasında Dünya): yerini işaretle, etiket boşluğu göstermesin
+    if (tiny) { const pu = .5 + .5 * Math.sin(u * 5), rr = 22 + 8 * pu; ctx.save(); ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 3; ctx.globalAlpha *= .9; ctx.beginPath(); ctx.arc(l.cx, l.cy, rr, 0, 7); ctx.stroke();
+      ctx.globalAlpha *= .35; ctx.beginPath(); ctx.arc(l.cx, l.cy, rr + 14 + 10 * pu, 0, 7); ctx.stroke(); ctx.globalAlpha = l.a * fade; ctx.fillStyle = '#fff'; ctx.shadowColor = '#9fd8ff'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(l.cx, l.cy, Math.max(3, l.pr), 0, 7); ctx.fill(); ctx.restore() }
+    const ax = tiny ? l.cx : clamp(l.x, 0, W), ay = tiny ? l.cy - 30 : clamp(l.y, 0, H);
+    ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x, y + 26); ctx.stroke();
     ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 52, 12); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[l.c] || P.white; ctx.fillText(l.text, x, y + 2); ctx.restore() }
   if (sc.type === 'hook') hookText(sc, u);
   else if (sc.type === 'outro') outroText(sc, u);
