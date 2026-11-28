@@ -116,3 +116,32 @@ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki 
 
 ### Doğrulama
 - Yerel kareler: Satürn (kamera z=40, eskiden nokta kadar) artık ekranın ~%40'ı; Mars+Phobos etiketleri ayrık; balast diyagramında Prizma boş köşede.
+
+## 2026-11-28 — Seslendirme metin normalleştirme (dal `gelisim/2026-11-28`)
+
+Kaynak kod: `fabrika/tts_clean.py`, `fabrika/tts.py:30`, `tests/test_tts_clean.py`.
+
+### Ne yapıldı
+- `tts.clean` mevcut birim kurallarının kaçırdığı yazımlar TTS'e bozuk gidiyordu (ölçüm, yerel): `120 km/h` → "kilometre/h", `25 °F` → "dereceF", `1.000.000` ve `384.400` olduğu gibi (Gemini/edge sesi nokta ya da yanlış sayı okuyabilir), `5 $`/`€`, `m/s²`, `5,97×10²⁴ kg`, `GB/GHz`, `mph`, `AU` okunmuyordu.
+- Saf yardımcı `fabrika/tts_clean.py` (`normalize`) mevcut kurallardan ÖNCE çalışır; eski kurallar ve `km/sa` davranışı aynen duruyor.
+- Geri dönüş: `FABRIKA_TTS_CLEAN=0` eski metni üretir (doğrulandı).
+
+### Neden
+- Seslendirme yanlış okununca izleyici tutma düşer; değişiklik ücretsiz, ek süre/maliyet yok (yalnız regex; `tts` evresi son ölçümde 10.9 sn).
+
+### Doğrulama
+- `pytest -q`: 120 geçti (5 yeni: `tests/test_tts_clean.py`); `py_compile` geçti.
+- Ağsız kuru çalıştırma: `clean('Mars 25 °F, 120 km/h, 1.000.000 $, 3,5 km')` yeni: "25 derece Fahrenheit, 120 kilometre bölü saat, 1000000 dolar, 3 virgül 5 kilometre."; `FABRIKA_TTS_CLEAN=0` ile eski çıktı.
+
+> ⚠️ Binlik noktası yalnızca 3'lü gruplarda (`1.000`, `384.400`) kaldırılır; `3.5` gibi ondalık nokta bozulmaz. `1.500` sürüm/bölüm numarası olarak geçerse sayı gibi okunur.
+
+### Araştırmadan çıkanlar
+- `pull_request_target` public repoda 2 Aralık 2026'da engellenecek (rapor, doğrulanmamış): `.github` içinde `pull_request_target`/`pull_request` kullanımı YOK (grep), workflow'lar etkilenmez; işlem gerekmez.
+- Seedream 5.5 şeffaf katman / FLUX 3 Video / Seedance 2.5 Flash / Lyria 3: **[Serhat onayı gerekir]** yeni ücretli servis ve anahtar; denenmedi. Statik katmanları önbelleğe alma fikri render süresine yarayabilir ama `engine.html`/`video.py` başka dalda (`gelisim/kesim`) işlendiği için dokunulmadı.
+- Shorts seri/sezon özelliği: API erişimi doğrulanmadı, muhtemelen elle.
+
+### Actions notları (salt okuma, `gh run list/view`)
+- 27 Kas `gelisim/kesim` test render'ları 5–11 dk; `gelisim/birlesik` 10 dk 48 sn: render evresi 480.8 sn, tts 10.9 sn, fact_check 16.8 sn, self_review 20.9 sn → süreyi render belirliyor.
+- Aynı çalışmada kalite kontrol 2 zorunlu uyarı verdi (`saniye_hareket` %97 ama ort=5.9<10; `cekim_suresi` ort. 5.22 sn, hedef 2–5): çekim bölme `gelisim/kesim` dalında ele alınıyor.
+- 28 Kas 01:26 UTC `main` zamanlı çalışma 32 sn (yeni üretim yok), başarılı.
+- Node 20 → 24 uyarısı sürüyor (`checkout@v4`, `setup-python@v5`, `cache@v4`): **[Serhat onayı gerekir]** workflow sürüm yükseltmesi, bu gün dokunulmadı.
