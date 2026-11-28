@@ -37,7 +37,7 @@ def resolve(spec, style, tries=3):
                     break
                 except Exception as e:
                     print(f"illüstrasyon üretilemedi (sahne {i + 1}, deneme {attempt + 1}): {str(e)[:160]}")
-                    if "daily free allocation" in str(e) or "429" in str(e)[:40]:
+                    if ("daily free allocation" in str(e) or "429" in str(e)[:40]) and (not imggen.POLL or "Pollinations" in str(e)):
                         QUOTA[0] = True                      # kota bitti: tekrar denemek boşuna
                         break
         sc["src"] = _CACHE.get(key)

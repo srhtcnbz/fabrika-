@@ -39,6 +39,7 @@ def test_realistic_look_uses_photoreal_style():
 def test_quota_falls_back_to_photo(monkeypatch, tmp_path):
     monkeypatch.setattr(illus, "DIR", str(tmp_path))
     monkeypatch.setattr(illus, "QUOTA", [False])
+    monkeypatch.setattr(imggen, "POLL", False)
     calls = []
     def boom(*a, **k):
         calls.append(1)
@@ -50,3 +51,14 @@ def test_quota_falls_back_to_photo(monkeypatch, tmp_path):
     assert illus.to_photo_fallback(sp) == 1
     sc = sp["scenes"][1]
     assert sc["type"] == "fact" and sc["bg_photo"].startswith("Saturn") and sc["say"] == "Halkalar buz." and illus.missing(sp) == 0
+
+
+def test_pollinations_used_when_cloudflare_quota_out(monkeypatch, tmp_path):
+    monkeypatch.setattr(imggen, "CF_DEAD", [False])
+    monkeypatch.setattr(imggen, "available", lambda: True)
+    monkeypatch.setattr(imggen, "POLL", True)
+    def cf(*a): raise RuntimeError("Cloudflare HTTP 429 you have used up your daily free allocation")
+    monkeypatch.setattr(imggen, "_cloudflare", cf)
+    monkeypatch.setattr(imggen, "_pollinations", lambda p, path, st: open(path, "wb").write(b"x") and "pollinations/flux")
+    out = tmp_path / "a.jpg"
+    assert imggen.generate("a lighthouse", str(out)) == "pollinations/flux" and imggen.CF_DEAD[0]
