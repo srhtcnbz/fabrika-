@@ -1,4 +1,4 @@
-"""Teknoloji radarı (haftalık): Claude internette araştırır, Fabrika'yı (kanal büyütme amacıyla) ileri taşıyabilecek
+"""Teknoloji radarı (her gün): Claude internette araştırır, Fabrika'yı (kanal büyütme amacıyla) ileri taşıyabilecek
 yenilikleri Telegram'a kısa bir rapor olarak gönderir. Hiçbir şeyi kendisi değiştirmez; uygulama kanal sahibinin onayıyla yapılır.
 Kullanım: python -m fabrika.radar"""
 import datetime as dt
@@ -11,14 +11,21 @@ AMAÇ: Türkçe bilim/uzay/okyanus/tarih "bunu biliyor muydun?" kanalını büy�
 (abone + nitelikli Shorts izlenmesi; 1 Şubat 2027'den itibaren yeni başvurularda 20 milyon / 90 gün) ulaştırmak.
 
 FABRİKA ŞU AN NE KULLANIYOR:
-- GitHub Actions (ücretsiz özel repo kotası ~2.000 dk/ay), günde 1 video, video başına ~20 dk.
+- GitHub Actions (public repo: dakika sınırsız), günde 5 Shorts, 20-30 sn, video başına ~15-20 dk render.
+- Görsel: Cloudflare Workers AI FLUX.1 schnell (günlük ücretsiz kota ~10.000 neuron, bugün bitti) -> Pollinations (anahtarsız, 45 sn'de 1)
+  -> Wikimedia Commons fotoğrafı. 3D anlatıcı: CC0 RobotExpressive (GLTF). Öz denetim: Claude kareleri puanlar (şu an 5-6/10).
 - Senaryo: Claude (abonelik, claude CLI). Görüntü: Playwright Chromium içinde kendi motorumuz; three.js r170 (yazılımsal WebGL),
   prosedürel + NASA dokulu gezegenler, HDRI ışık, 5 görsel tema, kelime kelime altyazı.
 - Ses: Gemini TTS (gemini-3.1-flash-tts-preview, ücretsiz katman, 5 ses dönüşümlü), yedek edge-tts; altyazı zamanlaması faster-whisper.
 - Analiz: YouTube Data + Analytics API, günlük Telegram raporu, en iyi/kötü videolar senaryo istemine giriyor.
 KISITLAR: ücretsiz olmalı (kart isteyen servis yok), GitHub runner'da GPU yok, lisans ticari kullanıma uygun olmalı (MIT/Apache/CC0/OFL).
 
-GÖREV: Web'de araştır (son 1-2 hafta öncelikli) ve şu başlıklarda Fabrika'ya GERÇEKTEN faydası olabilecek en fazla 6 yenilik bul:
+DÜN ÖNERİLENLER (tekrar etme, yalnızca yeni bir gelişme varsa an):
+{dun}
+
+GÖREV: Web'de araştır (SON 48 SAAT öncelikli; yoksa son 2 hafta) ve Fabrika'ya GERÇEKTEN faydası olabilecek en fazla 5 yenilik bul.
+Her gün özellikle şunu tara: ücretsiz (kartsız) görsel/video/3D model/TTS API'leri ve kotaları (Cloudflare, Pollinations, Hugging Face,
+Together, Google, yeni açık modeller), çalışır durumda mı, sınırları değişti mi. Ücretli/kart isteyen servisleri ÖNERME.
 1) Kodla video/animasyon/3D üretiminde yeni ücretsiz araçlar, kütüphaneler, teknikler (ör. three.js sürümleri, HyperFrames, Remotion, Motion Canvas, shader/efekt kütüphaneleri)
 2) Daha iyi/ücretsiz Türkçe seslendirme veya müzik/ses efekti üretimi (yeni Gemini TTS modelleri, açık kaynak modeller)
 3) YouTube Shorts algoritması, para kazanma ve "özgün olmayan içerik" kurallarındaki değişiklikler
@@ -26,7 +33,7 @@ GÖREV: Web'de araştır (son 1-2 hafta öncelikli) ve şu başlıklarda Fabrika
 Uydurma; her maddeye kaynak bağlantısı koy. Emin olmadığın şeyi yazma.
 
 ÇIKTI: Yalnızca Telegram'a gidecek Türkçe düz metin rapor (en fazla 3.500 karakter, markdown tablo yok). Her madde için:
-"• Ne: ... | Fayda: ... | Zorluk: kolay/orta/zor | Kaynak: <link>". En sona "ÖNERİM:" satırıyla bu hafta uygulanmaya en değer tek şeyi yaz.
+"• Ne: ... | Fayda: ... | Zorluk: kolay/orta/zor | Kaynak: <link>". En sona "ÖNERİM:" satırıyla bugün uygulanmaya en değer tek şeyi yaz. Gerçekten yeni ve faydalı bir şey yoksa "Bugün kayda değer yenilik yok." yaz, doldurma.
 EN SONA, raporun dışında, 4. başlıktaki gündem konularını önümüzdeki 2 haftayı da kapsayacak şekilde (5-10 konu; gök olayları,
 yıl dönümleri, uzay görevleri, gündemdeki bilim haberleri) şu satırla makine okunur olarak ekle; tarihleri web'den doğrula:
 GUNDEM_JSON: [{{"konu": "kısa konu", "tarih": "YYYY-AA-GG", "not": "doğrulanmış kısa bilgi + kaynak"}}]"""
@@ -34,14 +41,18 @@ GUNDEM_JSON: [{{"konu": "kısa konu", "tarih": "YYYY-AA-GG", "not": "doğrulanm�
 
 def run():
     today = dt.date.today().isoformat()
-    cmd = ["claude", "-p", PROMPT.format(today=today), "--output-format", "text", "--max-turns", "40",
+    try:
+        dun = "\n".join((storage.load_meta().get("radar_son") or [])[-12:]) or "(yok)"
+    except Exception:
+        dun = "(yok)"
+    cmd = ["claude", "-p", PROMPT.format(today=today, dun=dun), "--output-format", "text", "--max-turns", "40",
            "--allowedTools", "WebSearch,WebFetch"]
     if os.environ.get("FABRIKA_MODEL"):
         cmd += ["--model", os.environ["FABRIKA_MODEL"]]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
     text = (r.stdout or "").strip()
     if r.returncode != 0 or len(text) < 200:
-        notify.info(f"⚠️ Teknoloji radarı bu hafta çalışmadı ({(r.stderr or text)[:200]})")
+        notify.info(f"⚠️ Teknoloji radarı bugün çalışmadı ({(r.stderr or text)[:200]})")
         return
     import json, re
     gundem = []
@@ -54,10 +65,14 @@ def run():
         text = text[:m.start()].strip()
     meta = storage.load_meta()
     meta["radar"] = {"date": today, "text": text[:6000]}
+    meta["radar_son"] = ((meta.get("radar_son") or []) + [l.strip()[:160] for l in text.splitlines() if l.strip().startswith("•")])[-30:]
     if gundem:
         meta["gundem"] = gundem
     storage.save_meta(meta)
-    head = f"🛰 Haftalık teknoloji radarı ({today})\nBeğendiğini Claude'a söyle, uygulasın.\n\n"
+    if "kayda değer yenilik yok" in text.lower() and not gundem:
+        print("radar: yenilik yok, Telegram'a gönderilmedi")
+        return
+    head = f"🛰 Günlük teknoloji radarı ({today})\nBeğendiğini Claude'a söyle, uygulasın.\n\n"
     if gundem:
         text += "\n\n🗓 Video gündemine eklenen konular:\n" + "\n".join(f"- {g.get('tarih', '?')}: {g['konu']}" for g in gundem)
     body = head + text
