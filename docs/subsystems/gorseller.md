@@ -16,7 +16,7 @@ sources:
   - code: tools/smoke_frames.py
   - ext: https://commons.wikimedia.org/w/api.php
   - ext: https://meta.wikimedia.org/wiki/User-Agent_policy
-verified_at: 1a9f561
+verified_at: 76c3cdf
 ---
 
 # Gerçek fotoğraflar ve altyazı bandı

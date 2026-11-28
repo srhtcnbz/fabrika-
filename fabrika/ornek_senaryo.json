@@ -1,0 +1,182 @@
+{
+ "title": "Satürn'ün halkaları yok oluyor! Ne kadar vakit kaldı?",
+ "caption": "Satürn'ün halkaları buzdan oluşuyor ve gezegenin çekimiyle yavaş yavaş Satürn'e yağıyor. NASA'nın hesabına göre halkalar yaklaşık 300 milyon yılda tamamen yok olabilir.",
+ "hashtags": [
+  "#uzay",
+  "#satürn",
+  "#bilim",
+  "#ilginçbilgiler"
+ ],
+ "claims": [
+  "Satürn'ün halkaları büyük oranda su buzundan oluşur",
+  "Halka yağmuru yarım saatte bir olimpik havuzu dolduracak kadar madde taşır (NASA, 2018)",
+  "Halkalar yaklaşık 300 milyon yılda yok olabilir (NASA, 2018)"
+ ],
+ "brand_id": "tema_radar",
+ "scenes": [
+  {
+   "type": "hook",
+   "dur": 3,
+   "lines": [
+    "Satürn'ün halkaları",
+    "*yok oluyor!*"
+   ],
+   "env": "space",
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "r": 2,
+     "hero": true,
+     "spin": 25,
+     "rot": [
+      18,
+      0,
+      12
+     ]
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 1200
+    }
+   ],
+   "camera": {
+    "pos": [
+     -4,
+     3.5,
+     12
+    ],
+    "to": {
+     "pos": [
+      4,
+      1,
+      7
+     ]
+    },
+    "dur": 3
+   },
+   "say": "Satürn'ün halkaları yok oluyor!"
+  },
+  {
+   "type": "illus",
+   "dur": 3.5,
+   "motion": "pan_left",
+   "caption": [
+    "Halkalar kaya değil, buz"
+   ],
+   "prompt": "View skimming just above Saturn's vast flat rings stretching to the horizon like an endless glittering plain made of countless tiny ice particles, the enormous golden striped globe of Saturn rising at the left, black starry sky, sharp sunlight, photorealistic NASA Cassini style",
+   "say": "Bu halkalar kaya değil, milyarlarca buz parçası."
+  },
+  {
+   "type": "illus",
+   "dur": 3.5,
+   "motion": "pan_right",
+   "caption": [
+    "Toz kadar küçük, ev kadar büyük"
+   ],
+   "prompt": "Extreme close-up inside Saturn's rings: thousands of translucent glassy blue-white water-ice crystals and house-sized clear ice boulders drifting in space, sunlight refracting and sparkling through the ice, the huge golden striped globe of Saturn filling the background, photorealistic NASA style",
+   "say": "Kimi toz kadar küçük, kimi bir ev kadar büyük."
+  },
+  {
+   "type": "illus",
+   "dur": 4,
+   "motion": "zoom_in",
+   "caption": [
+    "Halka yağmuru"
+   ],
+   "prompt": "Glowing streaks of ice particles raining down from Saturn's bright rings onto Saturn's golden cloud tops, seen from just above the atmosphere, the rings arching overhead across a black starry sky, dramatic cinematic light, photorealistic",
+   "say": "Ama Satürn'ün çekimi bu buzu yağmur gibi kendine çekiyor."
+  },
+  {
+   "type": "illus",
+   "dur": 4,
+   "motion": "zoom_in",
+   "caption": [
+    "Yarım saatte bir havuz dolusu"
+   ],
+   "prompt": "Countless sparkling ice crystals falling like heavy glittering rain from a bright band of rings in a black sky down into swirling golden gas clouds far below, wide view from high altitude, streaks of light, immense scale, photorealistic",
+   "say": "Her yarım saatte bir olimpik havuz dolusu buz kayboluyor!"
+  },
+  {
+   "type": "s3d",
+   "dur": 4.2,
+   "env": "space",
+   "caption": [
+    "300 milyon yıl sonra: halkasız"
+   ],
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "ringFade": true,
+     "r": 2,
+     "hero": true,
+     "spin": 22,
+     "rot": [
+      24,
+      0,
+      10
+     ]
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 1200
+    }
+   ],
+   "camera": {
+    "pos": [
+     5,
+     1,
+     9
+    ],
+    "orbit": -70
+   },
+   "say": "NASA'ya göre halkalar üç yüz milyon yılda tamamen bitebilir."
+  },
+  {
+   "type": "outro",
+   "dur": 3.2,
+   "text": "Halkaları görebilen *şanslı* canlılarız.",
+   "say": "Yani halkaları görebilen şanslı bir dönemde yaşıyoruz.",
+   "env": "space",
+   "objects": [
+    {
+     "k": "planet",
+     "preset": "saturn",
+     "r": 2,
+     "hero": true,
+     "spin": 20,
+     "rot": [
+      30,
+      0,
+      -18
+     ]
+    },
+    {
+     "k": "planet",
+     "preset": "moon",
+     "r": 0.3,
+     "orbit": {
+      "r": 6,
+      "speed": 50
+     }
+    },
+    {
+     "k": "particles",
+     "kind": "dust",
+     "n": 1200
+    }
+   ],
+   "camera": {
+    "pos": [
+     -6,
+     4,
+     9
+    ],
+    "orbit": 90
+   }
+  }
+ ]
+}

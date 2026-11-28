@@ -3,6 +3,7 @@ Küçük kusurlar ONARILIR (uzun yazı motor tarafından küçültülür/kısalt
 yalnızca kurtarılamayan yapı SpecError fırlatır. Yapılan düzeltmeler WARN listesine yazılır."""
 from . import standartlar
 
+import re
 WARN = []
 SHORTS_MAX_SEC = 40  # Shorts tavanı (PromptLab tarzı: 30-40 sn)
 
@@ -207,6 +208,10 @@ def _obj3d(o, i, dur):
         out["size"] = [_num(x, .02, 60, f"{w}.size") for x in _vec(o["size"], f"{w}.size")]
     if o["k"] == "planet":
         out["preset"] = o.get("preset") if o.get("preset") in PRESETS3D else "rock"
+    if o.get("ringFade"):                               # halkanın sahne içinde silinmesi (Satürn)
+        out["ringFade"] = True
+    if o.get("ring") is False:
+        out["ring"] = False
     if o["k"] == "particles":
         out["kind"] = o.get("kind") if o.get("kind") in ("stars", "bubbles", "dust", "snow") else "dust"
         out["n"] = int(_num(o.get("n", 500), 50, 3000, f"{w}.n"))
@@ -306,7 +311,7 @@ def _scene(sc, idx):
         out["say"] = _text(sc["say"], 200, f"{w}.say")
     if t == "hook":
         out["lines"] = _lines(sc.get("lines"), 1, 4, 18, f"{w}.lines")
-        if sc.get("sub"):
+        if sc.get("sub") and not re.search(r"ÇİZİM|CIZIM|FIG\.?|NO\.\s*\d", str(sc["sub"]), re.I):   # çizim numarası istenmiyor (Serhat), kanca yazısına da biniyordu
             out["sub"] = _text(sc["sub"], 34, f"{w}.sub")
         if sc.get("objects"):                         # 3D arka planlı kanca: ilk kare aksiyonla açılsın
             try:
@@ -366,6 +371,13 @@ def _scene(sc, idx):
     elif t == "outro":
         if sc.get("text"):
             out["text"] = _text(sc["text"], 80, f"{w}.text")
+        if sc.get("objects"):                         # 3D arka planlı kapanış: son sahne boş/durağan kalmasın
+            try:
+                _parse3d(sc, out, w)
+            except SpecError as ex:
+                WARN.append(f"{w}: 3D arka plan atıldı: {ex}")
+                for k in ("env", "objects", "camera"):
+                    out.pop(k, None)
     bg = sc.get("bg_photo") or sc.get("photo")           # fotoğraflı arka plan (hook / diagram / compare / fact); 3D arka planlı sahnede yok sayılır
     if bg and t in ("hook", "diagram", "compare", "fact") and not out.get("objects"):
         try:

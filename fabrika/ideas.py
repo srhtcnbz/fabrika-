@@ -6,7 +6,7 @@ from pathlib import Path
 from . import spec as specmod
 from .timing import phase
 
-EXAMPLE = Path(__file__).with_name("example_spec.json")
+EXAMPLE = Path(__file__).with_name("ornek_senaryo.json")   # öz denetimden 7/10 alan senaryo (Satürn halkaları, 27 Kas); eski example_spec.json testlerde
 
 
 def _ask(prompt, image=None, web=False):
@@ -58,6 +58,7 @@ DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-5, "say" = o sahnen
 - steps:   {"type":"steps","dur":6,"title":"≤30","items":["2-4 madde, her biri ≤80"],"say":"..."}
 - fact:    {"type":"fact","dur":4,"big":["≤14 karakter, 1-2 satır"],"text":"≤120","say":"..."}
 - outro:   {"type":"outro","dur":3,"text":"≤80 karakter: konunun akılda kalan tek cümlelik özeti, *vurgu* olabilir","say":"..."}
+   OUTRO'YA DA 3D ARKA PLAN VER ("env","objects","camera"; hook'takinden FARKLI açı ve ek bir nesne): son kare boş kalmasın.
 DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst orijin; "at" = sahnede kaçıncı saniyede çizilmeye başlar, "dur" çizim süresi):
  (rect/circle/poly için "depth": 3D kalınlık, örn. ince levha 30, kalın blok 300)
  rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
@@ -83,7 +84,7 @@ HAREKET (her elemana eklenebilir; track hariç): "move":{"dx":120,"dy":0,"rot":0
 İLLÜSTRASYON SAHNESİ (illus): yapay zekâ ile üretilen fotogerçekçi tam ekran görsel + yavaş kamera hareketi:
  {"type":"illus","dur":5,"prompt":"İNGİLİZCE, çok somut sahne tarifi: kim/ne, nerede, ne yapıyor, ışık, kamera açısı","motion":"zoom_in|zoom_out|pan_left|pan_right|pan_up","caption":["kısa sahne başlığı ≤28"],"say":"..."}
  Gerçek dünyadan kişi, nesne, yer, hayvan, olay, tarihî an anlatılırken BUNU KULLAN (ör. Darwin çalışma odasında, kitabın ilk baskısı
- kitapçı vitrininde, derin denizde fener balığı). Görselde yazı OLMAZ; prompt'ta yazı/harf/tabela isteme. Ana konu net, tek ve üst-ortada olsun.
+ kitapçı vitrininde, derin denizde fener balığı). Görselde yazı OLMAZ; prompt'ta yazı/harf/tabela isteme. Yazı ya da logo çağrıştıran şeyleri de isteme (olimpik, stadyum, marka, ekran, kitap kapağı, tabela, harita, etiket): model bunlara bozuk yazı ekler. Ana konu net, tek ve üst-ortada olsun.
  Kutu/küre/silindirle gerçek nesne TAKLİT ETME: kitap, insan, hayvan, bina, gemi, alet gösterilecekse illus ya da photo kullan.
 GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en etkileyici kısmı BUNLAR olsun):
  {"type":"s3d","dur":5,"env":"space|ocean|sky|studio","caption":["sahnenin kısa başlığı, 1 satır ≤28 karakter (ekranın üstünde etiket olur; konuşma zaten kelime kelime altyazılanır)"],"objects":[...],"camera":{...},"say":"..."}
@@ -92,7 +93,7 @@ GERÇEKÇİ 3D SAHNE (s3d, three.js ile gerçek ışık/gölge/doku; videonun en
  Birimler metre gibi düşün; sahne merkezi [0,0,0], y yukarı. Kamera verilmezse nesneler otomatik çerçevelenir (çoğu zaman camera VERME).
  NESNELER ("k"):
   planet {"k":"planet","preset":"earth|mars|venus|jupiter|saturn|neptune|moon|sun|ice|lava|rock","r":1.5,"pos":[0,0,0],"spin":20,"label":"Dünya"}
-     -> gerçekçi prosedürel gezegen (earth: bulut + atmosfer, saturn: halka, sun: parlayan ve ışık veren yıldız). "ring":true her gezegene halka ekler.
+     -> gerçekçi prosedürel gezegen (earth: bulut + atmosfer, saturn: halka, sun: parlayan ve ışık veren yıldız). "ring":true her gezegene halka ekler. "ring":false Satürn'ü halkasız çizer; "ringFade":true halkayı sahne içinde yavaşça siler (yok olma/kaybolma anlatımı için).
   sphere/box/cylinder/cone/torus/pyramid: {"k":"box","size":[2,1,1]} {"k":"cylinder","r":1,"h":2} {"k":"pyramid","r":9,"h":9} {"k":"torus","r":1.5,"tube":.3}
      "c": renk adı ya da "#rrggbb", "metal":0-1, "rough":0-1, "glow":true (kendi ışığını yayar), "rot":[x,y,z] derece.
   particles {"k":"particles","kind":"stars|bubbles|dust|snow","n":600}   orbitline {"k":"orbitline","r":4} (yörünge çizgisi)
@@ -114,6 +115,10 @@ GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sah
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
  Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 6-9 sahne, toplam 20-30 sn; TÜM seslendirme en fazla 60 kelime (konuşma süreyi belirler: 60 kelime ≈ 28 sn); 30 sn'yi AŞMA: kısa video sonuna kadar izlenir, YouTube onu daha çok kişiye gösterir). Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
+7/10 ALAN YAPI (bunu örnek al): 3D kanca (tek büyük nesne, hareketli kamera) -> 3-4 illus (her biri FARKLI mekân/ölçek/açı, konuyu somut gösteren) ->
+ 1 "etki" sahnesi (konunun değişimini 3D'de GÖSTER: ringFade, grow, move) -> 3D kapanış. Aynı nesnenin aynı açıdan iki sahnesi OLMASIN.
+ diagram YALNIZCA gerçek bir mekanizma/kesit anlatırken ve videoda en fazla 1 kez; ölçek, boyut, mesafe karşılaştırması için diagram KULLANMA (3D'de grow/move ya da illus kullan).
+ 3D sahnede "hero":true nesneyi motor ekranın ortasına büyükçe oturtur; yanına en fazla 1-2 küçük nesne koy. Kutu/küre/silindir yığınıyla sahne kurma.
 KURALLAR: ilk sahne hook, son sahne outro. Sahne türünü konuya göre seç: uzay, gezegen, ölçek, yörünge -> s3d;
  gerçek dünyadan kişi/nesne/yer/olay -> illus (konu uzay değilse sahnelerin çoğu illus olsun); mekanizma/kesit -> diagram.
  illus + s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
@@ -286,7 +291,8 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
-illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt.
+illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt. Görselde bozuk yazı/logo varsa prompt'u yazı çağrıştırmayan bir sahneyle DEĞİŞTİR ve o sahnenin "src" alanını sil (yeniden üretilir).
+Puan verirken bu turda GÖRDÜĞÜN karelere puan ver; önceki turda düzeltilmiş şeyler için puan kırma. 3D sahnede ana nesne ekran genişliğinin ~%60-85'ini motor kendisi ayarlar; r ya da kamera ile oynayarak düzeltmeye çalışma.
 Kontrol et: HER NESNE anlatılan şeye gerçekten benziyor mu (kitap denildiyse kitap gibi mi? benzemiyorsa illus sahnesine çevir ya da çıkar;
 kutu/küre ile gerçek nesne taklidi KABUL ETME), yazı taşıyor/kesiliyor mu, yazılar/etiketler şekillerle veya birbiriyle çakışıyor mu, sahne boş veya sıkıcı mı,
 çizim konuyu gerçekten anlatıyor mu, (photo / bg_photo alanlarını SİLME, search metnini değiştirme), şekiller ekrandan taşıyor ya da çok küçük mü, renk/kontrast okunuyor mu, hareket (move) var mı.

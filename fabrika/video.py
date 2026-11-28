@@ -70,27 +70,40 @@ def _render_blueprint(ch, idea):
     _photos_step(ch, idea, spec)                              # öz denetim fotoğrafları da görsün: önce indir
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
-            sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
-            ideas.LAST_SCORE = None
-            with phase("self_review"):
-                fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
-            if ideas.LAST_SCORE:
-                idea.update(ideas.LAST_SCORE)
+            rounds = int(ch["video"].get("review_rounds", 3))     # düzelt -> yeniden bak -> yeniden puanla (puan DÜZELTİLMİŞ hâle verilsin)
+            for tur in range(rounds):
+                sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
+                ideas.LAST_SCORE = None
+                with phase("self_review"):
+                    fixed, fixes = ideas.critique(spec, sheet, idea.get("notes"))
+                if ideas.LAST_SCORE:
+                    idea.update(ideas.LAST_SCORE)
+                    idea.setdefault("score_turlar", []).append(idea["score"])
+                if not fixed:
+                    break
+                spec = idea["spec"] = fixed
+                idea["fixes"] = (idea.get("fixes") or []) + fixes
+                _illus_step(idea, spec)                       # denetçi yeni illüstrasyon istediyse onu da üret
+                _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
+                print(f"öz denetim düzeltti (tur {tur + 1}):", fixes)
+                if tur == rounds - 1 and ideas.LAST_SCORE:    # son turun düzeltmesi puanlanmadı: son puan düzeltme öncesine ait
+                    idea["score_not"] = "son düzeltme puanlanmadı"
+            print("öz puan turları:", idea.get("score_turlar"))
+            if idea.get("score") is not None:
                 bar = max(idea.get("quality_bar") or 0, ch.get("min_score") or 0)   # son en iyilerin bir altı ya da kanal alt sınırı
                 if bar and idea["score"] < bar and not idea.get("retried"):
                     raise LowScore(f"{idea['score']}/10 < hedef {bar}/10")
-            if fixed:
-                spec = idea["spec"] = fixed
-                idea["fixes"] = fixes
-                _illus_step(idea, spec)                       # denetçi yeni illüstrasyon istediyse onu da üret
-                _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
-                print("öz denetim düzeltti:", fixes)
         except (LowScore, BrokenVideo):
             raise
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
     with phase("tts"):
         audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+    try:                                                       # uzun sahneleri iki çekime böl (ses değişmez, kesim sıklığı artar)
+        from . import shots
+        shots.split_long(spec)
+    except Exception as e:
+        print(f"çekim bölme atlandı ({type(e).__name__})")
     if audio and ch["video"].get("mascot", True):           # maskotun ağzı yalnızca konuşmayı izlesin (müzik eklenmeden önce)
         try:
             spec["mouth"] = render_scenes.mouth_envelope(audio, render_scenes.resolve_fps(spec))

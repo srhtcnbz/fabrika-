@@ -623,22 +623,23 @@ function wordCaps(sc, u, y = CAP_Y) {
 // ---- gerçek 3D sahne (three.js): 3D kare + üstüne etiket ve altyazı
 function s3d(sc, u, i) {
   if (!window.E3 || !window.E3.isReady()) throw new Error('3D motoru hazır değil (init tamamlanmadan draw çağrıldı)');
-  const r = window.E3.render(sc, i, u), fade = i === 0 ? 1 : eo(seg(u, 0, .35));   // ilk kare siyah olmasın
+  const r = window.E3.render(sc, i, u + (sc.t0 || 0)), fade = i === 0 || sc.shot === 2 ? 1 : eo(seg(u, 0, .35));   // ikinci çekim: sert kesme (kararma yok)   // ilk kare siyah olmasın
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.globalAlpha = fade; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(r.canvas, 0, 0, W, H); ctx.restore();
   if (TH().bg === 'holo') hudFrame(T[i] + u, i);
   const g = ctx.createLinearGradient(0, H * .62, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * .62, W, H * .38);
   if (sc.words || sc.type === 'hook') reserve(60, BAND_TOP, 820, 230);            // altyazı bandı
   if (sc.words && sc.caption && sc.type !== 'hook') reserve(80, 262, 920, 80);       // üst başlık etiketi
-  if (sc.type === 'hook') reserve(60, 440, 960, 640);                                // kanca yazısı
+  if (sc.type === 'hook' || sc.type === 'outro') reserve(60, HOOK_Y - 220, 960, 440);                                // kanca yazısı
   placeMascot(r.hero);
   for (const l of r.labels) { if (!l.vis || l.a <= 0) continue; ctx.save(); ctx.globalAlpha = l.a * fade; ctx.font = mono(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(l.text).width + 34, sp = freeSpot(clamp(l.x, 140, 880), Math.min(l.y - 70, LAB_MAX), w, 52, 90, 880, 340, LAB_MAX); if (!sp) { ctx.restore(); continue } const [x, y] = sp;
     ctx.strokeStyle = P[l.c] || P.white; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(clamp(l.x, 0, W), clamp(l.y, 0, H)); ctx.lineTo(x, y + 26); ctx.stroke();
     ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 26, w, 52, 12); ctx.fill(); ctx.stroke(); ctx.fillStyle = P[l.c] || P.white; ctx.fillText(l.text, x, y + 2); ctx.restore() }
   if (sc.type === 'hook') hookText(sc, u);
+  else if (sc.type === 'outro') outroText(sc, u);
   else if (!wordCaps(sc, u) && sc.caption) caption(sc.caption, u);
   else if (sc.words && sc.caption) topTag(sc.caption, u);
-  if (sc.type === 'hook') wordCaps(sc, u, CAP_Y);
+  // 3D kancada kelime altyazısı yok: büyük kanca yazısı zaten aynı cümle (çift yazı kalabalık yapıyordu)
   ctx.fillStyle = P.amber; ctx.fillRect(0, 0, W * clamp(T[i] / TOTAL + u / TOTAL), 8);
 }
 // kelime altyazısı varken sahne başlığı küçük bir etiket olarak üstte durur
@@ -646,14 +647,18 @@ function topTag(lines, u) { const t = lines.map(plain).join(' '); ctx.save(); ct
   const w = Math.min(980, ctx.measureText(t).width + 48); ctx.fillStyle = 'rgba(6,14,26,.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 270, w, 64, 14); ctx.fill();
   ctx.strokeStyle = P.amber; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = P.amber; ctx.fillText(t, 540, 303, 940); ctx.restore() }
 // 3D üstünde kanca yazısı: ilk karede dev, kontrastlı başlık
+const HOOK_Y = 1220;   // kanca/kapanış yazısı kahraman nesnenin ALTINDA (eskiden 760: gezegenin üstüne biniyordu)
+function outroText(sc, u) { if (!sc.text) return; const ls = wrap(sc.text, 900, disp(76)).slice(0, 3), n = ls.length;
+  const g = ctx.createLinearGradient(0, HOOK_Y - 240, 0, HOOK_Y + 240); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, HOOK_Y - 240, W, 480);
+  ls.forEach((l, k) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 36; richLine(l, 540, HOOK_Y + (k - (n - 1) / 2) * 96, disp(76), 'center', eo(seg(u, .15 + k * .2, .7 + k * .2)), P.amber, P.white); ctx.restore() }) }
 function hookText(sc, u) { const n = sc.lines.length, mx = Math.max(...sc.lines.map(l => plain(l).length)), size = clamp(Math.floor(900 / (mx * .6)), 70, 130);
-  const g = ctx.createLinearGradient(0, 300, 0, 1300); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 300, W, 1000);
-  sc.lines.forEach((l, k) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 40; richLine(l, 540, 760 + (k - (n - 1) / 2) * size * 1.2, disp(size), 'center', k === 0 ? 1 : eo(seg(u, .1 + k * .2, .6 + k * .2)), P.amber, P.white); ctx.restore() });
+  const g = ctx.createLinearGradient(0, HOOK_Y - 260, 0, HOOK_Y + 260); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, HOOK_Y - 260, W, 520);
+  sc.lines.forEach((l, k) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 40; richLine(l, 540, HOOK_Y + (k - (n - 1) / 2) * size * 1.2, disp(size), 'center', k === 0 ? 1 : eo(seg(u, .1 + k * .2, .6 + k * .2)), P.amber, P.white); ctx.restore() });
   if (sc.sub) { ctx.save(); ctx.globalAlpha = eo(seg(u, .8, 1.3)); ctx.font = mono(56); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(sc.sub).width; ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(540 - tw/2 - 30, 1130 - 42, tw + 60, 84, 16); ctx.fill(); ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowColor = '#000'; ctx.shadowBlur = 16; ctx.fillStyle = P.amber; ctx.fillText(sc.sub, 540, 1130); ctx.restore() } }
 // ---- illüstrasyon sahnesi (fabrika/illus.py): yapay zekâ görseli tam ekran, yavaş kamera (Ken Burns), ışık tozu; üstte başlık, altta kelime altyazısı
 let ILL = {};
 function sIllus(sc, u, i) {
-  const im = ILL[sc.src], f = clamp(u / sc.dur), fade = i === 0 ? 1 : eo(seg(u, 0, .35));
+  const im = ILL[sc.src], f = clamp(u / sc.dur), fade = i === 0 || sc.shot === 2 ? 1 : eo(seg(u, 0, .35));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (im) {
     const base = Math.max(W / im.width, H / im.height), mv = sc.motion || 'zoom_in', e = esin(f);
@@ -668,7 +673,7 @@ function sIllus(sc, u, i) {
   wordCaps(sc, u);
 }
 const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, fact: sFact, outro: sOutro };
-const needs3d = sc => sc.type === 's3d' || (sc.type === 'hook' && !!sc.objects);
+const needs3d = sc => sc.type === 's3d' || ((sc.type === 'hook' || sc.type === 'outro') && !!(sc.objects && sc.objects.length));
 function defaultHook3d(sc) {
   if (sc.type !== 'hook' || (sc.objects && sc.objects.length) || sc.bg_photo) return;
   sc.env = sc.env || 'space';

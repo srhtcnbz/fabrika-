@@ -68,7 +68,8 @@ const PRESETS = {
       const d = Math.hypot(x - cx / L, y - cy / L, z - cz / L) / r; if (d < 1) c += (d > .8 ? .5 : -.35) * (1 - d * .3) }
     const v = clamp(.35 + .45 * n + .2 * c); return [...mix([70, 70, 74], [200, 200, 205], v), 255, 128 + 110 * c] },
   rock: (x, y, z, lat, s) => { const n = fbm(x * 4, y * 4, z * 4, s); return [...mix([80, 70, 62], [170, 155, 140], n), 255, 255 * n] },
-  sun: (x, y, z, lat, s) => { const n = fbm(x * 6, y * 6, z * 6, s, 4); return [...mix([255, 120, 20], [255, 235, 140], n), 255, 128] },
+  sun: (x, y, z, lat, s) => { const g = fbm(x * 22, y * 22, z * 22, s, 3), b = fbm(x * 3.5, y * 3.5, z * 3.5, s + 9, 4), n = Math.min(1, Math.max(0, .15 + .55 * g + .5 * (b - .45) * 2)), spot = b < .3 ? .55 : 1;   // granülasyon (ince hücreler) + büyük parlak/koyu bölgeler + lekeler
+    return [...mix([150, 38, 4], [255, 226, 120], Math.pow(n, 1.25)).map(v => v * spot), 255, 128] },
   lava: (x, y, z, lat, s) => { const n = fbm(x * 4, y * 4, z * 4, s), crack = Math.abs(n - .5) < .04; return crack ? [255, 120, 30, 255, 40] : [...mix([30, 24, 22], [70, 55, 48], n), 255, 200 * n] },
 };
 const texCache = {};
@@ -84,10 +85,18 @@ function atmosphere(r, col) {   // kenarda parlayan ince atmosfer kabuğu (fresn
   return new THREE.Mesh(new THREE.SphereGeometry(r * 1.035, 64, 32), m);
 }
 
+function corona(r) {   // Güneş tacı: gövdenin çevresinde yumuşak, ışınlı parıltı (additive sprite; koyu kenar çizgisi yok)
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); let sd = 41; const R = () => (sd = (sd * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const gr = g.createRadialGradient(256, 256, 96, 256, 256, 256); gr.addColorStop(0, 'rgba(255,214,130,1)'); gr.addColorStop(.12, 'rgba(255,170,70,.75)'); gr.addColorStop(.4, 'rgba(255,110,30,.22)'); gr.addColorStop(1, 'rgba(255,80,10,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512); g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 70; i++) { const a = R() * 6.283, l = 130 + R() * 120, w = .02 + R() * .05; g.fillStyle = `rgba(255,${150 + R() * 70 | 0},60,${.05 + R() * .08})`; g.beginPath(); g.moveTo(256 + Math.cos(a - w) * 98, 256 + Math.sin(a - w) * 98); g.lineTo(256 + Math.cos(a) * l, 256 + Math.sin(a) * l); g.lineTo(256 + Math.cos(a + w) * 98, 256 + Math.sin(a + w) * 98); g.fill() }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(r * 2 * 256 / 100); sp.userData.corona = true; return sp;
+}
 function ringMesh(r) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 8; const g = c.getContext('2d');
-  for (let i = 0; i < 512; i++) { const f = i / 512, a = (.35 + .65 * fbm(f * 40, 0, 0, 77, 3)) * (f < .05 || f > .97 ? 0 : 1) * (Math.abs(f - .62) < .02 ? .1 : 1);
-    g.fillStyle = `rgba(${210 + 30 * Math.sin(f * 30)},${185 + 20 * Math.sin(f * 21)},${140},${a})`; g.fillRect(i, 0, 1, 8) }
+  for (let i = 0; i < 512; i++) { const f = i / 512, a = (.45 + .55 * fbm(f * 14, 0, 0, 77, 3)) * (f < .05 || f > .97 ? 0 : 1) * (Math.abs(f - .62) < .02 ? .1 : 1);
+    const k = .82 + .18 * Math.sin(f * 9); g.fillStyle = `rgba(${226 * k | 0},${205 * k | 0},${168 * k | 0},${a})`; g.fillRect(i, 0, 1, 8) }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const geo = new THREE.RingGeometry(r * 1.3, r * 2.3, 128, 1), pos = geo.attributes.position, uv = geo.attributes.uv, v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); uv.setXY(i, (v.length() - r * 1.3) / (r * 1.0), .5) }
@@ -166,7 +175,7 @@ function makeObject(o, i, seed) {
     const sun = p === 'sun', lava = p === 'lava';
     const mm = p === 'earth' && A.earth ? new THREE.MeshPhongMaterial({ map: A.earth, normalMap: A.earthN, normalScale: new THREE.Vector2(.85, .85), specularMap: A.earthS, specular: new THREE.Color('#3a4a5a'), shininess: 22 })
       : p === 'moon' && A.moon ? new THREE.MeshStandardMaterial({ map: A.moon, bumpMap: A.moon, bumpScale: 3, roughness: 1, metalness: 0 })
-      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.15, 0.85, 0.45) })
+      : sun ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.3, 1.0, 0.62) })
       : new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: p === 'moon' || p === 'rock' || p === 'mars' ? 2.5 : .6, roughness: p === 'earth' ? .75 : .95, metalness: 0,
         emissive: lava ? new THREE.Color('#ff5a1a') : new THREE.Color(0), emissiveMap: lava ? map : null, emissiveIntensity: lava ? .9 : 0 });
     m = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(r, 128, 64), mm); body.castShadow = body.receiveShadow = !sun; m.add(body); m.userData.body = body;
@@ -174,8 +183,8 @@ function makeObject(o, i, seed) {
     else if (p === 'venus') m.add(atmosphere(r, '#ffd28a'));
     else if (p === 'neptune') m.add(atmosphere(r, '#6fb0ff'));
     else if (p === 'mars') m.add(atmosphere(r * .99, '#ff9a6a'));
-    else if (sun) { m.add(atmosphere(r * 1.05, '#ffb347')); const pl = new THREE.PointLight('#fff1d0', 40 * r * r, 0, 2); m.add(pl) }
-    if (o.ring || p === 'saturn' && o.ring !== false) m.add(ringMesh(r));
+    else if (sun) { m.add(corona(r)); const pl = new THREE.PointLight('#fff1d0', 40 * r * r, 0, 2); m.add(pl) }
+    if (o.ring || p === 'saturn' && o.ring !== false) { const rm = ringMesh(r); m.userData.ringMesh = rm; m.add(rm) }
     body.rotation.z = (o.tilt || (p === 'earth' ? 23.4 : 0)) * D2R;
   } else if (k === 'sphere') { m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 32), mat()) }
   else if (k === 'box') { const s = o.size || [1, 1, 1]; m = new THREE.Mesh(new THREE.BoxGeometry(...s), mat()) }
@@ -289,10 +298,10 @@ function build(sc, idx) {
 // Kahraman nesneyi kadraja oturt (her karede, deterministik): ekranda çapı genişliğin %34-%70'i olsun, merkezi güvenli alanda
 // (x 200-880, y 420-1020; altta altyazı ve Shorts arayüzü var). Kamera yalnızca bakış doğrultusunda yaklaşır/uzaklaşır ve
 // bakış noktası kahramana doğru kaydırılır; Claude'un yazdığı kamera hareketinin yönü korunur.
-function frameHero(S, pos, look) {
+function frameHero(S, pos, look, title) {   // title: kanca/kapanış (altında büyük yazı var) -> kahraman daha yukarıda
   const m = S.hero; if (!m || !m.visible) return null;
   m.updateMatrixWorld(true);
-  const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
+  const bx = new THREE.Box3().setFromObject(m.userData.o.preset === 'sun' && m.userData.body ? m.userData.body : m), sz = bx.getSize(new THREE.Vector3());   // gerçek boyut (kutu, fotoğraf, halkalı gezegen)
   const c = bx.getCenter(new THREE.Vector3()), R = Math.max(.05, Math.max(sz.x, sz.y) / 2 * (m.userData.o.k === 'planet' ? .95 : 1));
   const half = Math.tan(S.cam.fov * D2R / 2), halfW = half * W / H;
   // 1) bakış noktasını kahramana yaklaştır (ekran merkezinin biraz üstü hedef)
@@ -300,14 +309,14 @@ function frameHero(S, pos, look) {
   if (toHero.length() > lim) look.add(toHero.setLength(toHero.length() - lim));
   // 2) uzaklığı ayarla: ekrandaki yarıçap / yarım genişlik oranı 0.34..0.70
   const d = pos.distanceTo(c), frac = R / (d * halfW);
-  const want = Math.min(.56, Math.max(.34, frac));
+  const ring = !!(m.userData.o.ring || m.userData.o.preset === 'saturn'), want = Math.min(title ? (ring ? .9 : .74) : (ring ? .94 : .84), Math.max(title ? (ring ? .84 : .62) : (ring ? .88 : .66), frac));   // halkalı gezegende halka kenardan hafif taşabilir: gövde büyük görünsün   // denetçi: 'nesne küçük, ekranın yarısı boş'
   if (Math.abs(want - frac) > 1e-3) { const nd = Math.max(R * 1.25, R / (want * halfW)); const dir = pos.clone().sub(c).normalize(); pos.copy(c).add(dir.multiplyScalar(nd)) }
   // 3) ekran konumu: kahraman merkezi ekranın üst-ortasına (x≈%46, y≈%37; altta altyazı, sağda Shorts butonları var)
   const fwd = look.clone().sub(pos).normalize(), right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const rel = c.clone().sub(pos), z = rel.dot(fwd);
   if (z > 1e-3) {
     const nx = rel.dot(right) / (z * halfW), ny = rel.dot(up) / (z * half);       // NDC (-1..1)
-    const tx = -.08, ty = .26;                                                   // hedef: biraz solda, üst-orta
+    const tx = 0, ty = title ? .3 : .02;   // kahraman ekranın ortasına yakın: alt yarı boş kalmasın                                                   // hedef: biraz solda, üst-orta
     look.add(right.multiplyScalar((nx - tx) * z * halfW)).add(up.multiplyScalar((ny - ty) * z * half));
   }
   return { c, r: R };
@@ -327,6 +336,7 @@ export function render(sc, idx, u) {
     if (o.orbit) { const a = ((o.orbit.phase || 0) + (o.orbit.speed ?? 30) * u) * D2R, c = o.orbit.center || [0, 0, 0], R = o.orbit.r || 4;
       p.set(c[0] + R * Math.cos(a), c[1], c[2] + R * Math.sin(a) * (o.orbit.ry ?? 1)) }
     if (o.bob) p.y += Math.sin(u * 2.2 + base.x) * o.bob;
+    if (o.ringFade && m.userData.ringMesh) { const rf = o.ringFade === true ? {} : o.ringFade; m.userData.ringMesh.material.opacity = 1 - ease(seg(u, rf.at ?? .4, (rf.at ?? .4) + (rf.dur ?? Math.max(1, dur - 1)))) }   // halkalar gözümüzün önünde silinir
     if (o.k !== 'arrow') m.position.copy(p);
     const spin = (o.spin ?? (o.k === 'planet' ? 12 : 0)) * D2R * u;
     if (o.k === 'planet') { m.userData.body.rotation.y = spin; if (m.userData.clouds) m.userData.clouds.rotation.y = spin * 1.25 + .3 }
@@ -340,14 +350,17 @@ export function render(sc, idx, u) {
   }
   for (const ch of S.scene.children) if (ch.userData.ray !== undefined) ch.material.opacity = .04 + .03 * Math.sin(u * 1.3 + ch.userData.ray * 1.7);
   // kamera: varsayılan nesneleri çerçeveler; "to" ile sahne boyunca kayar, "orbit" ile etrafında döner
+  u = u - (sc.t0 || 0);   // ikinci çekim (shot 2): nesneler kaldığı yerden sürer (yukarıda tam süre), kamera kendi hareketine baştan başlar (u)
   const c = sc.camera || {}, easeCam = KG.kamera_baslangic_hizi === false ? ease : (x => 1 - Math.pow(1 - clamp(x), 2)),   // ease-out: hareket ilk karede başlar (ease(x)=4x³ ilk saniyede ~durur)
     f = easeCam(seg(u, c.at || 0, (c.at || 0) + (c.dur || dur)));
   const pos0 = new THREE.Vector3(...(c.pos || [0, 1.5, 9])), look0 = new THREE.Vector3(...(c.look || [0, 0, 0]));
   const pos = c.to?.pos ? pos0.clone().lerp(new THREE.Vector3(...c.to.pos), f) : pos0, look = c.to?.look ? look0.clone().lerp(new THREE.Vector3(...c.to.look), f) : look0;
-  if (!c.to?.pos && !c.orbit && KG.kamera_it) pos.lerp(look, KG.kamera_it * seg(u, 0, dur));   // kamera verilmemiş/sabitse: çekim boyunca kadrajın %14'ü kadar yavaş yaklaşma
+  if (!c.to?.pos && !c.orbit && KG.kamera_it) pos.lerp(look, KG.kamera_it * seg(u, 0, dur));
+  if (!c.orbit && !c.to?.pos) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 30 * D2R * (u / Math.max(dur, .1))); pos.copy(look).add(rel) }   // kamera verilmemişse varsayılan yavaş dolanma: sahne durağan kalmasın   // kamera verilmemiş/sabitse: çekim boyunca kadrajın %14'ü kadar yavaş yaklaşma
   if (c.orbit) { const a = c.orbit * D2R * (u / dur), rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); pos.copy(look).add(rel) }
+  if (sc.shot === 2) { const rel = pos.clone().sub(look); rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), (idx % 2 ? -1 : 1) * 38 * D2R); rel.multiplyScalar(.8); rel.y += rel.length() * .12; pos.copy(look).add(rel) }   // açı değişimi: gerçek kesme
   pos.x += Math.sin(u * .7) * .04; pos.y += Math.sin(u * .9 + 1) * .03;   // el kamerası gibi hafif nefes
-  const hb = frameHero(S, pos, look);
+  const hb = frameHero(S, pos, look, sc.type === 'hook' || sc.type === 'outro');
   S.cam.position.copy(pos); S.cam.lookAt(look); S.cam.updateMatrixWorld();
   const hasSun = (sc.objects || []).some(o => o.k === 'planet' && o.preset === 'sun');
   rpass.scene = S.scene; rpass.camera = S.cam; bloom.strength = TH.bloom ?? (hasSun ? .35 : (S.env === 'space' ? .7 : .35));

@@ -4,6 +4,7 @@ type: history
 created: 2026-11-24
 updated: 2026-11-24
 sources:
+  - code: fabrika/ornek_senaryo.json
   - code: fabrika/render_scenes.py
   - code: fabrika/frame_split.py
   - code: tests/test_frame_split.py
@@ -13,7 +14,7 @@ sources:
   - code: tests/test_look.py
   - code: fabrika/photos.py
   - code: tests/test_photos.py
-verified_at: 3bb9cb3
+verified_at: 76c3cdf
 ---
 
 # Günlük gelişim günlüğü
@@ -116,6 +117,17 @@ Bu kutuda `example_spec` (737 kare, 30 fps, 4 işçi, ses yok): classic/önceki 
 
 ### Doğrulama
 - Yerel kareler: Satürn (kamera z=40, eskiden nokta kadar) artık ekranın ~%40'ı; Mars+Phobos etiketleri ayrık; balast diyagramında Prizma boş köşede.
+
+## 2026-11-27 — Öz puan 5 → 7: denetim döngüsü ve yönetmen senaryosu (dal `gelisim/kesim`)
+
+- Elle yazılan Satürn senaryosu 5 turda 6,5,6,6,6 → 7/10 aldı; şimdi senaristin örneği (`fabrika/ornek_senaryo.json`).
+- Puanı kaldıranlar (sırayla): çekim bölme (`fabrika/shots.py`), kanca yazısının nesnenin altına inmesi, 3D kapanış, kahramanın ekranın ortasında ve büyük olması,
+  Flux'ın çizemediği sahnelerin (buz dolu havuz, halkasız Satürn) 3D efektle değiştirilmesi (`ringFade`), halkaların kadraj içinde kalması.
+- Öz denetim artık 3 tura kadar düzelt → yeniden puanla çalışır (`fabrika/video.py`); puan düzeltilmiş hâle aittir. Ayrıntı: [[3d-motor]], [[illustrasyonlar]].
+
+> ⚠️ Flux schnell "olimpik havuz", "stadyum" gibi isteklerde bozuk yazı/logo üretir ve "halkasız Satürn"ü çizemez (hep halka ekler). Böyle sahneler illus yerine 3D ile gösterilmeli.
+
+> ⚠️ Denetçi aynı içeriğe ±1 puan oynar; tek ölçüme güvenme, turların listesine (`öz puan turları`) bak.
 
 ## 2026-11-28 — Seslendirme metin normalleştirme (dal `gelisim/2026-11-28`)
 

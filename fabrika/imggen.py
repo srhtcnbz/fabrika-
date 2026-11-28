@@ -8,7 +8,7 @@ CF_ACC, CF_TOK = os.environ.get("CF_ACCOUNT_ID", ""), os.environ.get("CF_API_TOK
 CF_MODEL = os.environ.get("FABRIKA_CF_IMG_MODEL", "@cf/black-forest-labs/flux-1-schnell")
 STYLE = ("cinematic photorealistic still, natural light, shallow depth of field, highly detailed, vertical 9:16 composition, "
          "the main subject clearly recognizable and centered in the upper two thirds")
-NEG = "no text, no letters, no captions, no watermark, no logos"
+NEG = "absolutely no text, no letters, no numbers, no writing, no signs, no captions, no watermark, no logos, no symbols"
 
 
 def available():
@@ -19,7 +19,7 @@ def generate(prompt, path, style=STYLE):
     """prompt -> jpg/png dosyası. Hata -> RuntimeError (çağıran yeniden dener)."""
     if not available():
         raise RuntimeError("CF_ACCOUNT_ID / CF_API_TOKEN tanımlı değil")
-    body = {"prompt": f"{prompt}. {style}, {NEG}"[:2000], "steps": 8}   # not: Cloudflare 'seed' alanını kabul etmiyor (HTTP 400)
+    body = {"prompt": f"Textless image, {NEG}. {prompt}. {style}, {NEG}"[:2000], "steps": 8}   # not: Cloudflare 'seed' alanını kabul etmiyor (HTTP 400)
     r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{CF_ACC}/ai/run/{CF_MODEL}",
                       headers={"Authorization": f"Bearer {CF_TOK}"}, json=body, timeout=180)
     if r.status_code != 200:

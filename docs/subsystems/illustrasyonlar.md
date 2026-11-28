@@ -14,7 +14,7 @@ sources:
   - code: channels.yaml
   - code: tests/test_illus.py
   - ext: https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/
-verified_at: e45efb8
+verified_at: 76c3cdf
 ---
 
 # Yapay zekâ illüstrasyonları ve kalite kapıları
