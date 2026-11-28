@@ -15,10 +15,52 @@ def available():
     return bool(CF_ACC and CF_TOK)
 
 
+CF_DEAD = [False]
+POLL = os.environ.get("FABRIKA_POLLINATIONS", "1") not in ("0", "false", "no")
+
+
+def _pollinations(prompt, path, style):
+    """Yedek sağlayıcı: Pollinations (anahtar, kayıt, kart yok; anonim istekler yavaş ve sıraya girer). FLUX modeli, 9:16."""
+    import time, urllib.parse
+    q = urllib.parse.quote(f"{prompt}. {style}, {NEG}"[:900])
+    url = f"https://image.pollinations.ai/prompt/{q}?width=768&height=1344&model=flux&nologo=true&private=true&safe=true"
+    last = None
+    for k in range(3):
+        try:
+            r = requests.get(url, timeout=240)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
+                with open(path, "wb") as f:
+                    f.write(r.content)
+                return "pollinations/flux"
+            last = f"HTTP {r.status_code} {r.text[:120] if not r.headers.get('content-type','').startswith('image') else len(r.content)}"
+        except Exception as e:
+            last = f"{type(e).__name__}"
+        time.sleep(16)                                       # anonim sınır: ~15 sn'de 1 istek
+    raise RuntimeError(f"Pollinations: {last}")
+
+
 def generate(prompt, path, style=STYLE):
-    """prompt -> jpg/png dosyası. Hata -> RuntimeError (çağıran yeniden dener)."""
-    if not available():
-        raise RuntimeError("CF_ACCOUNT_ID / CF_API_TOKEN tanımlı değil")
+    """prompt -> jpg/png dosyası. Sıra: Cloudflare (hızlı, günlük kota) -> Pollinations (kotasız, yavaş). Hepsi düşerse RuntimeError."""
+    errs = []
+    if available() and not CF_DEAD[0]:
+        try:
+            return _cloudflare(prompt, path, style)
+        except Exception as e:
+            errs.append(str(e)[:200])
+            print("görsel: Cloudflare olmadı ->", str(e)[:120])
+            if "daily free allocation" in str(e):
+                CF_DEAD[0] = True                            # günlük kota bitti: bu çalışmada bir daha deneme
+    if POLL:
+        try:
+            m = _pollinations(prompt, path, style)
+            print("görsel: Pollinations ile üretildi")
+            return m
+        except Exception as e:
+            errs.append(str(e)[:200])
+    raise RuntimeError(" | ".join(errs) or "görsel sağlayıcı yok")
+
+
+def _cloudflare(prompt, path, style):
     body = {"prompt": f"Textless image, {NEG}. {prompt}. {style}, {NEG}"[:2000], "steps": 8}   # not: Cloudflare 'seed' alanını kabul etmiyor (HTTP 400)
     r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{CF_ACC}/ai/run/{CF_MODEL}",
                       headers={"Authorization": f"Bearer {CF_TOK}"}, json=body, timeout=180)
