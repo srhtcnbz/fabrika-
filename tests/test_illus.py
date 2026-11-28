@@ -62,3 +62,12 @@ def test_pollinations_used_when_cloudflare_quota_out(monkeypatch, tmp_path):
     monkeypatch.setattr(imggen, "_pollinations", lambda p, path, st: open(path, "wb").write(b"x") and "pollinations/flux")
     out = tmp_path / "a.jpg"
     assert imggen.generate("a lighthouse", str(out)) == "pollinations/flux" and imggen.CF_DEAD[0]
+
+
+def test_duplicate_topic_detection():
+    from fabrika import ideas as I
+    h = ["Okyanusun Sırları: Dünyanın En Büyük Şelalesi Denizde", "Uzayın Sırları: Satürn Suya Konsa Yüzerdi"]
+    assert I._duplicate_of("Dünyanın en büyük şelalesi karada değil, suyun altında!", h)
+    assert I._duplicate_of("Satürn suda yüzer mi?", h)
+    assert not I._duplicate_of("Okyanus sırları: ahtapotun üç kalbi", h)
+    assert not I._duplicate_of("Kara deliğe düşsen ne olur?", h)
