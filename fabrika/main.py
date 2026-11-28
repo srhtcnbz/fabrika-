@@ -24,7 +24,7 @@ def missing_settings(chans=None):
     return miss
 
 
-MAX_FAILS_PER_DAY = 2     # kanal başına günlük başarısız deneme sınırı (fal bakiyesini korur)
+MAX_FAILS_PER_DAY = 4     # kanal başına günlük başarısız deneme sınırı (günde 5 video: birkaç düşüş günü durdurmasın)
 
 
 def _due(q, now, force):
@@ -83,7 +83,7 @@ def generate():
                 storage.save_queue(q)
         made = sum(1 for i in q if i["channel"] == ch["id"] and i["day"] == today)
         fkey = f"{today}:{ch['id']}"
-        for _ in range(ch["videos_per_day"] + extra(ch) - made):
+        for _ in range(min(ch["videos_per_day"] + extra(ch) - made, ch.get("max_per_run", 1))):   # çalışma başına 1 video: iş 50 dk sınırını aşmasın, videolar güne yayılsın
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
                 print(f"[{ch['id']}] bugün {MAX_FAILS_PER_DAY} başarısız deneme oldu, durduruldu")
                 break
