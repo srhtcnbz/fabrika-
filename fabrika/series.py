@@ -85,11 +85,19 @@ def stats(series, perf):
     return out
 
 
-def pick(series, perf, explore=0.3, seed=None):
-    """Bugünün serisi: 'explore' oranında en az denenmiş seri (yeni alanları dene), kalanında en iyi gidenlerden biri (kazananı büyüt)."""
+def pick(series, perf, explore=0.3, seed=None, test=None, test_n=3, made=None):
+    """Sıradaki videonun serisi. 'test' listesindeki adaylar (2. kanal ölçümü) her biri test_n videoya ulaşana kadar öncelikli;
+    sonra 'explore' oranında en az denenmiş seri, kalanında en iyi gidenlerden biri (kazananı büyüt)."""
     import datetime as dt, random
     rnd = random.Random(seed if seed is not None else dt.date.today().toordinal())
     st = stats(series, perf)
+    for n, c in (made or {}).items():                   # kuyruktaki (henüz istatistiğe girmemiş) videoları da say
+        if n in st:
+            st[n]["all"] = max(st[n]["all"], c)
+    pend = [n for n in (test or []) if n in st and st[n]["all"] < test_n]
+    if pend:
+        least = min(st[n]["all"] for n in pend)
+        return rnd.choice([n for n in pend if st[n]["all"] == least]), "test"
     tried = [n for n, v in st.items() if v["avg"] is not None and v["n"] >= 2]
     if rnd.random() < explore or len(tried) < 2:
         least = min(v["all"] for v in st.values())

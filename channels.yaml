@@ -33,6 +33,7 @@ channels:
       - {name: "Gündelik Bilim", desc: "Mutfakta, evde, sokakta her gün gördüğümüz şeylerin arkasındaki bilim.", keys: ["mutfak", "yemek", "neden kabarır", "buz", "kahve", "çay"]}
       - {name: "Sporun Bilimi", desc: "Sporun fiziği, rekorlar ve karşılaştırmalar: falso neden döner, en hızlı şut, maratonun sırrı. Maç görüntüsü, kulüp/lig logosu, gerçek sporcu yüzü YOK; anonim sporcu ve 3D canlandırma.", keys: ["futbol", "gol", "şut", "falso", "maraton", "basketbol", "smaç", "rekor", "sporcu", "olimpiyat", "koşu", "atlet", "top "]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
+    series_test: ["Sporun Bilimi", "Ya Böyle Olsaydı?", "Tarihin Gizemleri", "Hayvanlar Alemi"]   # 2. kanal adayları: her biri 3 video alana kadar öncelikli (28 Kas), sonra izlenmeleri karşılaştırılır
     themes: [tema_poster, tema_radar, hat_atolyesi]   # tema_arsiv (siyah-beyaz: gri Güneş/gezegen sönük) ve tema_holo çıkarıldı (27 Kas: denetçi "gezegenler yeşil tel kafes, gerçek görünmüyor");  her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)

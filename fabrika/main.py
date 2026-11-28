@@ -92,7 +92,12 @@ def generate():
             ideas.GUNDEM[0] = meta.get("gundem", [])
             try:
                 from . import series as seriesmod
-                ideas.TARGET[0] = seriesmod.pick(ch.get("series", []), meta.get("perf") or {}, ch.get("explore", 0.3)) if ch.get("series") else None
+                from collections import Counter
+                mine = [i for i in q if i["channel"] == ch["id"]]
+                made_c = Counter(i.get("series") for i in mine if i.get("series"))
+                ideas.TARGET[0] = seriesmod.pick(ch.get("series", []), meta.get("perf") or {}, ch.get("explore", 0.3),
+                                                 seed=dt.date.today().toordinal() * 10 + len(mine), test=ch.get("series_test"),
+                                                 made=dict(made_c)) if ch.get("series") else None   # seed videoya göre değişir: gün içinde 5 video aynı seriye düşmesin
                 print("bugünün serisi:", ideas.TARGET[0])
             except Exception as e:
                 print(f"seri seçimi atlandı ({type(e).__name__})")
