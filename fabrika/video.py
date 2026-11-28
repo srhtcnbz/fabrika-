@@ -55,6 +55,9 @@ def _illus_step(idea, spec):
     brand = render_scenes.load_brand(spec.get("brand_id", "hat_atolyesi"))
     if illus.resolve(spec, illus.style_for(brand, resolve_look(spec, brand))):
         idea["ai_images"] = True
+    if illus.missing(spec) and illus.QUOTA[0]:            # günlük ücretsiz kota bitti: fotoğraflı sahneyle devam (video günü kaçmasın)
+        print(f"görsel kotası bitti: {illus.to_photo_fallback(spec)} sahne Wikimedia fotoğrafına çevrildi")
+        idea["gorsel_kota"] = True
     if illus.missing(spec):
         raise BrokenVideo(f"{illus.missing(spec)} illüstrasyon üretilemedi")
 
