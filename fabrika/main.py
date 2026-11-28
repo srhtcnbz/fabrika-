@@ -411,6 +411,12 @@ def publish():
     chans = {c["id"]: c for c in load_channels()}
     hour = dt.datetime.now(TR).hour
     _expire_pending(q)
+    for it in q:                                            # alt sınır sonradan düşürüldüyse bekleyen ama artık geçen videoları yayına al
+        c = chans.get(it["channel"]) or {}
+        if (it.get("status") == "pending" and c.get("auto_publish") and not it.get("fallback") and it.get("id") != "test"
+                and it.get("score") is not None and it["score"] >= c.get("min_score", 0)):
+            it["status"] = "approved"
+            print(f"alt sınırı geçiyor, yayına alındı: {it['title'][:50]} ({it['score']}/10)")
     plats = (("youtube", publish_yt, "YT_REFRESH_"), ("tiktok", publish_tt, "TT_REFRESH_"))
     for it in q:
         ch = chans[it["channel"]]

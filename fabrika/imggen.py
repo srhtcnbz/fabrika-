@@ -16,18 +16,23 @@ def available():
 
 
 CF_DEAD = [False]
+_LAST_POLL = [0.0]
 POLL = os.environ.get("FABRIKA_POLLINATIONS", "1") not in ("0", "false", "no")
 
 
 def _pollinations(prompt, path, style):
     """Yedek sağlayıcı: Pollinations (anahtar, kayıt, kart yok; anonim istekler yavaş ve sıraya girer). FLUX modeli, 9:16."""
     import time, urllib.parse
+    wait = 47 - (time.time() - _LAST_POLL[0])                # anonim sınır: IP başına 45 sn'de 1 görsel (HTTP 402 FREE_LIMIT)
+    if wait > 0:
+        time.sleep(wait)
     q = urllib.parse.quote(f"{prompt}. {style}, {NEG}"[:900])
     url = f"https://image.pollinations.ai/prompt/{q}?width=768&height=1344&model=flux&nologo=true&private=true&safe=true"
     last = None
     for k in range(3):
         try:
             r = requests.get(url, timeout=240)
+            _LAST_POLL[0] = time.time()
             if r.status_code == 200 and r.headers.get("content-type", "").startswith("image") and len(r.content) > 20000:
                 with open(path, "wb") as f:
                     f.write(r.content)
@@ -35,7 +40,7 @@ def _pollinations(prompt, path, style):
             last = f"HTTP {r.status_code} {r.text[:120] if not r.headers.get('content-type','').startswith('image') else len(r.content)}"
         except Exception as e:
             last = f"{type(e).__name__}"
-        time.sleep(16)                                       # anonim sınır: ~15 sn'de 1 istek
+        time.sleep(47)                                       # anonim sınır: 45 sn'de 1 görsel
     raise RuntimeError(f"Pollinations: {last}")
 
 
