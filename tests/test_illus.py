@@ -34,3 +34,19 @@ def test_resolve_sets_src(monkeypatch, tmp_path):
 def test_realistic_look_uses_photoreal_style():
     assert illus.style_for({"img_style": "flat vector"}, "realistic") == imggen.STYLE
     assert illus.style_for({"img_style": "flat vector"}, "classic") == "flat vector"
+
+
+def test_quota_falls_back_to_photo(monkeypatch, tmp_path):
+    monkeypatch.setattr(illus, "DIR", str(tmp_path))
+    monkeypatch.setattr(illus, "QUOTA", [False])
+    calls = []
+    def boom(*a, **k):
+        calls.append(1)
+        raise RuntimeError("Cloudflare HTTP 429 you have used up your daily free allocation of 10,000 neurons")
+    monkeypatch.setattr(imggen, "generate", boom)
+    sp = _spec({"type": "illus", "dur": 4, "prompt": "Saturn's bright rings made of ice chunks, photorealistic", "caption": ["Buz halkalar"], "say": "Halkalar buz."})
+    illus.resolve(sp, "s")
+    assert illus.QUOTA[0] and len(calls) == 1
+    assert illus.to_photo_fallback(sp) == 1
+    sc = sp["scenes"][1]
+    assert sc["type"] == "fact" and sc["bg_photo"].startswith("Saturn") and sc["say"] == "Halkalar buz." and illus.missing(sp) == 0
