@@ -23,6 +23,40 @@ def _age_h(pub):
     return max(1.0, (dt.datetime.now(dt.timezone.utc) - t).total_seconds() / 3600)
 
 
+PRUNE = dict(days=7, min_views=300, max_per_run=3)
+
+
+def prune(yt, items, cfg=None, now=None):
+    """Yüklendikten `days` gün sonra `min_views` altında kalan herkese açık videoyu GİZLİ yapar (silmez).
+    Çalışma başına en fazla `max_per_run`. Gizlenenler meta["gizlenen"]'e yazılır, Telegram'a bildirilir. Dönen: gizlenen id'ler."""
+    try:
+        import yaml
+        cfg = cfg or {**PRUNE, **(yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"][0].get("prune") or {})}
+    except Exception:
+        cfg = cfg or PRUNE
+    if cfg.get("enabled") is False:
+        return []
+    out = []
+    for v in sorted(items, key=lambda v: v["snippet"]["publishedAt"]):
+        if len(out) >= cfg["max_per_run"]:
+            break
+        if (v.get("status") or {}).get("privacyStatus") != "public":
+            continue
+        age_d = _age_h(v["snippet"]["publishedAt"]) / 24
+        views = int((v.get("statistics") or {}).get("viewCount", 0))
+        if age_d >= cfg["days"] and views < cfg["min_views"]:
+            st = dict(v["status"]); st["privacyStatus"] = "private"
+            yt.videos().update(part="status", body={"id": v["id"], "status": st}).execute()
+            out.append((v["id"], v["snippet"]["title"][:60], views))
+    if out:
+        meta = storage.load_meta()
+        meta["gizlenen"] = (meta.get("gizlenen") or []) + [{"id": i, "title": t, "views": n, "day": dt.date.today().isoformat()} for i, t, n in out]
+        storage.save_meta(meta)
+        notify.info("🙈 Zayıf videolar gizlendi (silinmedi, YouTube Studio'dan geri açılabilir):\n"
+                    + "\n".join(f"• {t} ({n} izlenme)" for _, t, n in out))
+    return [i for i, _, _ in out]
+
+
 def collect(account="demiryolu_yt"):
     from googleapiclient.discovery import build
     q = storage.load_queue()
@@ -36,7 +70,7 @@ def collect(account="demiryolu_yt"):
     if not ids:
         return None
     perf = {}
-    r = yt.videos().list(part="statistics,snippet", id=",".join(ids)).execute()
+    r = yt.videos().list(part="statistics,snippet,status", id=",".join(ids)).execute()
     for v in r.get("items", []):
         st, it = v.get("statistics", {}), vids.get(v["id"], {"source": "diğer"})
         age = _age_h(v["snippet"]["publishedAt"])
@@ -46,6 +80,12 @@ def collect(account="demiryolu_yt"):
                          "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
                          "series": it.get("series"), "source": it.get("source", "fabrika")}
+    try:                                                   # zayıf videoları gizle (silme YOK: geri alınabilir; Serhat onayı 28 Kas)
+        hidden = prune(yt, r.get("items", []))
+        for vid in hidden:
+            perf.pop(vid, None)
+    except Exception as e:
+        print(f"gizleme atlandı ({type(e).__name__}: {str(e)[:120]})")
     try:                                                   # serilere yerleştir (diğer sistemin videoları dahil)
         import yaml
         from . import series as seriesmod
