@@ -7,6 +7,7 @@ from . import imggen
 from .photos import DIR
 
 _CACHE = {}
+QUOTA = [False]   # Cloudflare günlük ücretsiz kotası bitti mi (bu çalışmada)
 
 
 def style_for(brand, look):
@@ -26,7 +27,7 @@ def resolve(spec, style, tries=3):
         name = f"i_{key}.jpg"
         if os.path.isfile(os.path.join(DIR, name)):
             _CACHE[key] = f"./_photos/{name}"
-        if not _CACHE.get(key):
+        if not _CACHE.get(key) and not QUOTA[0]:
             for attempt in range(tries):                     # geçici hatalara karşı tekrar dene
                 try:
                     imggen.generate(sc["prompt"], os.path.join(DIR, name), style=style)
@@ -36,6 +37,9 @@ def resolve(spec, style, tries=3):
                     break
                 except Exception as e:
                     print(f"illüstrasyon üretilemedi (sahne {i + 1}, deneme {attempt + 1}): {str(e)[:160]}")
+                    if "daily free allocation" in str(e) or "429" in str(e)[:40]:
+                        QUOTA[0] = True                      # kota bitti: tekrar denemek boşuna
+                        break
         sc["src"] = _CACHE.get(key)
     return made
 
@@ -43,3 +47,26 @@ def resolve(spec, style, tries=3):
 def missing(spec):
     """Görseli üretilemeyen illüstrasyon sahnesi sayısı (kalite kapısı için)."""
     return sum(1 for sc in spec.get("scenes", []) if sc.get("type") == "illus" and not sc.get("src"))
+
+
+STOP = {"a", "an", "the", "of", "in", "on", "with", "and", "from", "at", "to", "by", "seen", "view", "close-up", "extreme",
+        "photorealistic", "cinematic", "dramatic", "light", "style", "nasa", "wide", "huge", "giant", "glowing", "bright"}
+
+
+def to_photo_fallback(spec):
+    """Görseli üretilemeyen illus sahnesini Wikimedia fotoğraf arka planlı bilgi sahnesine çevirir (kota bitince video yine çıksın).
+    Dönen: çevrilen sahne sayısı."""
+    n = 0
+    for sc in spec.get("scenes", []):
+        if sc.get("type") != "illus" or sc.get("src"):
+            continue
+        words = [w.strip(",.:;'\"") for w in sc.get("prompt", "").split()]
+        q = " ".join([w for w in words if w and w.lower() not in STOP][:5])
+        cap = sc.get("caption") or [""]
+        new = {"type": "fact", "dur": sc.get("dur", 4), "big": [str(cap[0])[:14] or "Peki?"], "text": "", "bg_photo": q}
+        for k in ("say", "words"):
+            if k in sc:
+                new[k] = sc[k]
+        sc.clear(); sc.update(new)
+        n += 1
+    return n
