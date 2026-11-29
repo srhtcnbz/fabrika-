@@ -157,3 +157,24 @@ Kaynak kod: `fabrika/tts_clean.py`, `fabrika/tts.py:30`, `tests/test_tts_clean.p
 - Aynı çalışmada kalite kontrol 2 zorunlu uyarı verdi (`saniye_hareket` %97 ama ort=5.9<10; `cekim_suresi` ort. 5.22 sn, hedef 2–5): çekim bölme `gelisim/kesim` dalında ele alınıyor.
 - 28 Kas 01:26 UTC `main` zamanlı çalışma 32 sn (yeni üretim yok), başarılı.
 - Node 20 → 24 uyarısı sürüyor (`checkout@v4`, `setup-python@v5`, `cache@v4`): **[Serhat onayı gerekir]** workflow sürüm yükseltmesi, bu gün dokunulmadı.
+
+## 2026-11-29 — Seslendirme normalleştirme ikinci tur (dal `gelisim/2026-11-29`, yalnızca yerel commit)
+
+Kaynak kod: `fabrika/tts_clean.py`, `tests/test_tts_clean.py`.
+
+### Ne yapıldı
+- Ölçüm (yerel, `tts.clean`): `-270 °C` → "-270 derece" (eksi okunmuyor), `CO₂`/`H₂O` olduğu gibi, `10x`/`5×`, `~50`, `A & B`, `60 Hz`, `8 W`, `5 µm`, `10 kg/m³` ("kilogram/m³") bozuk gidiyordu.
+- `normalize` genişletildi: eksi işaretli sayı ("eksi 270"; `1969-1972`, `2-3` aralıkları bozulmaz), CO₂/H₂O/O₂/N₂/CH₄, `10x`/`5×` → "kat", `2×3` → "çarpı", `~`/`≈` → "yaklaşık", `&` → "ve", W/kW/MW/GW/kWh/Hz/µm/nm/ms, kg/m³, g/cm³.
+- Geri dönüş: `FABRIKA_TTS_CLEAN=0` hepsini kapatır (doğrulandı).
+
+### Neden
+- Yanlış okunan seslendirme tutmayı düşürür; yalnız regex, ek süre/maliyet yok. Dün (28 Kas) yapılan işin devamı, tekrarı değil.
+
+### Doğrulama
+- `pytest -q`: 129 geçti (2 yeni test); `py_compile` geçti. Kuru çalıştırma: "Sıcaklık eksi 270 derece, karbondioksit 10 kat, yaklaşık 50 kilometre".
+
+### Araştırmadan çıkanlar (rapor "sakin gün")
+- HyperFrames (HeyGen, Apache 2.0): render mimarisi Fabrika'ya benzer, hız avantajı kanıtsız; yalnız referans, kod değişikliği yok. `gelisim/kesim` dalı main'e birleşmiş (fark yok); render süresi (≈480 sn) ana darboğaz, `engine.html`/`video.py` yasak listede olduğundan dokunulmadı.
+- Grok Imagine Video 1.5, OpenRouter video, Ideogram 4.6, AssemblyAI-TTS-1 (Türkçe yok), LTX-2.5: **[öneri — Serhat onayı gerekir]** ücretli servis/anahtar; denenmedi.
+- YouTube $20 ödeme eşiği testi: rastgele seçim, işlem yok.
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
