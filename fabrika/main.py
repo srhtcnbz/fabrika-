@@ -254,7 +254,7 @@ def vitrin():
     idea["retried"] = True                                       # vitrin: yeni fikirle değiştirme, puanı yalnızca ölç
     print("vitrin senaryosu:", y["title"])
     clip = video.render(ch, idea)
-    ok = (idea.get("score") or 0) >= 6
+    ok = (idea.get("score") or 0) >= 6 and (idea.get("kalite") or {}).get("gecti", True)   # vitrin vitrindir: teknik kalite kapısından da geçmeli
     key = f"videos/{ch['id']}/{_uuid.uuid4().hex}.mp4"
     storage.put_file(clip, key)
     today = dt.datetime.now(TR).date().isoformat()
@@ -268,7 +268,7 @@ def vitrin():
     meta = storage.load_meta()
     meta["vitrin_done"] = sorted(done | {os.path.basename(f)})
     storage.save_meta(meta)
-    notify.send_for_review(item, clip, auto=ok, label=f"🎬 Vitrin videosu ({idea.get('score')}/10)" + ("" if ok else " — puan düşük, onayını bekliyor"))
+    notify.send_for_review(item, clip, auto=ok, label=f"🎬 Vitrin videosu ({idea.get('score')}/10)" + ("" if ok else " — puan ya da kalite kontrolü yetersiz, onayını bekliyor"))
     item["notified"] = True
     storage.save_queue(q)
     if ok:
