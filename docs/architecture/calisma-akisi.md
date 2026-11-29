@@ -2,7 +2,7 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-11-27
+updated: 2026-11-29
 sources:
   - code: fabrika/storage.py
   - code: requirements-poll.txt
@@ -15,7 +15,7 @@ sources:
   - code: fabrika/ideas.py
   - code: fabrika/diag.py
   - code: fabrika/video.py
-verified_at: 76c3cdf
+verified_at: 9ee1466
 ---
 
 # Çalışma akışı
@@ -52,6 +52,12 @@ sonra üretim, `auto_publish: true` (`channels.yaml:11-14`).
 - `auto_publish: true`: video doğrudan `approved` girer (`fabrika/main.py:79`), Telegram'a
   butonsuz, "🤖 Otomatik yayına gidiyor" başlığıyla bilgi olarak gelir
   (`fabrika/notify.py:45`).
+- **Yayın saatleri** (`publish_slots`, `slot_open` in `fabrika/main.py`): tanımlıysa onaylı video, o gün yayınlanan
+  video sayısı saati gelmiş slot sayısından azsa yüklenir. Kanal ayarı 12:30/15:00/18:00/20:00/22:00 (TR),
+  `slots_from: 2026-12-01`. Üretim sabah biter, videolar onaylı kuyrukta bekler. Vitrin videosu slot beklemez.
+
+> ⚠️ Slotlar 30 dakikalık tetikleme aralığıyla işler: video slot saatinden en fazla ~30 dk sonra çıkar.
+> Sayım `published_at` tarihine (TR) göredir; gün içinde slot kaçarsa sonraki tetiklemede telafi edilir, ama günde slot sayısından fazla video çıkmaz.
 
 > ⚠️ `meta["best"]` (Claude'a "iyi örnek" olarak verilen son sahne) yalnızca elle onaylanan
 > videoda güncellenir (`fabrika/main.py:146`). `auto_publish` açıkken bu değer donar; kalite
