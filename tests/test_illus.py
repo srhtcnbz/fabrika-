@@ -71,3 +71,12 @@ def test_duplicate_topic_detection():
     assert I._duplicate_of("Satürn suda yüzer mi?", h)
     assert not I._duplicate_of("Okyanus sırları: ahtapotun üç kalbi", h)
     assert not I._duplicate_of("Kara deliğe düşsen ne olur?", h)
+
+
+def test_series_test_candidates_first():
+    from fabrika import series as S
+    sers = [{"name": "A", "keys": ["aaa"]}, {"name": "Spor", "keys": ["futbol"]}, {"name": "Tarih", "keys": ["antik"]}]
+    name, why = S.pick(sers, {}, test=["Spor", "Tarih"], made={"Spor": 3})
+    assert (name, why) == ("Tarih", "test")
+    name, why = S.pick(sers, {}, test=["Spor"], made={"Spor": 3}, seed=1)
+    assert why != "test"
