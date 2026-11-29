@@ -10,7 +10,7 @@ sources:
   - code: fabrika/publish_yt.py
   - code: fabrika/analytics.py
   - code: fabrika/fragman.py
-verified_at: 76c3cdf
+verified_at: 0f556b4
 ---
 
 # Kanal yapısı
