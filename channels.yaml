@@ -11,6 +11,8 @@ channels:
     videos_per_day: 5            # 28 Kas: Serhat istedi. Çalışma başına 1 (max_per_run), videolar 30 dk arayla güne yayılır. YouTube API kotası ~6 yükleme/gün
     generate_hour: 11            # TR saati: bu saatten sonra günün videoları üretilir
     publish_hours: []            # boş = onaylanınca hemen yayınla; örn. [19] yazılırsa TR 19:00'dan sonra
+    publish_slots: ["12:30", "15:00", "18:00", "20:00", "22:00"]   # TR saati; günün videoları bu saatlerde sırayla yayınlanır (29 Kas: Serhat onayladı)
+    slots_from: "2026-12-01"     # 30 Kas yalnız seri çeşitliliği ölçülsün diye slotlar 1 Aralık'ta başlar
     auto_publish: true           # true = onay beklemeden üretilir üretilmez yüklenir (Telegram'a yalnızca bilgi gelir)
     platforms:
       tiktok:  { account: "demiryolu_tiktok" }

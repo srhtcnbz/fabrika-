@@ -1,0 +1,30 @@
+import datetime as dt
+from fabrika.main import slot_open, TR
+
+CH = {"id": "k", "publish_slots": ["12:30", "15:00", "18:00", "20:00", "22:00"], "slots_from": "2026-12-01"}
+
+def _at(h, m, day=1):
+    return dt.datetime(2026, 12, day, h, m, tzinfo=TR)
+
+def _pub(n, day="2026-12-01"):
+    return [dict(channel="k", published_at=f"{day}T13:00:00+03:00") for _ in range(n)]
+
+def test_before_first_slot_waits():
+    assert not slot_open(CH, [], {}, _at(11, 30))
+
+def test_one_per_slot():
+    assert slot_open(CH, _pub(0), {}, _at(12, 40))
+    assert not slot_open(CH, _pub(1), {}, _at(14, 0))
+    assert slot_open(CH, _pub(1), {}, _at(15, 5))
+
+def test_late_catch_up_and_cap():
+    assert slot_open(CH, _pub(2), {}, _at(20, 10))
+    assert not slot_open(CH, _pub(5), {}, _at(23, 0))
+
+def test_yesterday_not_counted_and_start_date():
+    assert slot_open(CH, _pub(5, "2026-11-30"), {}, _at(12, 31))
+    assert slot_open(CH, [], {}, dt.datetime(2026, 11, 30, 9, 0, tzinfo=TR))
+
+def test_vitrin_and_no_slots_immediate():
+    assert slot_open(CH, [], {"vitrin": True}, _at(9, 0))
+    assert slot_open({"id": "k"}, [], {}, _at(9, 0))

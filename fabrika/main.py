@@ -449,6 +449,21 @@ def _expire_pending(q):
     return n
 
 
+def slot_open(ch, q, it, now=None):
+    """publish_slots ("HH:MM" listesi, TR saati) tanımlıysa: bugün yayınlanan video sayısı, saati gelmiş slot sayısından azsa yayınla.
+    slots_from (YYYY-MM-DD) öncesinde ve slot tanımlı değilse eski davranış: hemen yayınla. Vitrin videosu slot beklemez."""
+    slots = ch.get("publish_slots") or []
+    now = now or dt.datetime.now(TR)
+    if not slots or it.get("vitrin") or now.date().isoformat() < str(ch.get("slots_from", "")):
+        return True
+    hm = now.strftime("%H:%M")
+    due = sum(1 for x in slots if str(x) <= hm)
+    today = now.date().isoformat()
+    done = sum(1 for o in q if o.get("channel") == ch["id"] and not o.get("vitrin") and o is not it
+               and str(o.get("published_at", ""))[:10] == today)
+    return done < due
+
+
 def publish():
     """Onaylı ve saati gelmiş videoları yayınla. Platform başına ilerler; kimlik bilgisi eksik platform atlanır.
     En az bir platformda yayınlandıysa ve kalanların kimlik bilgisi hiç yoksa video 'published' olur ve depodan silinir
@@ -468,6 +483,8 @@ def publish():
         ch = chans[it["channel"]]
         ph = ch.get("publish_hours") or []                # boş liste = onaylanınca hemen yayınla
         if it["status"] != "approved" or (ph and hour < min(ph)):
+            continue
+        if not slot_open(ch, q, it):                       # yayın saatleri: günün videoları güne yayılır
             continue
         results = it.setdefault("results", {})
         path, skipped = None, []
