@@ -36,6 +36,15 @@ channels:
       - {name: "Sporun Bilimi", desc: "Sporun fiziği, rekorlar ve karşılaştırmalar: falso neden döner, en hızlı şut, maratonun sırrı. Maç görüntüsü, kulüp/lig logosu, gerçek sporcu yüzü YOK; anonim sporcu ve 3D canlandırma.", keys: ["futbol", "gol", "şut", "falso", "maraton", "basketbol", "smaç", "rekor", "sporcu", "olimpiyat", "koşu", "atlet", "top "]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
     series_test: ["Sporun Bilimi", "Ya Böyle Olsaydı?", "Tarihin Gizemleri", "Hayvanlar Alemi"]   # 2. kanal adayları: her biri 3 video alana kadar öncelikli (28 Kas), sonra izlenmeleri karşılaştırılır
+    fragman:                     # 29 Kas: uzun videodan önce ~1 dk fragman A/B (2 konu x 2 tarz); kazanan konunun uzun videosu yapılır
+      per_day: 2                 # günün 5 videosundan en fazla 2'si fragman (4 aday 2 günde biter)
+      max_sec: 58
+      min_age_h: 48              # karşılaştırma için her fragman en az 48 saat yayında kalsın
+      adaylar:
+        - {id: F1A, konu: "Titanik'in son 2 saat 40 dakikası: buzdağından batışa", tarz: belgesel}
+        - {id: F1B, konu: "Titanik'in son 2 saat 40 dakikası: buzdağından batışa", tarz: merak}
+        - {id: F2A, konu: "Mariana Çukuru'na iniş: 11 km aşağıda ne var?", tarz: belgesel}
+        - {id: F2B, konu: "Mariana Çukuru'na iniş: 11 km aşağıda ne var?", tarz: merak}
     themes: [tema_poster, tema_radar, hat_atolyesi]   # tema_arsiv (siyah-beyaz: gri Güneş/gezegen sönük) ve tema_holo çıkarıldı (27 Kas: denetçi "gezegenler yeşil tel kafes, gerçek görünmüyor");  her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)

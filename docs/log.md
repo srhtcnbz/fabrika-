@@ -39,3 +39,4 @@ Append-only. Newest entries at the bottom.
 - [2026-11-28] Seslendirme metin normalleştirme (`fabrika/tts_clean.py`, `FABRIKA_TTS_CLEAN=0` eski yol): km/h, °F, 1.000.000, $/€, bilimsel gösterim. Sayfa: `history/gelisim-gunlugu`.
 - [2026-11-29] Seslendirme normalleştirme 2. tur: eksi sayı, CO₂/H₂O, 10x/5×, ~, &, W/Hz/µm/kg/m³ (`fabrika/tts_clean.py`, `FABRIKA_TTS_CLEAN=0` eski yol). Sayfa: `history/gelisim-gunlugu`.
 - [2026-11-30] Kare yakalama CDP'ye geçti (`FABRIKA_SHOT=pw` eski yol), kare başı ~%14-23 hızlı, çıktı piksel eşit; `fabrika/shot_mode.py`, `tests/test_shot_mode.py`. Sayfa: `history/gelisim-gunlugu`.
+- [2026-11-29] Fragman A/B (`fabrika/fragman.py`, `channels.yaml` `fragman`): uzun videodan önce ~1 dk dikey fragman, 2 konu x 2 tarz (belgesel/merak), günde en fazla 2; 48 saat sonra izlenme yüzdesi + geçilmeyen oranıyla kazanan Telegram raporunda. Kapatmak: `fragman.enabled: false`. Sayfa: `subsystems/kanal-yapisi`.
