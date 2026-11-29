@@ -37,3 +37,4 @@ Append-only. Newest entries at the bottom.
 - 2026-11-27 — Kinetik katman (engine.html), SFX darbe ızgarası + sidechain pompa, iki geçişli loudnorm, örnek spec 10 sahneye bölündü; örnek render kalite kontrolden GEÇTİ (0 zorunlu ihlal, 0 uyarı).
 - [2026-11-27] Gemini TTS: geçici hatada (429/5xx) zincir bir tur yeniden denenir (`FABRIKA_TTS_RETRY`, 0 = eski), `fabrika/tts_models.py`. Sayfa: `history/gelisim-gunlugu`.
 - [2026-11-28] Seslendirme metin normalleştirme (`fabrika/tts_clean.py`, `FABRIKA_TTS_CLEAN=0` eski yol): km/h, °F, 1.000.000, $/€, bilimsel gösterim. Sayfa: `history/gelisim-gunlugu`.
+- [2026-11-29] Seslendirme normalleştirme 2. tur: eksi sayı, CO₂/H₂O, 10x/5×, ~, &, W/Hz/µm/kg/m³ (`fabrika/tts_clean.py`, `FABRIKA_TTS_CLEAN=0` eski yol). Sayfa: `history/gelisim-gunlugu`.

@@ -31,3 +31,19 @@ def test_clean_pipeline():
     c = tts.clean("Hız 120 km/h, nüfus 1.000.000, ağırlık 5,97×10²⁴ kg")
     assert "kilometre bölü saat" in c and "1000000" in c and "çarpı 10 üzeri 24" in c and "5 virgül 97" in c
     assert tts.clean("12 km/sa") == "12 kilometre hızla."   # eski kurallar korunur
+
+
+def test_negative_chem_times_2026_11_29():
+    assert normalize("Sıcaklık -270 °C") == "Sıcaklık eksi 270 °C"
+    assert normalize("1969-1972 arası, 2-3 kat") == "1969-1972 arası, 2-3 kat"      # aralık bozulmaz
+    assert normalize("CO₂ ve H2O") == "karbondioksit ve su"
+    assert normalize("10x hızlı, 5×") == "10 kat hızlı, 5 kat"
+    assert normalize("2×3") == "2 çarpı 3"
+    assert normalize("~50 km, A & B") == "yaklaşık 50 km, A ve B"
+    assert normalize("60 Hz, 8 W, 5 µm, 10 kg/m³") == "60 hertz, 8 vat, 5 mikrometre, 10 kilogram bölü metreküp"
+    assert normalize("5,97×10²⁴ kg") == "5,97 çarpı 10 üzeri 24 kg"                   # bilimsel gösterim önceliği korunur
+
+
+def test_disabled_keeps_old_text_2026_11_29():
+    s = "-270 °C, CO₂, 10x, ~5"
+    assert normalize(s, on="0") == s
