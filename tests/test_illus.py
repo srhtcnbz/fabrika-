@@ -80,3 +80,31 @@ def test_series_test_candidates_first():
     assert (name, why) == ("Tarih", "test")
     name, why = S.pick(sers, {}, test=["Spor"], made={"Spor": 3}, seed=1)
     assert why != "test"
+
+
+def test_hook_outro_prompt_and_fill_ends():
+    from fabrika import spec as S, illus
+    sc = [{"type": "hook", "dur": 3, "lines": ["Ya top", "dönmeseydi?"], "prompt": "extreme close-up of a football in mid-air, motion blur",
+           "env": "space", "objects": [{"k": "planet", "preset": "rock", "r": 1.5}]},
+          {"type": "illus", "dur": 4, "prompt": "a football boot striking a ball, close-up"},
+          {"type": "illus", "dur": 4, "prompt": "a ball curving around a wall, stadium"},
+          {"type": "illus", "dur": 4, "prompt": "goalkeeper diving, ball in the top corner"},
+          {"type": "outro", "dur": 3, "text": "Falso, topun havayla dansıdır."}]
+    v = S.validate({"scenes": sc})
+    h, o = v["scenes"][0], v["scenes"][-1]
+    assert h.get("prompt") and not h.get("objects")          # görsel verilen kancada 3D kullanılmaz
+    for i, x in enumerate(v["scenes"][1:4]):
+        x["src"] = f"./_photos/i_{i}.jpg"
+    illus.fill_ends(v)
+    assert o["bg_src"] == "./_photos/i_2.jpg" and o["motion"] == "zoom_out"   # kapanış: son illüstrasyon
+    assert h["bg_src"] == "./_photos/i_0.jpg"                  # kanca görseli üretilemediyse ilk illüstrasyon
+    h["bg_src"] = "./_photos/x.jpg"; illus.fill_ends(v)
+    assert h["bg_src"] == "./_photos/x.jpg"                    # var olanı ezmez
+    assert S.validate(v)["scenes"][0].get("bg_src") == "./_photos/x.jpg"       # yeniden doğrulamada korunur
+
+
+def test_fill_ends_keeps_3d():
+    from fabrika import illus
+    v = {"scenes": [{"type": "hook", "objects": [{"k": "planet"}]}, {"type": "illus", "src": "a.jpg"}, {"type": "outro", "objects": [{"k": "planet"}]}]}
+    illus.fill_ends(v)
+    assert "bg_src" not in v["scenes"][0] and "bg_src" not in v["scenes"][-1]

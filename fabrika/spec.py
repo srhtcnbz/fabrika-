@@ -313,6 +313,7 @@ def _scene(sc, idx):
         out["lines"] = _lines(sc.get("lines"), 1, 4, 18, f"{w}.lines")
         if sc.get("sub") and not re.search(r"ÇİZİM|CIZIM|FIG\.?|NO\.\s*\d", str(sc["sub"]), re.I):   # çizim numarası istenmiyor (Serhat), kanca yazısına da biniyordu
             out["sub"] = _text(sc["sub"], 34, f"{w}.sub")
+        _bg_prompt(sc, out)
         if sc.get("objects"):                         # 3D arka planlı kanca: ilk kare aksiyonla açılsın
             try:
                 _parse3d(sc, out, w)
@@ -371,6 +372,7 @@ def _scene(sc, idx):
     elif t == "outro":
         if sc.get("text"):
             out["text"] = _text(sc["text"], 80, f"{w}.text")
+        _bg_prompt(sc, out)
         if sc.get("objects"):                         # 3D arka planlı kapanış: son sahne boş/durağan kalmasın
             try:
                 _parse3d(sc, out, w)
@@ -385,6 +387,19 @@ def _scene(sc, idx):
         except SpecError as ex:
             WARN.append(f"{w}: bg_photo atıldı: {ex}")
     return out
+
+
+def _bg_prompt(sc, out):
+    """Kanca/kapanışta yapay zekâ görseli arka plan ("prompt"): illus.py üretir ve bg_src'yi doldurur. Görsel varken 3D arka plan kullanılmaz
+    (30 Kas izleyici eleştirisi: düz beyaz küre / dişli ikonu yerine konunun kendisi görünsün)."""
+    pr = str(sc.get("prompt", "")).strip()
+    if len(pr) >= 10:
+        out["prompt"] = pr[:500]
+        out["motion"] = sc.get("motion") if sc.get("motion") in ("zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up") else "zoom_in"
+        for k in ("env", "objects", "camera"):
+            sc.pop(k, None)
+    if sc.get("bg_src"):
+        out["bg_src"] = str(sc["bg_src"])
 
 
 def validate(spec, require_diagram=True):
