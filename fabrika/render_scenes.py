@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 from .fps import resolve_fps
 from .frame_split import resolve_workers, split_ranges
 from .look import resolve_look
+from .shot_mode import resolve_mode, cdp_params
 from . import standartlar
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,9 +65,31 @@ def _open(b):
     return pg
 
 
+_CDP = {}   # sayfa -> CDP oturumu (None: kullanılamıyor, Playwright'a düş)
+
+
+def _cdp(pg):
+    if pg not in _CDP:
+        try:
+            _CDP[pg] = pg.context.new_cdp_session(pg) if resolve_mode() == "cdp" else None
+        except Exception as e:
+            print("CDP oturumu açılamadı, Playwright screenshot:", type(e).__name__, flush=True)
+            _CDP[pg] = None
+    return _CDP[pg]
+
+
 def _shot(pg, frames, i, fps):
     pg.evaluate(f"draw({i / fps})")
-    pg.screenshot(path=f"{frames}/f_{i:05d}.jpg", type="jpeg", quality=97)
+    path = f"{frames}/f_{i:05d}.jpg"
+    s = _cdp(pg)
+    if s is not None:
+        try:
+            Path(path).write_bytes(base64.b64decode(s.send("Page.captureScreenshot", cdp_params(97))["data"]))
+            return
+        except Exception as e:
+            print("CDP yakalama hatası, Playwright'a dönülüyor:", type(e).__name__, flush=True)
+            _CDP[pg] = None
+    pg.screenshot(path=path, type="jpeg", quality=97)
 
 
 def _worker_main(job_path):

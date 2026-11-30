@@ -178,3 +178,27 @@ Kaynak kod: `fabrika/tts_clean.py`, `tests/test_tts_clean.py`.
 - Grok Imagine Video 1.5, OpenRouter video, Ideogram 4.6, AssemblyAI-TTS-1 (Türkçe yok), LTX-2.5: **[öneri — Serhat onayı gerekir]** ücretli servis/anahtar; denenmedi.
 - YouTube $20 ödeme eşiği testi: rastgele seçim, işlem yok.
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+
+## 2026-11-30 — Kare yakalamada CDP (dal `gelisim/2026-11-30`)
+
+Kaynak kod: `fabrika/shot_mode.py`, `fabrika/render_scenes.py` (`_shot`), `tests/test_shot_mode.py`.
+
+### Ne yapıldı
+- Render süresini belirleyen kare başı maliyeti ölçüldü (yerel, 8 çekirdek, swiftshader, `ornek_senaryo.json`, 24 kare): Playwright `screenshot` ≈ 0.27 sn/kare, doğrudan CDP `Page.captureScreenshot` (jpeg q97, `optimizeForSpeed`) ≈ 0.22 sn/kare, `draw()` tek başına ≈ 0.17 sn. Yakalama payı yaklaşık yarı yarıya iniyor; toplam kare başı %14-23 kazanç (iki sıralamada da tekrarlandı).
+- `_shot` artık CDP kullanıyor; oturum açılamaz ya da çağrı hata verirse o sayfada Playwright `screenshot`'a düşer. Aynı kalite (q97).
+- Geri dönüş: `FABRIKA_SHOT=pw` eski yolu kullanır.
+
+### Doğrulama
+- Aynı kareler (10 ve 60) iki yolla çizildi: piksel farkı 0 (tam eşit). `pytest -q`: 139 geçti (4 yeni); `py_compile` geçti.
+- Tam uzunlukta render süresi bu ortamda ölçülmedi (≈480 sn render evresine %14-23 uygulanırsa tahmini kazanç; ölçülmüş değil).
+
+### Actions notları (`gh run list -L 30`)
+- 28-29 Kas: tüm `fabrika` çalışmaları başarılı; üretim çalışmaları 7.8-13 dk, yoklama çalışmaları 24-47 sn. Başarısız çalışma yok.
+- Tek istisna: 28 Kas 16:08 `radar` iptal edildi (1 dk 26 sn, `--log-failed` boş; elle iptal ya da eşzamanlılık iptali gibi görünüyor). İşlem yok.
+- Açık PR'lar: #30 (fragman A/B; `fabrika/main.py`, `ideas.py`, `analytics.py`, `channels.yaml`), #6 (yt-comment-scope). Çakışma yok, dokunulmadı.
+
+### Araştırmadan çıkanlar
+- Chrome Headless Shell (Remotion önerisi): olası ek hız; runner'da yeni ikili kurulumu workflow değişikliği gerektirir **[öneri — Serhat onayı gerekir]**; bugünkü CDP işi ona dokunmadan yakalama yükünü azaltıyor.
+- Nano Banana 2.1 / Genie 4 / Suno Visuals / qwen-audio: ücretli servis ya da anahtar **[Serhat onayı gerekir]**; kod Cloudflare FLUX kullanıyor, Gemini görsel modeli çağırmıyor (kapanış uyarısı Fabrika'yı etkilemiyor, grep ile doğrulanmadı tam kapsamlı).
+- YouTube "tekrarlı içerik" riski: görsel/anlatım çeşitliliği (günlük tema, `look`) bu yönde; yeni işlem yok.
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
