@@ -40,11 +40,11 @@ channels:
       per_day: 2                 # günün 5 videosundan en fazla 2'si fragman (4 aday 2 günde biter)
       max_sec: 58
       min_age_h: 48              # karşılaştırma için her fragman en az 48 saat yayında kalsın
-      adaylar:
+      adaylar:                   # sıra: aynı konunun iki tarzı aynı gün çıkmasın (tekrarlı içerik riski)
         - {id: F1A, konu: "Titanik'in son 2 saat 40 dakikası: buzdağından batışa", tarz: belgesel}
-        - {id: F1B, konu: "Titanik'in son 2 saat 40 dakikası: buzdağından batışa", tarz: merak}
-        - {id: F2A, konu: "Mariana Çukuru'na iniş: 11 km aşağıda ne var?", tarz: belgesel}
         - {id: F2B, konu: "Mariana Çukuru'na iniş: 11 km aşağıda ne var?", tarz: merak}
+        - {id: F2A, konu: "Mariana Çukuru'na iniş: 11 km aşağıda ne var?", tarz: belgesel}
+        - {id: F1B, konu: "Titanik'in son 2 saat 40 dakikası: buzdağından batışa", tarz: merak}
     themes: [tema_poster, tema_radar, hat_atolyesi]   # tema_arsiv (siyah-beyaz: gri Güneş/gezegen sönük) ve tema_holo çıkarıldı (27 Kas: denetçi "gezegenler yeşil tel kafes, gerçek görünmüyor");  her gün sıradaki görsel tema (Lemo-Opuscar stillerinden esinlenildi)
     video:
       engine: blueprint          # blueprint = ücretsiz çizim motoru | ai = fal.ai video (FAL_KEY gerekir)
