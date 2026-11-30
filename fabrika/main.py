@@ -90,7 +90,16 @@ def generate():
             notes = meta.get("notes", [])
             ideas.PERF[0] = analytics.prompt_block(meta)
             ideas.GUNDEM[0] = meta.get("gundem", [])
+            from . import fragman, spec as specmod
+            fr = fragman.pick(ch, q, today)
+            fr_max = (ch.get("fragman") or {}).get("max_sec", 58)
+            ideas.FRAGMAN[0] = (fr, fr_max) if fr else None
+            specmod.SHORTS_MAX_SEC = fr_max if fr else 40       # fragman ~1 dk; normal Shorts tavanı 40 sn
+            if fr:
+                print("fragman A/B adayı:", fr["id"], fr["konu"], "/", fr.get("tarz"))
             try:
+                if fr:
+                    raise StopIteration                           # fragman: seri seçimi yok, konu sabit
                 from . import series as seriesmod
                 from collections import Counter
                 mine = [i for i in q if i["channel"] == ch["id"]]
@@ -99,6 +108,8 @@ def generate():
                                                  seed=dt.date.today().toordinal() * 10 + len(mine), test=ch.get("series_test"),
                                                  made=dict(made_c)) if ch.get("series") else None   # seed videoya göre değişir: gün içinde 5 video aynı seriye düşmesin
                 print("bugünün serisi:", ideas.TARGET[0])
+            except StopIteration:
+                ideas.TARGET[0] = None
             except Exception as e:
                 print(f"seri seçimi atlandı ({type(e).__name__})")
             with phase("idea"):
@@ -147,7 +158,7 @@ def generate():
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
                         theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
-                        series=sname, series_no=sno,
+                        series=sname, series_no=sno, fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir

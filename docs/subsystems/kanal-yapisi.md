@@ -2,14 +2,15 @@
 title: Kanal yapısı: seriler ve iki kaynak (Fabrika + Grokbot)
 type: subsystem
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-29
 sources:
   - code: fabrika/series.py
   - code: channels.yaml
   - code: channel_setup.json
   - code: fabrika/publish_yt.py
   - code: fabrika/analytics.py
-verified_at: 76c3cdf
+  - code: fabrika/fragman.py
+verified_at: 0f556b4
 ---
 
 # Kanal yapısı
@@ -35,3 +36,15 @@ Kanal tek bir yapı gibi görünsün diye:
 > ⚠️ `channel_apply` "update: ok" dönse de açıklama hemen değişmeyebilir; kontrol için `step=channel_show`.
 
 > ⚠️ YouTube kısa sürede çok oynatma listesi oluşturulursa 429 verir; `sweep` ilk hatada durur, kalanlar ertesi günkü raporda eklenir.
+
+## Fragman A/B (uzun video öncesi)
+
+Uzun (8-12 dk) video üretmeden önce konu ve tarz, ~1 dk dikey fragmanlarla ölçülür (29 Kas). `channels.yaml` `fragman.adaylar`
+listesindeki her aday (konu x tarz: `belgesel` | `merak`) bir kez üretilir; günde en fazla `per_day` tanesi, günün normal
+video kotasının içinden. Fragmanda seri seçimi ve konu tekrarı kontrolü yapılmaz (konu sabit), süre tavanı `max_sec` (58).
+Her aday `min_age_h` (48) saat yayında kalınca Telegram raporunda puanla (izlenme % + 0,5 x geçilmeyen % + günlük izlenme) kazanan çıkar.
+
+> ⚠️ Süre tavanı `spec.SHORTS_MAX_SEC` modül değişkeni; `main.generate` her video için 58/40 olarak yeniden ayarlar. Başka yerden
+> `validate` çağırıyorsan bu değere güvenme.
+> ⚠️ 7 gün sonra 300 izlenme altındaki videolar gizlenir; gizlenen fragman raporda "henüz yayında değil" görünür. Kazananı 7. günden önce oku.
+

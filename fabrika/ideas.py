@@ -163,6 +163,7 @@ LAST_FORMAT = [None]
 GUNDEM = [[]]   # radarın bulduğu gündem konuları [{"konu","tarih","not"}] (main.generate doldurur)
 
 
+FRAGMAN = [None]  # (aday, max_sn) main.generate seçer: bu video bir fragman A/B adayı (fabrika/fragman.py)
 TARGET = [None]   # (seri adı, neden) main.generate seçer: deneme/kazanan dengesi
 
 
@@ -242,13 +243,20 @@ def _variety(history):
             "farklı kamera/hareket fikri kullan. Aynı açılış kelimesiyle ('Biliyor muydun' gibi) art arda iki video başlatma.\n")
 
 
+def _sure_note():
+    if FRAGMAN[0]:
+        from . import fragman
+        return fragman.prompt(*FRAGMAN[0])
+    return "Hedef süre: yaklaşık 36 sn (30-40 aralığı, tavan 40 sn; daha kısa olabilir), 4-6 sahne."
+
+
 def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.
 Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
 Niş: {ch['niche']}
 Dil: {ch['language']}   Ton: {ch['tone']}
-Hedef süre: yaklaşık 36 sn (30-40 aralığı, tavan 40 sn; daha kısa olabilir), 4-6 sahne.
+{_sure_note()}
 VİDEO DİLİ: {LANGS.get(ch['language'], ch['language'])}. Videodaki TÜM metinler (lines, sub, caption, label/text, items, big, say) ile
 title, caption ve hashtags bu dilde olsun; aşağıdaki örnek Türkçe olsa da sen {LANGS.get(ch['language'], ch['language'])} yaz.
 "claims" listesini ise TÜRKÇE yaz (kanal sahibi Türk, doğruluğu o kontrol edecek). Hook ve altyazı satır sınırları her dilde aynı.
@@ -345,7 +353,7 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             continue
         last = idea
         dup = _duplicate_of(str(idea.get("title", "")), history)
-        if dup and attempt == 0:                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
+        if dup and attempt == 0 and not FRAGMAN[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
             err = f"KONU TEKRARI: '{idea.get('title')}' daha önce yapılan '{dup}' ile aynı konu. Tamamen FARKLI bir konu seç; 'X değil, Y!' ve 'Dünyanın en ...' kalıplarını da kullanma."
             print("konu tekrarı:", idea.get("title"), "~", dup)
             continue
