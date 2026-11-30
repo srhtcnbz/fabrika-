@@ -28,3 +28,11 @@ def test_yesterday_not_counted_and_start_date():
 def test_vitrin_and_no_slots_immediate():
     assert slot_open(CH, [], {"vitrin": True}, _at(9, 0))
     assert slot_open({"id": "k"}, [], {}, _at(9, 0))
+
+
+def test_mascot_ab():
+    from fabrika.main import mascot_off
+    ch = {"mascot_test_until": "2026-12-03"}
+    assert [mascot_off(ch, n, "2026-12-01") for n in range(4)] == [False, True, False, True]
+    assert not mascot_off(ch, 1, "2026-12-04") and mascot_off(ch, 1, "2026-12-03")
+    assert not mascot_off({}, 1, "2026-12-01")

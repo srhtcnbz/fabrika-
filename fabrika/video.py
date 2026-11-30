@@ -107,12 +107,12 @@ def _render_blueprint(ch, idea):
         shots.split_long(spec)
     except Exception as e:
         print(f"çekim bölme atlandı ({type(e).__name__})")
-    if audio and ch["video"].get("mascot", True):           # maskotun ağzı yalnızca konuşmayı izlesin (müzik eklenmeden önce)
+    if audio and ch["video"].get("mascot", True) and not idea.get("no_mascot"):           # maskotun ağzı yalnızca konuşmayı izlesin (müzik eklenmeden önce)
         try:
             spec["mouth"] = render_scenes.mouth_envelope(audio, render_scenes.resolve_fps(spec))
         except Exception as e:
             print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
-    spec["mascot"] = ch["video"].get("mascot", True)
+    spec["mascot"] = ch["video"].get("mascot", True) and not idea.get("no_mascot")   # no_mascot: maskot A/B testi (main.mascot_off)
     from . import music, standartlar
     if ch["video"].get("music", True):
         audio = music.mix(music.make(spec, idea.get("title", "")), audio, music.make_sfx(spec))   # müzik + kesimlerde SFX vuruşu + LUFS normalizasyonu

@@ -119,6 +119,8 @@ def generate():
             recent = [x["score"] for x in meta.get("scores", [])[-5:]]
             idea["quality_bar"] = max(recent) - 1 if recent else None       # kalite tabanı: son en iyilerin bir puan altı
             try:
+                nom = mascot_off(ch, len([i for i in q if i["channel"] == ch["id"]]), today)
+                idea["no_mascot"] = nom
                 try:
                     clip = video.render(ch, idea)
                 except video.LowScore as low:                  # zayıf fikir: bir kez yeni fikirle dene
@@ -127,7 +129,7 @@ def generate():
                     retry_notes = notes + [f"Önceki deneme '{idea['title'][:50]}' {idea.get('score')}/10 aldı; zayıf yönler: {'; '.join(weak)}. Bunları yapma."]
                     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:] + [idea["title"]],
                                            notes=retry_notes, best=meta.get("best"), scores=meta.get("scores"))
-                    idea.update(notes=notes, retried=True)
+                    idea.update(notes=notes, retried=True, no_mascot=nom)
                     clip = video.render(ch, idea)
             except Exception as e:
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
@@ -160,6 +162,7 @@ def generate():
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         series=sname, series_no=sno, fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
+            item["mascot"] = not idea.get("no_mascot")        # maskot A/B testi: izlenme karşılaştırması için kayıt
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
             with phase("notify"):
@@ -458,6 +461,13 @@ def _expire_pending(q):
         storage.save_queue(q)
         print(f"{n} eski bekleyen video silindi")
     return n
+
+
+def mascot_off(ch, n, today):
+    """Maskot A/B testi (30 Kas, Serhat onayladı): mascot_test_until tarihine kadar (dahil) videolar sırayla maskotlu / maskotsuz çıkar.
+    n = kanalın kuyruktaki video sayısı (her videoda 1 artar). Aynı gün, aynı saatler: fark maskottan gelir."""
+    until = str(ch.get("mascot_test_until", ""))
+    return bool(until) and str(today) <= until and n % 2 == 1
 
 
 def slot_open(ch, q, it, now=None):
