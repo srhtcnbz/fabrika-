@@ -47,7 +47,8 @@ async function init(spec) {
   await loadPhotos(S.photos);                                        // fontlar gibi: ilk kare boş kalmasın
   for (const sc of S.scenes) defaultHook3d(sc);   // objesiz kanca sahnesine varsayılan 3D burada eklenir: setup ihtiyacı doğru hesaplansın (aksi halde engine3d render'da çöker)
   if (S.scenes.some(needs3d)) { await window.__3dReady; await window.E3.setup(P, B.theme || {}, S.kalite || {}); window.E3.setPhotos(Object.fromEntries(Object.entries(PH).map(([q, p]) => [q, p.img]))) }
-  ILL = {}; for (const sc of S.scenes) if (sc.type === 'illus' && sc.src && !ILL[sc.src]) { const im = new Image(); im.src = sc.src; try { await im.decode(); ILL[sc.src] = im } catch (e) { console.error('illüstrasyon yüklenemedi ' + sc.src) } }
+  ILL = {}; for (const sc of S.scenes) { if (sc.bg_src && !sc.src) sc.src = sc.bg_src }
+  for (const sc of S.scenes) if ((sc.type === 'illus' || sc.bg_src) && sc.src && !ILL[sc.src]) { const im = new Image(); im.src = sc.src; try { await im.decode(); ILL[sc.src] = im } catch (e) { console.error('illüstrasyon yüklenemedi ' + sc.src) } }
   for (const sc of S.scenes) if (sc.bg_photo) photoCanvas(sc.bg_photo);   // arka plan fotoğrafını bir kez derecelendir (kare başına iş yok)
   draw(0); return TOTAL;
 }
@@ -678,7 +679,7 @@ function sIllus(sc, u, i) {
 const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, fact: sFact, outro: sOutro };
 const needs3d = sc => sc.type === 's3d' || ((sc.type === 'hook' || sc.type === 'outro') && !!(sc.objects && sc.objects.length));
 function defaultHook3d(sc) {
-  if (sc.type !== 'hook' || (sc.objects && sc.objects.length) || sc.bg_photo) return;
+  if (sc.type !== 'hook' || (sc.objects && sc.objects.length) || sc.bg_photo || sc.bg_src) return;
   sc.env = sc.env || 'space';
   sc.objects = [{k: 'planet', preset: 'rock', r: 1.6, pos: [0, 0, 0], spin: 28}];
   sc.camera = Object.assign({pos: [0, 0.5, 5.5], look: [0, 0, 0], to: {pos: [0, 0.3, 3.8]}, at: 0, dur: 2}, sc.camera || {});
@@ -698,8 +699,14 @@ function draw1(t) {
   LAY = [];
   defaultHook3d(sc);
   if (needs3d(sc)) { s3d(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
+  if (sc.bg_src && ILL[sc.bg_src] && (sc.type === 'hook' || sc.type === 'outro')) {   // kanca/kapanış: konunun görseli tam ekran, yazı üstünde
+    reserve(60, HOOK_Y - 220, 960, 440); MPOS = [140, 300]; reserve(30, 175, 220, 240);
+    const cap = sc.caption, wd = sc.words; sc.caption = null; sc.words = null; sIllus(sc, u, i); sc.caption = cap; sc.words = wd;
+    if (sc.type === 'hook') hookText(sc, u); else outroText(sc, u);
+    mascot(t, sc, u); return post(t, u, true) }
   if (sc.type === 'illus') { if (sc.words) reserve(60, BAND_TOP, 820, 230); if (sc.caption && sc.words) reserve(80, 262, 920, 80); reserve(240, 380, 600, 640);   // görselin ortası (konu) boş kalsın
-    placeMascot(null); sIllus(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
+    MPOS = [140, 480]; reserve(30, 355, 220, 240);   // maskot sabit sol üstte: eskiden y=1010'a düşüp görselin konusunun (fil hortumu, top) üstüne biniyordu
+    sIllus(sc, u, i); mascot(t, sc, u); return post(t, u, true) }
   if (RL()) { if (sc.type === 'diagram') { const c = cam3(sc, u); PAR = [-c.yaw * 90, c.pitch * 60] } else PAR = [Math.sin(t * .2) * 14, Math.cos(t * .17) * 10] }
   bg(t, i); if (sc.bg_photo) photoBg(sc, t, u, i);
   if (sc.words && sc.type !== 'outro') reserve(60, BAND_TOP, 820, 230);

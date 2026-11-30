@@ -21,7 +21,8 @@ def resolve(spec, style, tries=3):
     os.makedirs(DIR, exist_ok=True)
     made = 0
     for i, sc in enumerate(spec.get("scenes", [])):
-        if sc.get("type") != "illus":
+        bgk = sc.get("type") in ("hook", "outro") and sc.get("prompt")     # kanca/kapanış arka plan görseli (bg_src)
+        if sc.get("type") != "illus" and not bgk:
             continue
         key = hashlib.md5((sc.get("prompt", "") + style).encode()).hexdigest()[:10]
         name = f"i_{key}.jpg"
@@ -40,8 +41,26 @@ def resolve(spec, style, tries=3):
                     if ("daily free allocation" in str(e) or "429" in str(e)[:40]) and (not imggen.POLL or "Pollinations" in str(e)):
                         QUOTA[0] = True                      # kota bitti: tekrar denemek boşuna
                         break
-        sc["src"] = _CACHE.get(key)
+        if bgk:
+            if _CACHE.get(key):
+                sc["bg_src"] = _CACHE[key]
+        else:
+            sc["src"] = _CACHE.get(key)
+    fill_ends(spec)
     return made
+
+
+def fill_ends(spec):
+    """Kapanışta ne 3D ne görsel varsa (dişli ikonu kalırdı) videonun son illüstrasyonunu arka plan yap; kanca için de aynısı ilk illüstrasyonla.
+    30 Kas izleyici eleştirisi: 'son 4 saniye jenerik ikon, izleyici döngüden önce çıkar'."""
+    sc = spec.get("scenes") or []
+    srcs = [x["src"] for x in sc if x.get("type") == "illus" and x.get("src")]
+    if not srcs:
+        return
+    for x, src, mv in ((sc[-1], srcs[-1], "zoom_out"), (sc[0], srcs[0], "pan_up")):
+        if x.get("type") in ("hook", "outro") and not x.get("objects") and not x.get("bg_src") and not x.get("bg_photo"):
+            x["bg_src"] = src
+            x.setdefault("motion", mv)
 
 
 def missing(spec):

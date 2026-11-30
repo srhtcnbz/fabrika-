@@ -50,15 +50,21 @@ Gerçek dışı/uydurma bilgi verme; emin olmadığın rakamı yazma."""
 
 DSL = """SAHNE TÜRLERİ (her sahnede "type", "dur" saniye 2-5, "say" = o sahnenin seslendirme cümlesi):
 - hook:    {"type":"hook","dur":3.4,"lines":["EN FAZLA 4 satır","her biri ≤18 karakter"],"sub":"≤34 karakter alt başlık","say":"..."}
-   HOOK'A MUTLAKA 3D ARKA PLAN VER (ilk kare aksiyonla açılsın): hook'a s3d gibi "env", "objects" (ve istersen "camera") ekle,
-   ör. {"type":"hook",...,"env":"space","objects":[{"k":"planet","preset":"venus","r":1.6,"spin":-15}],"camera":{"pos":[0,0.5,5],"to":{"pos":[0,0.3,3.6]}}}.
+   HOOK'A MUTLAKA GÖRSEL ARKA PLAN VER (ilk kare kaydırmayı durdurmalı). İKİ YOL:
+   a) Konu gezegen/yıldız/uzay ise 3D: hook'a s3d gibi "env", "objects" (ve istersen "camera") ekle,
+      ör. {"type":"hook",...,"env":"space","objects":[{"k":"planet","preset":"venus","r":1.6,"spin":-15}],"camera":{"pos":[0,0.5,5],"to":{"pos":[0,0.3,3.6]}}}.
+   b) Konu gerçek dünyadan bir şeyse (hayvan, top, yapı, araç, insan, doğa olayı) "prompt" ver (illus'taki gibi İNGİLİZCE görsel tarifi) ve objects VERME:
+      videonun EN ÇARPICI anı, yakın plan, hareket halinde (ör. "extreme close-up of a football bending in mid-air past a defensive wall, motion blur, stadium lights").
+      Düz küre/kutu/koniyle top, hayvan, bina, gemi ANLATMA: izleyici "beyaz top" görüp kaydırıyor.
+   Kanca satırları ("lines") seslendirmedeki ilk cümleyle AYNI soru olsun (kelimesi kelimesine ya da kısaltılmışı); farklı fiil kullanma.
    Kanca satırları kısa ve şok edici olsun (ilk satır tek başına merak uyandırmalı).
 - diagram: {"type":"diagram","dur":5,"caption":["en fazla 2 satır, her biri ≤28 karakter, *vurgu* için yıldız"],"elements":[...],"say":"..."}
 - compare: {"type":"compare","dur":5,"left":{"title":"≤24","tone":"bad","items":["≤30 (en çok 3)"]},"right":{"title":"..","tone":"good","items":[".."]},"caption":[".."],"say":"..."}
 - steps:   {"type":"steps","dur":6,"title":"≤30","items":["2-4 madde, her biri ≤80"],"say":"..."}
 - fact:    {"type":"fact","dur":4,"big":["≤14 karakter, 1-2 satır"],"text":"≤120","say":"..."}
 - outro:   {"type":"outro","dur":3,"text":"≤80 karakter: konunun akılda kalan tek cümlelik özeti, *vurgu* olabilir","say":"..."}
-   OUTRO'YA DA 3D ARKA PLAN VER ("env","objects","camera"; hook'takinden FARKLI açı ve ek bir nesne): son kare boş kalmasın.
+   OUTRO ARKA PLANI: konu uzaysa 3D ("env","objects","camera"; hook'takinden FARKLI açı ve ek bir nesne); değilse "prompt" (cevabı/şampiyonu gösteren son görsel) ver
+   ya da hiçbir şey verme (son illüstrasyon otomatik arka plan olur). Outro "text"i ile "say"i AYNI cümle olsun.
 DİYAGRAM ELEMANLARI (çizim alanı 900 genişlik x 1000 yükseklik, sol-üst orijin; "at" = sahnede kaçıncı saniyede çizilmeye başlar, "dur" çizim süresi):
  (rect/circle/poly için "depth": 3D kalınlık, örn. ince levha 30, kalın blok 300)
  rect {x,y,w,h,fill,label}  circle {x,y,r,fill,label}  poly {pts:[[x,y],...],fill,open}
@@ -115,10 +121,14 @@ GERÇEK FOTOĞRAF (isteğe bağlı, ücretsiz Wikimedia Commons; bulunamazsa sah
 SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sahneler birbirine bağlansın ("Peki neden?", "Ama asıl şaşırtıcı olan...").
  Konuşma dili, kısa cümleler, merak uyandıran soru ve ünlemler. Sahne başına 6-14 kelime (sahne 2-5 sn; ortalama çekim süresi 2-5 sn, 6-9 sahne, toplam 20-30 sn; TÜM seslendirme en fazla 60 kelime (konuşma süreyi belirler: 60 kelime ≈ 28 sn); 30 sn'yi AŞMA: kısa video sonuna kadar izlenir, YouTube onu daha çok kişiye gösterir). Sembol, kısaltma, parantez KULLANMA;
  büyük rakamları okunuşuyla yaz ("2,3 milyon" yerine "iki milyon üç yüz bin"), birimleri açık yaz ("km" değil "kilometre").
-7/10 ALAN YAPI (bunu örnek al): 3D kanca (tek büyük nesne, hareketli kamera) -> 3-4 illus (her biri FARKLI mekân/ölçek/açı, konuyu somut gösteren) ->
- 1 "etki" sahnesi (konunun değişimini 3D'de GÖSTER: ringFade, grow, move) -> 3D kapanış. Aynı nesnenin aynı açıdan iki sahnesi OLMASIN.
+7/10 ALAN YAPI (bunu örnek al): kanca (uzayda 3D tek büyük nesne; diğer konularda "prompt" görseli) -> 3-4 illus (her biri FARKLI mekân/ölçek/açı, konuyu somut gösteren) ->
+ 1 "etki" sahnesi (uzay konusunda değişimi 3D'de GÖSTER: ringFade, grow, move; diğer konularda en çarpıcı illus) -> kapanış (uzayda 3D, diğerlerinde görsel). Aynı nesnenin aynı açıdan iki sahnesi OLMASIN.
  diagram YALNIZCA gerçek bir mekanizma/kesit anlatırken ve videoda en fazla 1 kez; ölçek, boyut, mesafe karşılaştırması için diagram KULLANMA (3D'de grow/move ya da illus kullan).
  3D sahnede "hero":true nesneyi motor ekranın ortasına büyükçe oturtur; yanına en fazla 1-2 küçük nesne koy. Kutu/küre/silindir yığınıyla sahne kurma.
+ 3D YALNIZCA gezegen, yıldız, ay, halka, yörünge ve robot için. Top, hayvan, bina, gemi, istasyon, dağ, şelale gibi gerçek nesneleri kutu/koni/küreyle KURMA: illus kullan.
+ Çubuk grafik, sütun karşılaştırması ve soyut daire/disk çizimleri YASAK (izleyici "okul sunumu" deyip kaydırıyor): rakamı görselin üstündeki "caption" ile ver,
+ karşılaştırmayı tek illus içinde göster (ör. "a blue whale next to an elephant for scale"). Her illus prompt'u gerçek belgesel fotoğrafı gibi olsun:
+ "National Geographic wildlife photograph, natural light, realistic anatomy" ekle; kalabalık insan grubu, tekrar eden figür, yazı/logo isteme.
 KURALLAR: ilk sahne hook, son sahne outro. Sahne türünü konuya göre seç: uzay, gezegen, ölçek, yörünge -> s3d;
  gerçek dünyadan kişi/nesne/yer/olay -> illus (konu uzay değilse sahnelerin çoğu illus olsun); mekanizma/kesit -> diagram.
  illus + s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.
