@@ -59,7 +59,7 @@ def test_pollinations_used_when_cloudflare_quota_out(monkeypatch, tmp_path):
     monkeypatch.setattr(imggen, "POLL", True)
     def cf(*a): raise RuntimeError("Cloudflare HTTP 429 you have used up your daily free allocation")
     monkeypatch.setattr(imggen, "_cloudflare", cf)
-    monkeypatch.setattr(imggen, "_pollinations", lambda p, path, st: open(path, "wb").write(b"x") and "pollinations/flux")
+    monkeypatch.setattr(imggen, "_pollinations", lambda p, path, st, size=None: open(path, "wb").write(b"x") and "pollinations/flux")
     out = tmp_path / "a.jpg"
     assert imggen.generate("a lighthouse", str(out)) == "pollinations/flux" and imggen.CF_DEAD[0]
 

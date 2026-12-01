@@ -79,7 +79,7 @@ def collect(account="demiryolu_yt"):
                          "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0)),
                          "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
-                         "series": it.get("series"), "fragman": it.get("fragman"), "source": it.get("source", "fabrika")}
+                         "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika")}
     try:                                                   # zayıf videoları gizle (silme YOK: geri alınabilir; Serhat onayı 28 Kas)
         hidden = prune(yt, r.get("items", []))
         for vid in hidden:

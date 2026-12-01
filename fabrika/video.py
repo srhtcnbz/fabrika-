@@ -119,6 +119,10 @@ def _render_blueprint(ch, idea):
             print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
     spec["mascot"] = ch["video"].get("mascot", True) and not idea.get("no_mascot")   # no_mascot: maskot A/B testi (main.mascot_off)
     from . import music, standartlar
+    spec["ritim"] = standartlar.ritim_sec(idea.get("ritim"), idea.get("series"))      # konuya göre tempo/geçiş/efekt profili
+    spec["seed"] = idea.get("title", "")
+    idea["ritim"] = spec["ritim"]
+    print("ritim profili:", spec["ritim"])
     if ch["video"].get("music", True):
         audio = music.mix(music.make(spec, idea.get("title", "")), audio, music.make_sfx(spec))   # müzik + kesimlerde SFX vuruşu + LUFS normalizasyonu
         if music.LAST_MIX.get("vmr_db") is not None:          # konuşma ile arka plan farkı (dB): ölçülen kalite metriği

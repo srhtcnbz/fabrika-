@@ -160,7 +160,7 @@ def generate():
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
                         theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
-                        series=sname, series_no=sno, fragman=fr["id"] if fr else None,
+                        series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             item["mascot"] = not idea.get("no_mascot")        # maskot A/B testi: izlenme karşılaştırması için kayıt
             q.append(item)

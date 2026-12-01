@@ -124,6 +124,47 @@ KINETIK = dict(
     doruk_konum=0.72,
 )
 
+# ---------------------------------------------------------------- ritim profilleri (1 Ara, Serhat: "hep aynı kalıp, fazla hareketli; konuya göre değişsin")
+# KINETIK yukarıdaki 'enerjik' profildir. Her video konusuna göre bir profil alır; sayılar videodan videoya ±%20 oynar (başlığa bağlı tohum).
+# gecis_s: sahne açılış süresi (0 ~ sert kesim); sfx_vurus/sfx_whoosh: efekt sesi kazancı (0 = yok); kamera_it: 3D kamera yaklaşması; bpm: müzik temposu.
+RITIMLER = {
+    "sakin":   dict(aralik_s=2.0, zoom=0.006, roll_derece=0.0, salinim_zoom=0.004, salinim_px=3, sahne_basi_zoom=0.02,
+                    doruk_kat=0.5, gecis_s=0.6, sfx_vurus=0.0, sfx_whoosh=0.35, kamera_it=0.08, bpm=70),
+    "dengeli": dict(aralik_s=1.0, zoom=0.015, roll_derece=0.3, salinim_zoom=0.007, salinim_px=6, sahne_basi_zoom=0.05,
+                    doruk_kat=0.9, gecis_s=0.4, sfx_vurus=0.5, sfx_whoosh=0.7, kamera_it=0.11, bpm=84),
+    "enerjik": dict(KINETIK, gecis_s=0.25, sfx_vurus=1.0, sfx_whoosh=1.0, kamera_it=0.14, bpm=98),
+    "gerilim": dict(aralik_s=1.5, zoom=0.02, roll_derece=0.0, salinim_zoom=0.003, salinim_px=2, sahne_basi_zoom=0.0,
+                    doruk_kat=1.8, doruk_konum=0.8, gecis_s=0.05, sfx_vurus=0.8, sfx_whoosh=0.2, kamera_it=0.10, bpm=76),
+}
+RITIM_SERI = {"Uzayın Sırları": "sakin", "Okyanusun Sırları": "sakin", "Dünyanın Tuhaf Yerleri": "sakin", "Gökyüzü Takvimi": "sakin",
+              "Teknoloji Nasıl Çalışır": "dengeli", "İnsan Vücudu": "dengeli", "Gündelik Bilim": "dengeli", "Hayvanlar Alemi": "dengeli",
+              "Sporun Bilimi": "enerjik", "Bilim Şokları": "enerjik", "Ya Böyle Olsaydı?": "gerilim", "Tarihin Gizemleri": "gerilim",
+              "Zihin Oyunları": "gerilim"}
+
+
+def ritim_sec(istenen=None, seri=None):
+    """Konuya göre profil: senaryonun önerdiği ('ritim') geçerliyse o, yoksa serinin varsayılanı, o da yoksa 'dengeli'."""
+    if istenen in RITIMLER:
+        return istenen
+    return RITIM_SERI.get(seri, "dengeli")
+
+
+def kinetik(spec=None):
+    """Spec'in ritim profili + videoya özgü küçük sapmalar (aynı spec -> aynı değerler; motor ve SFX aynı ızgarayı kullanır)."""
+    import random
+    spec = spec or {}
+    base = dict(KINETIK, gecis_s=0.25, sfx_vurus=1.0, sfx_whoosh=1.0, kamera_it=GORSEL["kamera_it"], bpm=90)
+    base.update(RITIMLER.get(spec.get("ritim"), {}))
+    if not spec.get("ritim"):
+        return base                                        # eski yol: profil yoksa tam olarak eski değerler
+    rnd = random.Random(f"{spec.get('ritim')}:{spec.get('seed', '')}")
+    out = {k: (round(v * rnd.uniform(0.8, 1.2), 4) if isinstance(v, (int, float)) and not isinstance(v, bool) and k not in ("flas", "sarsinti_px", "sahne_basi_flas") else v)
+           for k, v in base.items()}
+    out["doruk_konum"] = round(rnd.uniform(0.6, 0.85), 2) if "doruk_konum" not in RITIMLER.get(spec["ritim"], {}) else base["doruk_konum"]
+    out["aralik_s"] = max(0.4, out["aralik_s"])
+    return out
+
+
 # ---------------------------------------------------------------- kurallar: id -> seviye (kabul kapısı)
 SEVIYE = {
     "format_9x16": "zorunlu", "sure": "zorunlu", "ilk_kare_hareket": "zorunlu", "ilk_metin": "zorunlu",
@@ -135,11 +176,12 @@ SEVIYE = {
 }
 
 
-def motor_ayarlari():
-    """engine.html / engine3d.js'e (spec["kalite"]) giden alt küme."""
+def motor_ayarlari(spec=None):
+    """engine.html / engine3d.js'e (spec["kalite"]) giden alt küme. Kinetik katman ve kamera, spec'in ritim profilinden."""
+    k = kinetik(spec)
     return dict(altyazi=dict(max_kelime=ALTYAZI["kelime_ekran_max"], y_orani=ALTYAZI["y_orani_hedef"], font_px=ALTYAZI["font_px"]),
-                gorsel=dict(GORSEL), kanca_metin_max_s=KANCA["metin_gorunur_max_s"],
-                loop_karisim_s=BITIS["loop_karisim_s"], kinetik=dict(KINETIK))
+                gorsel=dict(GORSEL, kamera_it=k["kamera_it"]), kanca_metin_max_s=KANCA["metin_gorunur_max_s"],
+                loop_karisim_s=BITIS["loop_karisim_s"], kinetik=k)
 
 
 def _kelime(s):

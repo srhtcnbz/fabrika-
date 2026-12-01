@@ -34,7 +34,7 @@ def make(spec, title=""):
         durs = [float(s["dur"]) for s in spec["scenes"]]
         total = sum(durs) + 0.5
         h = int(hashlib.md5(title.encode()).hexdigest(), 16)
-        prog, root, bpm = PROGS[h % len(PROGS)], (h >> 4) % 5 - 2, 84 + (h >> 8) % 16
+        prog, root, bpm = PROGS[h % len(PROGS)], (h >> 4) % 5 - 2, (standartlar.kinetik(spec)["bpm"] - 6 if spec.get("ritim") else 84) + (h >> 8) % 12
         n = int(total * SR)
         t = np.arange(n) / SR
         mix = np.zeros(n)
@@ -102,7 +102,9 @@ def make_sfx(spec):
     """Kinetik darbe ızgarasında (standartlar.KINETIK.aralik_s, sahne başından) her vuruşta: alt bas 'boom' + tık patlaması (görüntüdeki punch-zoom/flaşla aynı an).
     Sahne başlarında daha güçlü boom + kesimden önce yükselen whoosh. Müzik gibi seslendirmenin altında KISILMAZ (mix içinde ayrı iz). wav yolu ya da None."""
     try:
-        K = standartlar.KINETIK
+        K = standartlar.kinetik(spec)
+        if not K["sfx_vurus"] and not K["sfx_whoosh"]:
+            return None
         durs = [float(s["dur"]) for s in spec["scenes"]]
         n = int((sum(durs) + 0.5) * SR)
         out = np.zeros(n)
@@ -119,13 +121,13 @@ def make_sfx(spec):
                     f0 = 52 if k % 2 == 0 else 70
                     boom = np.sin(2 * np.pi * (f0 + 95 * np.exp(-tt * 30)) * tt) * np.exp(-tt * 10)
                     hit = _lowpass(rng.standard_normal(L), 0.5) * np.exp(-tt * 55)
-                    out[a:a + L] += big * (0.9 * boom + 0.45 * hit)
+                    out[a:a + L] += K["sfx_vurus"] * (1.0 if k == 0 else 0.0 if K["sfx_vurus"] < 0.6 else 1.0) * big * (0.9 * boom + 0.45 * hit)
                 k += 1
             if tc > 0:                                           # kesime yükselen whoosh (tepe kesim anında)
                 w0, wl = int((tc - 0.4) * SR), int(0.4 * SR)
                 if w0 >= 0:
                     sw = np.linspace(0, 1, wl) ** 2
-                    out[w0:w0 + wl] += 0.30 * _lowpass(rng.standard_normal(wl), 0.07) * sw * 7
+                    out[w0:w0 + wl] += K["sfx_whoosh"] * 0.30 * _lowpass(rng.standard_normal(wl), 0.07) * sw * 7
             tc += d
         out = np.tanh(out * 1.6)                                 # yumuşak kırpma: tepe/RMS oranı düşer, vuruşlar kısıtlanmadan yüksek duyulur
         out = out / (np.max(np.abs(out)) + 1e-9) * 0.8
