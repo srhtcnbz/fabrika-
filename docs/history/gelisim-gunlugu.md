@@ -202,3 +202,28 @@ Kaynak kod: `fabrika/shot_mode.py`, `fabrika/render_scenes.py` (`_shot`), `tests
 - Nano Banana 2.1 / Genie 4 / Suno Visuals / qwen-audio: ücretli servis ya da anahtar **[Serhat onayı gerekir]**; kod Cloudflare FLUX kullanıyor, Gemini görsel modeli çağırmıyor (kapanış uyarısı Fabrika'yı etkilemiyor, grep ile doğrulanmadı tam kapsamlı).
 - YouTube "tekrarlı içerik" riski: görsel/anlatım çeşitliliği (günlük tema, `look`) bu yönde; yeni işlem yok.
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+
+## 2026-12-01 — Öz denetimde durağanlık durdurması (dal `gelisim/2026-12-01`)
+
+Kaynak kod: `fabrika/review_stall.py`, `fabrika/video.py` (`_render_blueprint`), `tests/test_review_stall.py`.
+
+### Ne yapıldı
+- Actions kayıtlarında (30 Kas) öz denetim turları puanı yükseltmeden tekrarlanıyor: `[5, 5, 5]` (3 tur, ~70 sn) ve `[6, 6]`. Her ek tur ~8-26 sn LLM + önizleme + olası illüstrasyon üretimi demek.
+- Yeni saf yardımcı `review_stall.stalled`: en az 2 puan var ve sonuncu öncekinden yüksek değilse kalan turlar atlanır (son turun düzeltmesi uygulanır, `score_not` yazılır). Puan yükseliyorsa davranış aynı.
+- Geri dönüş: `FABRIKA_REVIEW_STALL=0` eski davranış (hep `review_rounds` tur).
+
+### Doğrulama
+- `pytest -q`: 147 geçti (2 yeni); `py_compile` geçti. Tam üretim koşusu ağsız yapılamadı; tasarruf ölçülmedi, yalnız kayıtlardan tahmin (durağan çalışmada 1 tur ≈ 20-25 sn + illüstrasyon).
+
+> ⚠️ Denetçi ±1 oynar; "5→5" bazen gürültüdür. Eşik bilerek yalnızca "yükselmedi"; gerekirse `review_rounds` ile birlikte ayarlanır.
+
+### Actions notları (`gh run list -L 30`)
+- 29-30 Kas: 30 çalışmanın hepsi başarılı; yoklama 25-41 sn, üretim 5.5-15 dk. En uzun: 30 Kas 12:00 14 dk 53 sn (render 225 sn; idea sonrası ~4 dk illüstrasyon/önizleme boşluğu ilk bakışta FLUX bekleme). 11:30 çalışmada render 349 sn (741 kare, 4 işçi).
+- Kalite kontrol zorunlu başarısızlıkları sürüyor: `saniye_hareket` (ort 7.5-9.3 < 10), bir çalışmada `merak_dongusu`; `ses_vurus` uyarısı 0.28-0.32/sn (hedef 1.5). Bu dosyalara (engine/müzik) bugün dokunulmadı; sonraki gün adayı.
+- Açık PR: #6 (`youtube-auth.yml`, `yt_auth.py`, `kanal-analizi.md`); çakışma yok.
+
+### Araştırmadan çıkanlar
+- Playwright WebP ekran görüntüsü: yakalama zaten CDP + JPEG q97 (30 Kas); WebP'nin ek kazancı ölçülmedi, sürüm doğrulanmadı → denenmedi, olası sonraki A/B.
+- Gemini Omni 1.1 → 1.2 (3 Aralık): kodda Omni kullanımı yok (ücretli video modeli çağrılmıyor), işlem yok.
+- YPP/Shorts reklam eşiği (1 Şubat 2027), Runway Praxis-1: bilgi/izleme; **[öneri — Serhat onayı gerekir]** strateji kararı.
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
