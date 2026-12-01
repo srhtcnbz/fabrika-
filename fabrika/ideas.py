@@ -278,7 +278,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 {ex}
 {_series_note(ch)}{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
-{{"series":"seri adı (aşağıdaki listeden)","title":"≤55 karakter kanca başlığı (en iyi tutan kalıplar: \"Ya ... olsaydı?\", \"... ne olur?\", \"Herkes yanlış biliyor: ...\"; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
+{{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (en iyi tutan kalıplar: \"Ya ... olsaydı?\", \"... ne olur?\", \"Herkes yanlış biliyor: ...\"; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
   "claims":["videoda geçen doğrulanabilir her somut iddia/rakam, insan kontrol edebilsin diye tek tek"],
   "scenes":[...]}}

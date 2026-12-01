@@ -712,7 +712,7 @@ function draw1(t) {
   if (sc.words && sc.type !== 'outro') reserve(60, BAND_TOP, 820, 230);
   if (sc.type === 'diagram') fit3(sc);
   if (sc.type !== 'outro') placeMascot(sc._bb || null);   // diyagramın ekran kutusundan kaçın (ilk kare: varsayılan)
-  ctx.save(); ctx.globalAlpha = eo(seg(u, 0, .25)); const cap = sc.caption;
+  ctx.save(); ctx.globalAlpha = eo(seg(u, 0, Math.max(.01, ((S.kalite || {}).kinetik || {}).gecis_s ?? .25))); const cap = sc.caption;
   if (sc.words && sc.type !== 'hook') sc.caption = null;   // kelime altyazısı varken sahne caption'ı çift çizilmesin
   if (RL() && sc.type !== 'diagram') { const kz = 1 + .035 * esin(u / sc.dur); ctx.translate(540, 860); ctx.scale(kz, kz); ctx.translate(-540, -860) }  // Ken Burns
   SC[sc.type](sc, u); sc.caption = cap; ctx.restore(); if (sc.type !== 'outro') wordCaps(sc, u, CAP_Y);
