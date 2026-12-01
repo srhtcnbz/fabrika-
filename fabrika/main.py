@@ -536,5 +536,11 @@ def publish():
     storage.save_queue(q)
 
 
+def _uzun():
+    """Uzun video testi (yatay 8-10 dk): Telegram'a önizleme, kanala yüklemez. Ayrıntı: fabrika/uzun.py"""
+    from . import uzun
+    uzun.run()
+
+
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun}[sys.argv[1]]()

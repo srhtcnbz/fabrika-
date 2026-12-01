@@ -20,14 +20,14 @@ _LAST_POLL = [0.0]
 POLL = os.environ.get("FABRIKA_POLLINATIONS", "1") not in ("0", "false", "no")
 
 
-def _pollinations(prompt, path, style):
+def _pollinations(prompt, path, style, size=(768, 1344)):
     """Yedek sağlayıcı: Pollinations (anahtar, kayıt, kart yok; anonim istekler yavaş ve sıraya girer). FLUX modeli, 9:16."""
     import time, urllib.parse
     wait = 47 - (time.time() - _LAST_POLL[0])                # anonim sınır: IP başına 45 sn'de 1 görsel (HTTP 402 FREE_LIMIT)
     if wait > 0:
         time.sleep(wait)
     q = urllib.parse.quote(f"{prompt}. {style}, {NEG}"[:900])
-    url = f"https://image.pollinations.ai/prompt/{q}?width=768&height=1344&model=flux&nologo=true&private=true&safe=true"
+    url = f"https://image.pollinations.ai/prompt/{q}?width={size[0]}&height={size[1]}&model=flux&nologo=true&private=true&safe=true"
     last = None
     for k in range(3):
         try:
@@ -44,7 +44,7 @@ def _pollinations(prompt, path, style):
     raise RuntimeError(f"Pollinations: {last}")
 
 
-def generate(prompt, path, style=STYLE):
+def generate(prompt, path, style=STYLE, size=(768, 1344)):
     """prompt -> jpg/png dosyası. Sıra: Cloudflare (hızlı, günlük kota) -> Pollinations (kotasız, yavaş). Hepsi düşerse RuntimeError."""
     errs = []
     if available() and not CF_DEAD[0]:
@@ -57,7 +57,7 @@ def generate(prompt, path, style=STYLE):
                 CF_DEAD[0] = True                            # günlük kota bitti: bu çalışmada bir daha deneme
     if POLL:
         try:
-            m = _pollinations(prompt, path, style)
+            m = _pollinations(prompt, path, style, size)
             print("görsel: Pollinations ile üretildi")
             return m
         except Exception as e:

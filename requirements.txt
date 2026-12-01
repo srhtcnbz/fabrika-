@@ -9,3 +9,4 @@ playwright
 numpy
 edge-tts
 faster-whisper
+pillow
