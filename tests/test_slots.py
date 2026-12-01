@@ -36,3 +36,10 @@ def test_mascot_ab():
     assert [mascot_off(ch, n, "2026-12-01") for n in range(4)] == [False, True, False, True]
     assert not mascot_off(ch, 1, "2026-12-04") and mascot_off(ch, 1, "2026-12-03")
     assert not mascot_off({}, 1, "2026-12-01")
+
+
+def test_slots_inside_trigger_window():
+    """Tetikleyici (Cloudflare Worker) 20:30 TR'den sonra çalışmıyor: daha geç slot hiç yayınlanmaz."""
+    import yaml
+    for ch in yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]:
+        assert all("10:00" <= s <= "20:30" for s in ch.get("publish_slots") or [])
