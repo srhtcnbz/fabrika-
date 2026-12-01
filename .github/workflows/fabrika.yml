@@ -7,7 +7,7 @@ on:
     - cron: "15 10-20/2 * * *"   # yedek: 2 saatte bir (asıl tetik Worker; ikisi birden her 30 dk çalışınca dakikalar bitti)
   workflow_dispatch:
     inputs:
-      step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | imgtest | diag | channel_show | channel_apply", default: "auto" }
+      step: { description: "auto (review+publish+generate) | review | publish | generate | preview | voice | report | asr | tts_compare | imgtest | diag | channel_show | channel_apply | uzun (yatay uzun video testi)", default: "auto" }
       telegram_update: { description: "Telegram update JSON'u (Cloudflare Worker doldurur; elle çalıştırırken boş bırak)", required: false, default: "" }
 
 concurrency: fabrika      # cancel-in-progress YOK: çalışan generate asla iptal edilmesin
