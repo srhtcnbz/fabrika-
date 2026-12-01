@@ -11,7 +11,7 @@ channels:
     videos_per_day: 5            # 28 Kas: Serhat istedi. Çalışma başına 1 (max_per_run), videolar 30 dk arayla güne yayılır. YouTube API kotası ~6 yükleme/gün
     generate_hour: 11            # TR saati: bu saatten sonra günün videoları üretilir
     publish_hours: []            # boş = onaylanınca hemen yayınla; örn. [19] yazılırsa TR 19:00'dan sonra
-    publish_slots: ["12:30", "15:00", "18:00", "20:00", "22:00"]   # TR saati; günün videoları bu saatlerde sırayla yayınlanır (29 Kas: Serhat onayladı)
+    publish_slots: ["12:30", "14:30", "16:30", "18:30", "20:00"]   # TR saati. Tetikleyici 13:00-20:30 TR arasında çalışır: son slot 20:30'dan SONRA olamaz (1 Ara: 22:00 slotu hiç tetiklenmedi, 5. video kuyrukta kaldı)
     slots_from: "2026-12-01"     # 30 Kas yalnız seri çeşitliliği ölçülsün diye slotlar 1 Aralık'ta başlar
     mascot_test_until: "2026-12-03"   # maskot A/B testi: 1-3 Aralık videoları sırayla maskotlu/maskotsuz (kuyrukta "mascot" alanı)
     auto_publish: true           # true = onay beklemeden üretilir üretilmez yüklenir (Telegram'a yalnızca bilgi gelir)
