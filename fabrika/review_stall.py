@@ -14,3 +14,19 @@ def stalled(scores, min_rounds=2):
     """scores: tur puanları. En az `min_rounds` puan var ve sonuncu öncekinden yüksek değilse True."""
     s = [x for x in (scores or []) if isinstance(x, (int, float))]
     return len(s) >= min_rounds and s[-1] <= s[-2]
+
+
+def pending_images(spec):
+    """Düzeltmeden sonra yeniden üretilmesi gereken illüstrasyon sayısı (src'si silinmiş illus sahneleri)."""
+    return sum(1 for sc in (spec or {}).get("scenes", []) if sc.get("type") == "illus" and not sc.get("src"))
+
+
+def slow_enabled(env=None):
+    v = (os.environ.get("FABRIKA_REVIEW_SLOW", "") if env is None else env or "").strip().lower()
+    return v not in ("0", "off", "false", "hayir", "eski")
+
+
+def skip_fix(scores, fixed_spec, slow_images, min_images=2):
+    """Yavaş görsel sağlayıcıda (Cloudflare kotası bitti, Pollinations ~45-53 sn/görsel) puanı yükselmeyen turun düzeltmesini uygulama.
+    Gözlem (Actions 1 Ara, 35 dk): [5, 5] turunun 2. düzeltmesi ~8 dk görsel üretti, puan yine yükselmedi."""
+    return bool(slow_images) and stalled(scores) and pending_images(fixed_spec) >= min_images
