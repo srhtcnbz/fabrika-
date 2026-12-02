@@ -7,7 +7,8 @@ import requests
 CF_ACC, CF_TOK = os.environ.get("CF_ACCOUNT_ID", ""), os.environ.get("CF_API_TOKEN", "")
 CF_MODEL = os.environ.get("FABRIKA_CF_IMG_MODEL", "@cf/black-forest-labs/flux-1-schnell")
 STYLE = ("cinematic photorealistic still, natural light, shallow depth of field, highly detailed, vertical 9:16 composition, "
-         "the main subject clearly recognizable and centered in the upper two thirds")
+         "the main subject clearly recognizable and centered in the upper two thirds, "
+         "the whole subject fully inside the frame with clear margin on every side, never cut off by the frame edge")   # 1-2 Ara öz denetim: koşucu/kuş kadraj kenarında kesiliyordu
 NEG = "absolutely no text, no letters, no numbers, no writing, no signs, no captions, no watermark, no logos, no symbols"
 
 
