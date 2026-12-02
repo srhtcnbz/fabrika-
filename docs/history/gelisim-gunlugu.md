@@ -227,3 +227,30 @@ Kaynak kod: `fabrika/review_stall.py`, `fabrika/video.py` (`_render_blueprint`),
 - Gemini Omni 1.1 → 1.2 (3 Aralık): kodda Omni kullanımı yok (ücretli video modeli çağrılmıyor), işlem yok.
 - YPP/Shorts reklam eşiği (1 Şubat 2027), Runway Praxis-1: bilgi/izleme; **[öneri — Serhat onayı gerekir]** strateji kararı.
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+
+## 2026-12-02 — Yavaş görsel sağlayıcıda boşa düzeltme turunu atla (dal `gelisim/2026-12-02`)
+
+Kaynak kod: `fabrika/review_stall.py` (`skip_fix`, `pending_images`), `fabrika/imggen.py` (`slow`), `fabrika/video.py` (`_render_blueprint`), `tests/test_review_stall.py`.
+
+### Ne yapıldı
+- Ölçüm (`gh run view 46622253143 --log`, 1 Ara 10:00, toplam 35 dk 32 sn): Cloudflare günlük kotası bitince (HTTP 429) tüm illüstrasyonlar Pollinations'tan geliyor; anonim sınır yüzünden görsel başına ~53 sn. 10 görsel ≈ 9 dk, ardından 1. düzeltme turu ≈ 8 dk, 2. tur ≈ 9 dk (503 yeniden denemeleriyle); puanlar `[5, 5]`. Render yalnızca 339 sn, yani sürenin çoğu görsel beklemesi.
+- Dünkü durağanlık durdurması (`review_stall.stalled`) 2. puandan sonra devreye giriyor ama o turun düzeltmesi (≈ 8 dk görsel) yine uygulanıyordu. Yeni kural: görsel yolu yavaşsa (`imggen.slow()`: Cloudflare yok/kota bitti, Pollinations açık), puan yükselmediyse ve düzeltme ≥ 2 yeni illüstrasyon gerektiriyorsa düzeltme uygulanmaz; puan zaten uygulanan sürüme aittir. Hızlı sağlayıcıda ya da metin düzeltmelerinde davranış aynı.
+- Geri dönüş: `FABRIKA_REVIEW_SLOW=0` eski davranış.
+
+### Doğrulama
+- `pytest -q`: 159 geçti (4 yeni); `py_compile` geçti. Tam üretim ağsız çalıştırılamadı; kazanç yalnız kayıttan tahmin (bu koşuda ≈ 8 dk), ölçülmüş değil.
+- Denenmedi: Pollinations bekleme süresini istek başlangıcından saymak (~6 sn/görsel kazanç); sunucu tarafı sınırı bilinmiyor, HTTP 402 riski → ağsız doğrulanamaz.
+
+### Actions notları (`gh run list -L 30`)
+- 30 Kas-1 Ara: 30 çalışmanın hepsi başarılı. Yoklama 26-69 sn; üretim 7.8-12 dk, iki uzun: 1 Ara 10:00 35 dk 32 sn (yukarıdaki), 16:33 `uzun` adımı 26 dk 6 sn (senaryo 2 dk, görseller 15 dk: 12 AI görsel sıralı Pollinations ≈ 53-110 sn/görsel + bulunamayan Wikimedia aramaları; bölüm montajı ≈ 5 dk, 7:54 video, 77 MB).
+- Kalite kontrol 10:00 koşusunda `saniye_hareket` (ort 6.7 < 10) ve `merak_dongusu` zorunlu başarısız, `ses_vurus` 0.18/sn uyarı; engine/müzik bugün değişmedi.
+- Başarısız/iptal çalışma yok. Açık PR: #6 (`youtube-auth.yml`, `kanal-analizi.md`, `yt_auth.py`); çakışma yok.
+
+### Araştırmadan çıkanlar
+- GitHub Actions `cache-mode` (GA): Playwright/Chromium önbelleğinde güvenlik kontrolü; workflow değişikliği **[öneri — Serhat onayı gerekir]**, render süresine etkisi yok.
+- TikTok Content Posting API fotoğraf karuseli: yeni platform/hesap/anahtar **[öneri — Serhat onayı gerekir]**.
+- YouTube "View" tanımı değişti (Engaged View gelire bağlı): `fabrika/analytics` izlenme yerine tutma oranına bakabilir; strateji kararı **[Serhat onayı gerekir]**, bugün kod değişmedi.
+- `batchGetStats`: kota tasarrufu için olası sonraki gün işi (rapordaki kaynak doğrulanmadı).
+- Open TTS Leaderboard / Breeze TTS 2 (ağırlıklar ticari kullanıma kapalı): kullanılamaz; bilgi.
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+- Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare kotası (10.000 neuron/gün) Shorts + uzun video arasında bitiyor; ücretli plan ya da ikinci ücretsiz hesap görsel beklemesini (~25 dk/koşu) ortadan kaldırır.

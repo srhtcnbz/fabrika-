@@ -64,7 +64,7 @@ def _illus_step(idea, spec):
 
 def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
-    from . import render_scenes, tts, ideas, review_stall
+    from . import render_scenes, tts, ideas, review_stall, imggen
     from .timing import phase
     spec = idea["spec"]
     if "fps" not in spec and ch["video"].get("fps"):          # isteğe bağlı kare hızı (varsayılan 30)
@@ -83,6 +83,9 @@ def _render_blueprint(ch, idea):
                     idea.update(ideas.LAST_SCORE)
                     idea.setdefault("score_turlar", []).append(idea["score"])
                 if not fixed:
+                    break
+                if review_stall.slow_enabled() and review_stall.skip_fix(idea.get("score_turlar"), fixed, imggen.slow()):
+                    print(f"öz denetim: puan yükselmedi, {review_stall.pending_images(fixed)} yeni görsel yavaş sağlayıcıda üretilecekti; düzeltme atlandı")
                     break
                 spec = idea["spec"] = fixed
                 idea["fixes"] = (idea.get("fixes") or []) + fixes

@@ -20,6 +20,11 @@ _LAST_POLL = [0.0]
 POLL = os.environ.get("FABRIKA_POLLINATIONS", "1") not in ("0", "false", "no")
 
 
+def slow():
+    """Görsel üretimi yavaş yolda mı: Cloudflare yok/kota bitti, yalnız Pollinations (IP başına ~47 sn/görsel)."""
+    return POLL and (not available() or CF_DEAD[0])
+
+
 def _pollinations(prompt, path, style, size=(768, 1344)):
     """Yedek sağlayıcı: Pollinations (anahtar, kayıt, kart yok; anonim istekler yavaş ve sıraya girer). FLUX modeli, 9:16."""
     import time, urllib.parse
