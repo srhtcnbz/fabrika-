@@ -372,6 +372,16 @@ def review():
                     notify.info(f"✅ Onaylandı: {it['title']}\nYouTube'a yükleniyor.")
     for v in notify.VIDEOS:                                      # bota iletilen video = "bunu kanala yükle"
         _queue_forwarded(q, v)
+    for t in list(texts):                                        # YouTube bağlantı akışı: yapıştırılan 127.0.0.1 adresi not değil, yetki kodudur
+        from . import yt_auth
+        code = yt_auth.code_from(t) if ("code=" in t or t.startswith("4/")) else None
+        if code:
+            texts.remove(t)
+            import subprocess
+            acct = (meta.get("yt_auth_wait") or {}).get("account", "demiryolu_yt")
+            r = subprocess.run(["gh", "workflow", "run", "youtube-auth.yml", "-R", REPO, "-f", f"account={acct}", "-f", f"code={code}"],
+                               capture_output=True, text=True)
+            notify.info("🔑 Kod alındı, bağlantı tamamlanıyor (1-2 dk)." if r.returncode == 0 else "❌ Yetki tamamlanamadı: " + (r.stderr or "")[:200])
     for t in texts:                                              # komut olmayan her mesaj = kalıcı geri bildirim notu
         note = t.strip()[:300]
         if meta.get("await_note"):
@@ -389,7 +399,7 @@ def review():
         age = (dt.date.today() - dt.date.fromisoformat(day)).days
         if age >= 6 and meta.get("yt_remind") != day:
             notify.info("⏰ YouTube bağlantısı yarın-bugün düşecek (Google test modu 7 gün). Yenilemek için /youtube yaz, "
-                        "gelen bağlantıda izin ver ve yeni anahtarı YT_REFRESH_DEMIRYOLU_YT secret'ına yapıştır.")
+                        "gelen bağlantıda izin ver; gerisi otomatik.")
             meta["yt_remind"] = day
             storage.save_meta(meta)
     if dt.datetime.now(TR).hour >= 12:                            # günde bir kez kanal raporu + öğrenme verisi

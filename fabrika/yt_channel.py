@@ -10,7 +10,7 @@ ACCT = os.environ.get("YT_ACCOUNT", "demiryolu_yt").upper()
 
 
 def _yt():
-    cr = Credentials(None, refresh_token=os.environ[f"YT_REFRESH_{ACCT}"], client_id=os.environ["YT_CLIENT_ID"],
+    cr = Credentials(None, refresh_token=__import__("fabrika.yt_creds", fromlist=["x"]).token(ACCT.lower()), client_id=os.environ["YT_CLIENT_ID"],
                      client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
     return build("youtube", "v3", credentials=cr, cache_discovery=False)
 

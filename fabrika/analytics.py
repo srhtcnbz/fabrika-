@@ -13,7 +13,7 @@ SCOPES_NOTE = "yt-analytics.readonly"
 
 def _creds(account):
     from google.oauth2.credentials import Credentials
-    return Credentials(None, refresh_token=os.environ[f"YT_REFRESH_{account.upper()}"],
+    return Credentials(None, refresh_token=__import__("fabrika.yt_creds", fromlist=["x"]).token(account),
                        client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
                        token_uri="https://oauth2.googleapis.com/token")
 

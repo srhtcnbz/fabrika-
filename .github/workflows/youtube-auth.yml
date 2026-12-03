@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       account: { description: "channels.yaml'daki youtube account adı", default: "demiryolu_yt" }
+      code: { description: "bağlantı akışı: Google'ın döndürdüğü yetki kodu (bot kendisi doldurur)", default: "" }
 concurrency: fabrika
 permissions:
   contents: write
@@ -23,4 +24,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.12" }
       - run: pip install requests
-      - run: python -m fabrika.yt_auth "${{ inputs.account }}"
+      - run: python -m fabrika.yt_auth "$ACCOUNT" "$CODE"
+        env:
+          ACCOUNT: ${{ inputs.account }}
+          CODE: ${{ inputs.code }}

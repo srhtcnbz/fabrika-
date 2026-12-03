@@ -5,7 +5,7 @@ from google.auth.exceptions import RefreshError
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
-from . import notify
+from . import notify, yt_creds
 from .titles import youtube_title, youtube_description
 
 
@@ -19,7 +19,7 @@ def upload(account, path, item):
     want = os.environ.get("YT_PRIVACY", "public")
     if want not in ("public", "unlisted", "private"):
         want = "public"
-    creds = Credentials(None, refresh_token=os.environ[f"YT_REFRESH_{key}"],
+    creds = Credentials(None, refresh_token=yt_creds.token(account),
                         client_id=os.environ["YT_CLIENT_ID"], client_secret=os.environ["YT_CLIENT_SECRET"],
                         token_uri="https://oauth2.googleapis.com/token")
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
@@ -32,8 +32,8 @@ def upload(account, path, item):
         r = yt.videos().insert(part="snippet,status", body=body,
                                media_body=MediaFileUpload(path, mimetype="video/mp4", resumable=True)).execute()
     except RefreshError as e:
-        notify.info("🔑 YouTube yetkisi geçersiz/süresi dolmuş (invalid_grant). 'youtube-auth' iş akışını yeniden çalıştırıp "
-                    f"yeni refresh token'ı YT_REFRESH_{key} secret'ına yaz. Onaylı video bekliyor.")
+        notify.info("🔑 YouTube yetkisi geçersiz/süresi dolmuş (invalid_grant). Yenilemek için bota /youtube yaz ve gelen bağlantıda izin ver; "
+                    "gerisi otomatik. Onaylı video bekliyor.")
         raise
     if item.get("series"):                               # serinin oynatma listesine ekle
         try:
