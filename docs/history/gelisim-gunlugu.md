@@ -254,3 +254,27 @@ Kaynak kod: `fabrika/review_stall.py` (`skip_fix`, `pending_images`), `fabrika/i
 - Open TTS Leaderboard / Breeze TTS 2 (ağırlıklar ticari kullanıma kapalı): kullanılamaz; bilgi.
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
 - Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare kotası (10.000 neuron/gün) Shorts + uzun video arasında bitiyor; ücretli plan ya da ikinci ücretsiz hesap görsel beklemesini (~25 dk/koşu) ortadan kaldırır.
+
+## 2026-12-03 — Yavaş görsel sağlayıcıda kalite kapısı toleransı (dal `gelisim/2026-12-03`)
+
+Kaynak kod: `fabrika/review_stall.py` (`needs_retry`, `gate_enabled`), `fabrika/video.py` (`LowScore` kararı), `tests/test_review_stall.py`.
+
+### Ne yapıldı
+- Ölçüm (`gh run view 46871914059 --log`, 2 Ara 11:30, 34 dk 32 sn): Cloudflare kotası bitik, görseller Pollinations'tan (~51 sn/görsel). İlk fikir 4/10 aldı (`[4, 4]`), "kalite kapısı: 4/10 < hedef 5/10 -> yeni fikir" ile tüm video yeniden kuruldu: ~12 görsel + 2 denetim ≈ 15 dk ek süre; sonuç yalnız 5/10 (`[5, 5]`). Denetçi ±1 oynadığından 4→5 kazancı gürültü sınırında. 11:00 çalışması (23 dk) da aynı örüntüde ([5,5], hedef 6).
+- Yeni saf yardımcı `review_stall.needs_retry`: yavaş görsel yolunda yalnız 1 puanlık açık (ve puan >= 4) tolere edilir, yeni fikir denenmez; 2+ puan açıkta ya da puan <= 3 ise eski gibi yeni fikir. Hızlı sağlayıcıda davranış aynı.
+- Geri dönüş: `FABRIKA_GATE_SLOW=0` eski davranış.
+
+### Doğrulama
+- `pytest -q`: 160 geçti (1 yeni); `py_compile` geçti. Tam üretim ağsız çalıştırılamadı; kazanç yalnız kayıttan tahmin (~15 dk/yavaş koşu), ölçülmedi. Risk: yavaş günlerde 1 puan daha düşük videolar çıkabilir (vitrin için `score>=6` kapısı ayrı ve değişmedi).
+
+### Actions notları (`gh run list -L 30`)
+- 1-2 Ara: 30 çalışmanın hepsi başarılı; yoklama 26-69 sn, üretim 6-12 dk, uzunlar: 2 Ara 11:30 34 dk 32 sn, 11:00 23 dk 25 sn (ikisi de Cloudflare 429 + Pollinations; 11:00'de ayrıca claude CLI fikir üretimi 1. denemede boş döndü, ~1 dk kayıp, yeniden deneme çalıştı), 1 Ara 16:33 `uzun` 26 dk. Başarısız/iptal yok.
+- Pollinations 503 ("Classic API is at its limit") 11:00'de bir görselde ~3 dk beklemeye yol açtı.
+- Açık PR: yalnız #6 (yt-comment-scope); çakışma yok.
+
+### Araştırmadan çıkanlar (rapor 3 Ara: yeni doğrulanmış gelişme yok)
+- Actions dolar bazlı ortak kota havuzu iddiası (doğrulanmadı): 25-35 dk'lık yavaş görsel koşuları faturalanıyorsa maliyet **[Serhat'ın fatura ekranını kontrol etmesi gerekir]**.
+- Shorts özgünlük önceliği, YPP rakam çelişkisi, Kandinsky 6.0/Luma Ray3.2/Phonon (Türkçe doğrulanmadı): bilgi; **[öneri — Serhat onayı gerekir]** yalnız strateji/ücretli servis tarafı.
+- Actions kullanım CSV'sine `user_id` sütunu, ARM32 bitişi: Fabrika etkilenmiyor.
+- Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap; asıl süre kaybı görsel beklemesi.
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.

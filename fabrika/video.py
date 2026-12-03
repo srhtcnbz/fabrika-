@@ -102,7 +102,7 @@ def _render_blueprint(ch, idea):
             print("öz puan turları:", idea.get("score_turlar"))
             if idea.get("score") is not None:
                 bar = max(idea.get("quality_bar") or 0, ch.get("min_score") or 0)   # son en iyilerin bir altı ya da kanal alt sınırı
-                if bar and idea["score"] < bar and not idea.get("retried"):
+                if not idea.get("retried") and review_stall.needs_retry(idea["score"], bar, imggen.slow()):
                     raise LowScore(f"{idea['score']}/10 < hedef {bar}/10")
         except (LowScore, BrokenVideo):
             raise
