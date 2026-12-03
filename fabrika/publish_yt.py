@@ -14,6 +14,42 @@ def _tags(item):
     return [x for x in t if re.fullmatch(r"[\w-]{2,30}", x)][:15]
 
 
+COVER_AT = 1.8          # sn: kanca karesi (başlık + en çarpıcı görsel) tam görünürken
+
+
+def cover_frame(path, out=None, at=COVER_AT):
+    """Dikey videonun kanca karesini kapak (thumbnail) olarak çıkar: 1080x1920 JPEG, < 2 MB. Yatay videoda None (uzun videonun kendi kapağı var)."""
+    import json, subprocess
+    try:
+        st = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                        "-of", "json", path], capture_output=True, text=True, check=True).stdout)["streams"][0]
+        if st["width"] >= st["height"]:
+            return None
+        out = out or os.path.splitext(path)[0] + "_kapak.jpg"
+        for q in (3, 6, 10):                              # 2 MB sınırını aşarsa kaliteyi düşür
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1", "-q:v", str(q), out], check=True)
+            if os.path.getsize(out) < 2_000_000:
+                return out
+    except Exception as e:
+        print(f"kapak karesi çıkarılamadı ({type(e).__name__}: {str(e)[:100]})")
+    return None
+
+
+def set_cover(yt, vid, path):
+    """Shorts'a özel kapak (3 Ara 2026: YouTube API'si Shorts kapağını destekliyor). Kapak akışta değil; kanal sayfası, arama ve önerilerde görünür.
+    Hata yayını durdurmaz (kanalda özel kapak izni yoksa 403 döner)."""
+    img = cover_frame(path)
+    if not img:
+        return False
+    try:
+        yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(img, mimetype="image/jpeg")).execute()
+        print("kapak yüklendi")
+        return True
+    except Exception as e:
+        print(f"kapak yüklenemedi ({type(e).__name__}: {str(e)[:160]})")
+        return False
+
+
 def upload(account, path, item):
     key = account.upper()
     want = os.environ.get("YT_PRIVACY", "public")
@@ -43,6 +79,7 @@ def upload(account, path, item):
             seriesmod.add(yt, storage.load_meta(), ch.get("series", []), item["series"], r["id"])
         except Exception as e:
             print(f"seri listesine eklenemedi ({type(e).__name__}: {str(e)[:120]})")
+    set_cover(yt, r["id"], path)
     got = r.get("status", {}).get("privacyStatus")
     if got and got != want:
         notify.info(f"⚠️ YouTube videoyu '{want}' yerine '{got}' yaptı (doğrulanmamış API projesi kısıtı olabilir): "
