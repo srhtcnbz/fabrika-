@@ -47,3 +47,15 @@ def test_imggen_slow(monkeypatch):
     monkeypatch.setattr(imggen, "CF_DEAD", [False]); assert not imggen.slow()
     monkeypatch.setattr(imggen, "CF_DEAD", [True]); assert imggen.slow()
     monkeypatch.setattr(imggen, "POLL", False); assert not imggen.slow()
+
+
+def test_needs_retry(monkeypatch):
+    monkeypatch.delenv("FABRIKA_GATE_SLOW", raising=False)
+    assert rs.needs_retry(4, 5, False)          # hızlı sağlayıcı: eski davranış
+    assert not rs.needs_retry(4, 5, True)       # yavaş: 1 puanlık açık tolere
+    assert rs.needs_retry(3, 5, True)           # 2 puan açık: yine yeni fikir
+    assert rs.needs_retry(3, 4, True)           # taban altı
+    assert not rs.needs_retry(5, 5, True)
+    assert not rs.needs_retry(4, None, True)
+    monkeypatch.setenv("FABRIKA_GATE_SLOW", "0")
+    assert rs.needs_retry(4, 5, True)           # eski yol

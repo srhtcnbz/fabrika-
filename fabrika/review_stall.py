@@ -30,3 +30,18 @@ def skip_fix(scores, fixed_spec, slow_images, min_images=2):
     """Yavaş görsel sağlayıcıda (Cloudflare kotası bitti, Pollinations ~45-53 sn/görsel) puanı yükselmeyen turun düzeltmesini uygulama.
     Gözlem (Actions 1 Ara, 35 dk): [5, 5] turunun 2. düzeltmesi ~8 dk görsel üretti, puan yine yükselmedi."""
     return bool(slow_images) and stalled(scores) and pending_images(fixed_spec) >= min_images
+
+
+def gate_enabled(env=None):
+    v = (os.environ.get("FABRIKA_GATE_SLOW", "") if env is None else env or "").strip().lower()
+    return v not in ("0", "off", "false", "hayir", "eski")
+
+
+def needs_retry(score, bar, slow_images, floor=4):
+    """Kalite kapısı: puan hedefin altındaysa yeni fikir denenir. Yavaş görsel sağlayıcıda yeni fikir ~15-20 dk görsel demek;
+    denetçi ±1 oynadığı için yalnız 1 puanlık açık (ve puan >= floor) tolere edilir. Gözlem (Actions 2 Ara 11:30, 34 dk): 4/10 < 5 -> yeni fikir -> 5/10."""
+    if not bar or score is None or score >= bar:
+        return False
+    if slow_images and gate_enabled() and score >= floor and bar - score <= 1:
+        return False
+    return True
