@@ -54,7 +54,7 @@ def exchange(account, code):
     if "refresh_token" not in j:
         notify.info(f"❌ YouTube yetkisi tamamlanamadı: {j.get('error')} {str(j.get('error_description', ''))[:120]}. /youtube yazıp baştan dene; "
                     "adres birkaç dakika içinde gönderilmeli ve yalnızca bir kez kullanılabilir.")
-        sys.exit(f"hata: {j.get('error')}")
+        sys.exit(f"hata: {j.get('error')} | {str(j.get('error_description', ''))[:120]} | kod uzunluğu {len(code)}")
     _save(account, j["refresh_token"])
 
 
