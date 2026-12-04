@@ -25,3 +25,18 @@ def test_set_cover_failure_is_not_fatal(tmp_path):
         def thumbnails(self):
             raise RuntimeError("403 forbidden")
     assert publish_yt.set_cover(YT(), "abc", v) is False
+
+
+def test_cover_without_system_ffmpeg(tmp_path, monkeypatch):
+    """Yayın işinde ffmpeg/ffprobe PATH'te yok; gömülü ikiliyle çalışmalı."""
+    import shutil
+    from fabrika import publish_yt
+    pytest.importorskip("imageio_ffmpeg")
+    v = str(tmp_path / "v.mp4"); _clip(v, "540x960")
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    out = publish_yt.cover_frame(v)
+    assert out and os.path.getsize(out) > 1000
+
+
+def test_poll_requirements_have_ffmpeg():
+    assert "imageio-ffmpeg" in open("requirements-poll.txt").read()
