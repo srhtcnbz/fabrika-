@@ -17,17 +17,29 @@ def _tags(item):
 COVER_AT = 1.8          # sn: kanca karesi (başlık + en çarpıcı görsel) tam görünürken
 
 
+def _ffmpeg():
+    """Yayın işinde sistem ffmpeg'i yok (4 Ara: 'No such file: ffprobe' -> kapak atlandı). Önce PATH, yoksa imageio-ffmpeg'in gömülü ikilisi."""
+    import shutil
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def cover_frame(path, out=None, at=COVER_AT):
-    """Dikey videonun kanca karesini kapak (thumbnail) olarak çıkar: 1080x1920 JPEG, < 2 MB. Yatay videoda None (uzun videonun kendi kapağı var)."""
-    import json, subprocess
+    """Dikey videonun kanca karesini kapak (thumbnail) olarak çıkar: JPEG, < 2 MB. Yatay videoda None (uzun videonun kendi kapağı var).
+    ffprobe KULLANMA: yalnız ffmpeg var; boyut 'ffmpeg -i' çıktısından okunur."""
+    import subprocess
     try:
-        st = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                                        "-of", "json", path], capture_output=True, text=True, check=True).stdout)["streams"][0]
-        if st["width"] >= st["height"]:
+        ff = _ffmpeg()
+        info = subprocess.run([ff, "-hide_banner", "-i", path], capture_output=True, text=True).stderr
+        m = re.search(r"Video:.*?\b(\d{2,5})x(\d{2,5})\b", info)
+        if not m or int(m.group(1)) >= int(m.group(2)):
             return None
         out = out or os.path.splitext(path)[0] + "_kapak.jpg"
         for q in (3, 6, 10):                              # 2 MB sınırını aşarsa kaliteyi düşür
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1", "-q:v", str(q), out], check=True)
+            subprocess.run([ff, "-y", "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1", "-q:v", str(q), out], check=True)
             if os.path.getsize(out) < 2_000_000:
                 return out
     except Exception as e:
