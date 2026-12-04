@@ -278,3 +278,24 @@ Kaynak kod: `fabrika/review_stall.py` (`needs_retry`, `gate_enabled`), `fabrika/
 - Actions kullanım CSV'sine `user_id` sütunu, ARM32 bitişi: Fabrika etkilenmiyor.
 - Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap; asıl süre kaybı görsel beklemesi.
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+
+## 2026-12-04 — Çalışma kayıtları incelemesi, kod değişikliği yok (dal `gelisim/2026-12-04`)
+
+### Ne denendi / neden kod değişmedi
+- Aday: kalite kontrolde sürekli başarısız `saniye_hareket` / `ilk_kare_hareket` / `merak_dongusu` (zorunlu). 3 Ara 11:00 koşusu: ilk1s=4.1, ort=5.1 (eşik 10); 12:30 koşusu: ilk1s=1.8, ort=4.3, `kamera_hareketi` de başarısız (min YDIF 1.29). Render süresi 97-112 sn, yani darboğaz render değil.
+- Neden: illüstrasyon sahnelerinde (`engine.html` ~satır 668) Ken Burns yalnızca %4-16 yavaş yakınlaşma; durağan AI görselinde YDIF düşük kalıyor. Hareketi artırmak (ör. kinetik `zoom`/`salinim` ya da illüstrasyon kayması) görsel kaliteyi ve ritim profillerini (`standartlar.RITIMLER`) etkiler; ağsız ortamda render ile ölçülemediği için körlemesine değiştirilmedi. **Sonraki gün adayı:** illüstrasyon sahnesine hafif parallax/ışık tozu hızı artışı, `FABRIKA_*` anahtarıyla, önce bir örnek render ölçümüyle.
+
+### Actions notları (`gh run list -L 30`, 2-3 Ara)
+- `fabrika` çalışmaları başarılı; üretim koşuları: 3 Ara 10:00 6 dk 36 sn, 10:30 12 dk 45 sn, 11:00 33 dk 29 sn, 12:00 22 dk 45 sn, 12:30 25 dk 18 sn (hepsi Cloudflare 429 + Pollinations; render yalnızca ~100 sn). 11:00: puanlar `[4, 4]` sonra `[5, 5]`, düzeltme atlama kuralı çalıştı ("3 yeni görsel yavaş sağlayıcıda... atlandı") ama kalite kapısı hedefi 6 olduğundan yine yeni fikir denendi (~15 dk). 12:30: `[3, 4, 6]`, Pollinations 503.
+- 12:35 `schedule` çalışması iptal (18 dk 35 sn): `concurrency: fabrika` ile bekleyen/iptal; başarısız adım yok, beklenen davranış.
+- `youtube-auth`: 4 başarısız çalışma (3 Ara 12:01, 11:01, 13:16, 13:32); günlük: `oauth2.googleapis.com/device/code` 401 `invalid_client` ("Invalid client type") — OAuth istemci türü cihaz akışına uygun değil. Sonraki çalışmalar başarılı (kod değişimi/log PR #42-43 ile ele alındı). Ek işlem yok.
+- Açık PR: yalnız #6 (`youtube-auth.yml`, `kanal-analizi.md`, `yt_auth.py`); çakışma yok, dokunulmadı.
+
+### Araştırmadan çıkanlar (rapor 4 Ara: son 48 saatte doğrulanmış yeni gelişme yok)
+- Gemini 3.8 Flash TTS GA (Eylül 2026) + Voices endpoint'i: Fabrika zaten Gemini TTS zincirini kullanıyor; Voices endpoint'i ses tutarlılığı için sonraki gün incelemesi, yeni anahtar gerekmez.
+- Nano Banana 2.1 GA, Gemini 4 Argon, LTX-2.3 (Fast): yeni ücretli servis/model anahtarı **[öneri — Serhat onayı gerekir]**; tarihler rapordaki kaynakta belirsiz.
+- MagpieTTS v2607: NVIDIA Open Model License, ticari koşul belirsiz; kullanılmadı.
+- Claude Code v2.1.33x: kayıtta 2.1.335 çalışıyor; bilgi.
+- Playwright/Chromium: render hızı için yeni çözüm yok.
+- Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap; süre kaybının ana nedeni görsel beklemesi (koşu başına 15-25 dk).
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.

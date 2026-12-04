@@ -45,3 +45,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-01] Ritim profilleri (`standartlar.RITIMLER`: sakin/dengeli/enerjik/gerilim): kinetik katman, sahne geçişi (`gecis_s`), SFX kazancı, 3D kamera yaklaşması ve müzik temposu konuya göre; senaryo `ritim` seçer, yoksa seri varsayılanı; sayılar videoya göre ±%20. Profil yoksa eski değerler aynen. Test: sakin videoda hareket ~yarıya iniyor.
 - [2026-12-02] Yavaş görsel sağlayıcıda (Cloudflare kotası bitti) puanı yükselmeyen öz denetim düzeltmesi atlanır (`FABRIKA_REVIEW_SLOW=0` eski yol); `fabrika/review_stall.py`, `imggen.slow`. Sayfa: `history/gelisim-gunlugu`.
 - [2026-12-03] Yavaş görsel sağlayıcıda kalite kapısı 1 puanlık açığı tolere eder, yeni fikir yeniden denemesi atlanır (`FABRIKA_GATE_SLOW=0` eski yol); `fabrika/review_stall.py`. Sayfa: `history/gelisim-gunlugu`.
+- [2026-12-04] Çalışma kayıtları incelendi (hareket kalite kontrolü sürekli başarısız, kod değişmedi). Sayfa: `history/gelisim-gunlugu`.
