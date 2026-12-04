@@ -13,7 +13,7 @@ channels:
     publish_hours: []            # boş = onaylanınca hemen yayınla; örn. [19] yazılırsa TR 19:00'dan sonra
     publish_slots: ["12:30", "14:30", "16:30", "18:30", "20:00"]   # TR saati. Tetikleyici 13:00-20:30 TR arasında çalışır: son slot 20:30'dan SONRA olamaz (1 Ara: 22:00 slotu hiç tetiklenmedi, 5. video kuyrukta kaldı)
     slots_from: "2026-12-01"     # 30 Kas yalnız seri çeşitliliği ölçülsün diye slotlar 1 Aralık'ta başlar
-    mascot_test_until: "2026-12-03"   # maskot A/B testi: 1-3 Aralık videoları sırayla maskotlu/maskotsuz (kuyrukta "mascot" alanı)
+    # Maskot A/B testi (1-3 Ara, 15 video): maskotlu 8 video ort. 592 / medyan 626, maskotsuz 7 video ort. 675 / medyan 693; 3 Ara (toplu yükleme) hariç 730 vs 655. Fark yok -> maskot kalıyor.
     auto_publish: true           # true = onay beklemeden üretilir üretilmez yüklenir (Telegram'a yalnızca bilgi gelir)
     platforms:
       tiktok:  { account: "demiryolu_tiktok" }
