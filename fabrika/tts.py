@@ -168,11 +168,33 @@ def _cuts_from_silence(texts, path, total):
         want = total * acc / sum(lens)
         cand = [(abs((a + b) / 2 - want) - (b - a), k) for k, (a, b) in enumerate(sil) if k not in used and (a + b) / 2 > prev]
         if not cand:
-            raise RuntimeError("cümle araları bulunamadı")
+            t = proportional_cut(want, prev, total)
+            if t is None:
+                raise RuntimeError("cümle araları bulunamadı")
+            print("Gemini seslendirme: cümle arası sessizlik yok, kesim metin oranına göre")
+            cuts[i] = prev = t
+            continue
         _, k = min(cand)
         used.add(k)
         cuts[i] = prev = (sil[k][0] + sil[k][1]) / 2
     return cuts
+
+
+def cut_fallback_enabled(env=None):
+    v = (os.environ.get("FABRIKA_TTS_CUT_FALLBACK", "") if env is None else env or "").strip().lower()
+    return v not in ("0", "off", "false", "hayir", "eski")
+
+
+def proportional_cut(want, prev, total, min_gap=0.4, tail=0.4):
+    """Sessizlik bulunamayınca kesimi metin oranından gelen `want` anına koy (ses kesilmez, yalnız görsel geçer).
+    Gözlem (Actions 4 Ara 10:30): 'cümle araları bulunamadı' -> Gemini sesi atılıp edge-tts'e düşüldü.
+    Önceki kesimden `min_gap`, sondan `tail` sn içeri sıkıştırılır; sığmıyorsa None (eski davranış: hata)."""
+    if not cut_fallback_enabled():
+        return None
+    t = max(want, prev + min_gap)
+    if t > total - tail:
+        return None
+    return t
 
 
 def _norm(w):

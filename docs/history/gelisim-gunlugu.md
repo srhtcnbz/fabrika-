@@ -299,3 +299,30 @@ Kaynak kod: `fabrika/review_stall.py` (`needs_retry`, `gate_enabled`), `fabrika/
 - Playwright/Chromium: render hızı için yeni çözüm yok.
 - Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap; süre kaybının ana nedeni görsel beklemesi (koşu başına 15-25 dk).
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+
+## 2026-12-05 — Gemini sesi, cümle arası sessizlik yokken atılmasın (dal `gelisim/2026-12-05`)
+
+Kaynak kod: `fabrika/tts.py` (`_cuts_from_silence`, `proportional_cut`, `cut_fallback_enabled`), `tests/test_tts_cuts.py`.
+
+### Ne yapıldı
+- Ölçüm (`gh run view 47316588394 --log`, 4 Ara 10:30): "Gemini seslendirme olmadı (RuntimeError: cümle araları bulunamadı), edge-tts deneniyor". Gemini konuşması sahne sayısından az duraklama içerince sahne sınırı bulunamıyor ve kaliteli Gemini sesi tamamen edge-tts ile değişiyordu.
+- Yeni saf yardımcı `proportional_cut`: sessizlik yoksa kesim, metin uzunluğundan gelen beklenen ana konur (önceki kesimden >= 0.4 sn, sondan >= 0.4 sn içeride). Ses kesilmez, yalnız görsel geçiş zamanı etkilenir. Sığmazsa eski gibi hata, yani edge-tts yedeği.
+- Geri dönüş: `FABRIKA_TTS_CUT_FALLBACK=0` eski davranış.
+
+### Doğrulama
+- `pytest -q`: 173 geçti (6 yeni); `py_compile` geçti. Gerçek Gemini sesiyle ağsız doğrulanamadı; risk: kesim bir kelimenin ortasına denk gelebilir (görsel geçiş sesle ~0.5 sn kayabilir). Etki yalnız bu hata yolunda.
+
+### Actions notları (`gh run list -L 30`, 3-5 Ara)
+- 30 çalışmanın hepsi başarılı. Üretim: 4 Ara 10:00 22 dk 56 sn, 10:30 24 dk 59 sn (Cloudflare 429 + Pollinations ~52 sn/görsel), 11:00 7 dk 56 sn, 11:30 9 dk 16 sn; diğerleri 29-70 sn (yoklama).
+- Aday ama uygulanmadı: yavaş sağlayıcıda 1. tur düzeltmesi (3-4 görsel, ~6-8 dk) iki koşuda da puanı yükseltmedi ([4, 4], [4, 4]). Düzeltmeyi atlamak yayına düzeltilmemiş videoyu sokar; kalite etkisi ölçülemediği için denenmedi. Olası sonraki gün: yavaş yolda düzeltilen görsel sayısını sınırlamak.
+- 10:00 koşusunda `kapak karesi çıkarılamadı (ffprobe yok)` görüldü; PR #47 ile zaten düzeltildi.
+- Kalite kontrol hâlâ `saniye_hareket` (ort 3.5-5.8 < 10), `cekim_suresi`/`merak_dongusu` zorunlu başarısız; engine'e dokunulmadı (bkz. 4 Ara).
+- Açık PR: yalnız #6 (`youtube-auth.yml`, `kanal-analizi.md`, `yt_auth.py`); çakışma yok.
+
+### Araştırmadan çıkanlar (rapor 5 Ara: az doğrulanmış gelişme)
+- Shorts küçük resmi değiştirilebilir (tek ikincil kaynak): API desteği doğrulanmadı; kod değişmedi, A/B **[öneri — Serhat onayı gerekir]** (kanal ayarı).
+- Gemini Interactions API konuşma ortası güncelleme (preview): maliyet potansiyeli, preview olduğundan denenmedi.
+- Qwen4-35B-A3B, Molmo 3 (açık ağırlık): kalite kontrol için aday; yerel çalıştırma Actions'ta ağır, yeni servis gerekmez ama değerlendirme **[Serhat onayı gerekir]**.
+- Whisper/Parakeet kıyası İngilizce; Türkçe için geçersiz. GitHub OAuth `#` kuralı: etkisi yok.
+- Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap (koşu başına 15-25 dk görsel beklemesi).
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
