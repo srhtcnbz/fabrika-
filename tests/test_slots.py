@@ -43,3 +43,24 @@ def test_slots_inside_trigger_window():
     import yaml
     for ch in yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]:
         assert all("10:00" <= s <= "20:30" for s in ch.get("publish_slots") or [])
+
+
+def test_low_videos_do_not_use_daily_quota():
+    from fabrika.main import made_today
+    ch = {"id": "k"}
+    q = [dict(channel="k", day="d", status="approved")] * 3 + [dict(channel="k", day="d", status="pending", low=True)] * 2
+    assert made_today(q, ch, "d") == 3
+    q += [dict(channel="k", day="d", status="pending", low=True)] * 2          # en fazla 2 telafi
+    assert made_today(q, ch, "d") == 5
+    assert made_today([dict(channel="k", day="d", status="published", low=True)], ch, "d") == 1   # elle onaylanıp yayınlandıysa sayılır
+
+
+def test_primitive_3d_scenes_detected():
+    from fabrika import ideas
+    sc = [{"type": "hook", "objects": [{"k": "planet", "preset": "earth"}]},
+          {"type": "s3d", "objects": [{"k": "box"}, {"k": "cone"}]},
+          {"type": "illus", "prompt": "a camel"},
+          {"type": "s3d", "objects": [{"k": "planet"}, {"k": "orbitline"}]},
+          {"type": "outro", "objects": [{"k": "sphere"}]}]
+    assert ideas.primitive_scenes(sc) == [2, 5]
+    assert ideas.primitive_scenes(None) == []
