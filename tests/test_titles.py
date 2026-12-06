@@ -1,56 +1,32 @@
-"""YouTube başlığı kancadır; seri ve #Shorts açıklamadadır."""
-from fabrika.titles import youtube_title, youtube_description, TITLE_MAX
+from fabrika import ideas
 
 
-def _item(**kw):
-    base = {
-        "title": "Ya Ay bir anda yok olsaydı?",
-        "caption": "Ay olmasa gelgitler zayıflardı.",
-        "hashtags": ["#uzay", "#bilim"],
-        "series": "Uzayın Sırları",
-        "series_no": 1,
-    }
-    base.update(kw)
-    return base
+def test_title_kind():
+    assert ideas.title_kind("Ya Güneş şu an sönseydi?") == "ya"
+    assert ideas.title_kind("Devekuşu başını gerçekten kuma gömer mi?") == "efsane"
+    assert ideas.title_kind("Bebeğini 3,5 yıl karnında taşıyan hayvan hangisi?") == "soru"
+    assert ideas.title_kind("Dünyanın en uzun dağ zinciri karada değil!") == "gercek"
 
 
-def test_title_is_hook_only():
-    t = youtube_title(_item())
-    assert t == "Ya Ay bir anda yok olsaydı?"
-    assert "Uzayın Sırları" not in t
-    assert "#Shorts" not in t
-    assert "#" not in t
+def test_ya_at_most_one_in_three():
+    assert not ideas.title_ok("Ya hava incelseydi?", ["Yıldırım aslında tam tersi!", "Ya golf topuna Ay'da vursan?"])
+    assert not ideas.title_ok("Ya hava incelseydi?", ["Ya karınca kadar güçlü olsaydın?", "Balina kaç fil eder?"])
+    assert ideas.title_ok("Ya hava incelseydi?", ["Ya A olsaydı?", "Balina kaç fil eder?", "Deve gerçekten su taşır mı?"])
+    assert ideas.title_ok("Balina kaç fil eder?", ["Ya A?", "Ya B?"])
 
 
-def test_strips_series_prefix_and_shorts_suffix():
-    t = youtube_title(_item(title="Uzayın Sırları #1: Ya Ay yok olsaydı? #Shorts"))
-    assert t == "Ya Ay yok olsaydı?"
-    assert "Uzayın Sırları" not in t
-    assert "#Shorts" not in t
+def test_pattern_rotates_and_skips_ya():
+    seen = set()
+    for n in range(8):
+        name, _ = ideas.title_pattern(["x"] * n, ["Ya A olsaydı?", "Ya B olsaydı?"])
+        assert name != "ya"
+        seen.add(name)
+    assert len(seen) >= 2
+    assert "ya" in {ideas.title_pattern(["x"] * n, ["Balina kaç fil eder?", "Deve gerçekten su taşır mı?", "Şelale karada değil!"])[0] for n in range(8)}
 
 
-def test_title_truncated():
-    long = "A" * 250
-    t = youtube_title(_item(title=long))
-    assert t == "A" * TITLE_MAX
-    assert len(t) == TITLE_MAX
-
-
-def test_description_has_series_and_shorts():
-    d = youtube_description(_item())
-    assert d.startswith("Uzayın Sırları #1\n")
-    assert "Ay olmasa gelgitler zayıflardı." in d
-    assert "#uzay" in d and "#bilim" in d
-    assert d.strip().endswith("#Shorts")
-    assert "Ya Ay" not in d  # title is not duplicated unless it was in caption
-
-
-def test_description_without_series():
-    d = youtube_description(_item(series=None, series_no=None))
-    assert "Uzayın Sırları" not in d
-    assert d.strip().endswith("#Shorts")
-    assert "Ay olmasa" in d
-
-
-def test_empty_title_fallback():
-    assert youtube_title(_item(title="")) == "Bunu biliyor muydun?"
+def test_prompt_carries_title_pattern():
+    ideas.RECENT[0] = ["Ya A olsaydı?"]
+    txt = ideas._variety(["a", "b", "c"])
+    assert "BAŞLIK KALIBI" in txt and "Varsayım" not in txt
+    ideas.RECENT[0] = None

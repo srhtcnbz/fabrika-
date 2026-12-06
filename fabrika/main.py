@@ -113,6 +113,7 @@ def generate():
             except Exception as e:
                 print(f"seri seçimi atlandı ({type(e).__name__})")
             with phase("idea"):
+                ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
                 idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
                                        notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             idea["notes"] = notes
@@ -480,6 +481,20 @@ def mascot_off(ch, n, today):
     return bool(until) and str(today) <= until and n % 2 == 1
 
 
+def perf_table():
+    """Tanı (yan etkisiz): günlük analizde toplanan izleyici verisini kuyruk kayıtlarıyla (seri, öz puan, yayın saati) birleştirip günlüğe yaz.
+    Hangi seri/başlık kalıbı tutuyor, hiç dağıtılmayan videoların ortak yanı ne sorularına bakmak için (6 Ara)."""
+    meta, q = storage.load_meta(), storage.load_queue()
+    by = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")}
+    print("PERF|id|yayın(TR)|yaş_s|izlenme|ort%|ort_sn|takılan%|süre|öz_puan|seri|kalıp|başlık")
+    for vid, p in sorted((meta.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
+        it = by.get(vid, {})
+        print("PERF|" + "|".join(str(x) for x in (
+            vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
+            p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", ""), p.get("format", ""), p.get("title", ""))))
+    print("PERF_SON abone:", meta.get("subs"), "| perf_at:", meta.get("perf_at"))
+
+
 def slot_open(ch, q, it, now=None):
     """publish_slots ("HH:MM" listesi, TR saati) tanımlıysa: bugün yayınlanan video sayısı, saati gelmiş slot sayısından azsa yayınla.
     slots_from (YYYY-MM-DD) öncesinde ve slot tanımlı değilse eski davranış: hemen yayınla. Vitrin videosu slot beklemez."""
@@ -553,4 +568,4 @@ def _uzun():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table}[sys.argv[1]]()
