@@ -255,6 +255,20 @@ TITLE_PATTERNS = [
 ]
 
 
+RECENT_FMT = [None]   # main.generate doldurur: son videonun anlatım kalıbı adı
+
+
+def next_format(history):
+    """Sıradaki anlatım kalıbı: son videonun kalıbından bir sonraki.
+    6 Ara: eskiden len(history) % 8 idi; history 80 başlıkla sınırlı olduğundan 80. videodan sonra indeks DONDU ve 1-5 Aralık'ta
+    her video 'YA ŞÖYLE OLSAYDI' kalıbıyla çıktı (26 videonun 20'si 'Ya ...' başlıklı, kaydırmadan izleyen oranı %45 -> %30)."""
+    names = [x.split(":")[0] for x in FORMATS]
+    last = RECENT_FMT[0]
+    if last in names:
+        return FORMATS[(names.index(last) + 1) % len(FORMATS)]
+    return FORMATS[len(history or []) % len(FORMATS)]
+
+
 def title_kind(t):
     """Başlığın açılış kalıbı. 2-5 Ara: 'Ya ...' başlıklı 14 videonun ortalaması 523, diğer kalıpların 939 izlenme; kanal sayfası tek kalıba döndü."""
     t = str(t or "").strip().lower().replace("i̇", "i")
@@ -270,7 +284,8 @@ def title_kind(t):
 def title_pattern(history, recent=None):
     """Bu videonun zorunlu başlık kalıbı: sırayla döner; son 2 başlıkta 'Ya' varsa varsayım kalıbı atlanır."""
     recent = [title_kind(x) for x in (recent or [])]
-    k = len(history or [])
+    names = [n for n, _ in TITLE_PATTERNS]
+    k = names.index(recent[-1]) + 1 if recent else len(history or [])     # son kalıptan bir sonraki (len(history) 80'de donuyor)
     for step in range(len(TITLE_PATTERNS)):
         name, text = TITLE_PATTERNS[(k + step) % len(TITLE_PATTERNS)]
         if name == "ya" and "ya" in recent[-2:]:
@@ -288,7 +303,7 @@ def title_ok(title, recent=None):
 
 def _variety(history):
     """Her gün farklı anlatım kalıbı + önceki videoların yapısını tekrar etmeme talimatı (videolar birbirinin kopyası olmasın)."""
-    f = FORMATS[len(history) % len(FORMATS)]
+    f = next_format(history)
     LAST_FORMAT[0] = f.split(":")[0]
     tp = title_pattern(history, RECENT[0])[1]
     return (f"\nBU VİDEONUN BAŞLIK KALIBI (zorunlu, seri ne olursa olsun): {tp}\n"

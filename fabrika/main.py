@@ -113,6 +113,7 @@ def generate():
             except Exception as e:
                 print(f"seri seçimi atlandı ({type(e).__name__})")
             with phase("idea"):
+                ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format")), None)
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
                 idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
                                        notes=notes, best=meta.get("best"), scores=meta.get("scores"))
