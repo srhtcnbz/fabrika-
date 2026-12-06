@@ -81,7 +81,7 @@ def generate():
                 notify.send_for_review(it, storage.get_file(it["video_key"]))
                 it["notified"] = True
                 storage.save_queue(q)
-        made = sum(1 for i in q if i["channel"] == ch["id"] and i["day"] == today)
+        made = made_today(q, ch, today)
         fkey = f"{today}:{ch['id']}"
         for _ in range(min(ch["videos_per_day"] + extra(ch) - made, ch.get("max_per_run", 1))):   # çalışma başına 1 video: iş 50 dk sınırını aşmasın, videolar güne yayılsın
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
@@ -164,7 +164,7 @@ def generate():
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
-            item["mascot"] = not idea.get("no_mascot")        # maskot A/B testi: izlenme karşılaştırması için kayıt
+            item["low"] = low                                 # düşük puanlı (yayınlanmayan) video günlük kotadan sayılmaz: made_today
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
             with phase("notify"):
@@ -494,6 +494,17 @@ def perf_table():
             vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
             p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", ""), p.get("format", ""), p.get("title", ""))))
     print("PERF_SON abone:", meta.get("subs"), "| perf_at:", meta.get("perf_at"))
+
+
+LOW_EXTRA = 2          # günde en fazla bu kadar düşük puanlı video kotadan düşülmez (Claude kotası ve süre sınırı)
+
+
+def made_today(q, ch, today):
+    """Bugünkü üretim sayısı. Öz denetimden geçemeyip yayınlanmayan videolar (low) en fazla LOW_EXTRA kadar sayılmaz:
+    4 Ara'da 5 denemenin 2'si 4/10 aldı ve gün 3 videoyla kapandı; hedef günde 5 YAYINLANAN video."""
+    mine = [i for i in q if i["channel"] == ch["id"] and i.get("day") == today]
+    low = sum(1 for i in mine if i.get("low") and i.get("status") != "published")
+    return len(mine) - min(low, LOW_EXTRA)
 
 
 def slot_open(ch, q, it, now=None):

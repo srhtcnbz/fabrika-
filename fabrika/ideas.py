@@ -269,6 +269,17 @@ def next_format(history):
     return FORMATS[len(history or []) % len(FORMATS)]
 
 
+def primitive_scenes(scenes):
+    """Gezegen içermeyen 3D sahnelerin (1'den başlayan) numaraları. 2 Ara: 'deve hörgücü' kutu+koniyle çizildi; yazılı kural tek başına yetmiyor."""
+    out = []
+    for n, sc in enumerate(scenes or [], 1):
+        objs = sc.get("objects") if isinstance(sc, dict) else None
+        if isinstance(objs, list) and objs and sc.get("type") in ("s3d", "hook", "outro"):
+            if not any(isinstance(o, dict) and o.get("k") in ("planet", "robot") for o in objs):
+                out.append(n)
+    return out
+
+
 def title_kind(t):
     """Başlığın açılış kalıbı. 2-5 Ara: 'Ya ...' başlıklı 14 videonun ortalaması 523, diğer kalıpların 939 izlenme; kanal sayfası tek kalıba döndü."""
     t = str(t or "").strip().lower().replace("i̇", "i")
@@ -425,6 +436,12 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
         if dup and attempt == 0 and not FRAGMAN[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
             err = f"KONU TEKRARI: '{idea.get('title')}' daha önce yapılan '{dup}' ile aynı konu. Tamamen FARKLI bir konu seç; 'X değil, Y!' ve 'Dünyanın en ...' kalıplarını da kullanma."
             print("konu tekrarı:", idea.get("title"), "~", dup)
+            continue
+        prim = primitive_scenes(idea.get("scenes"))
+        if prim and attempt == 0:
+            err = (f"3D KURALI: sahne {', '.join(map(str, prim))} gezegen/yıldız içermeyen 3D (kutu, koni, silindir, küre yığını). Gerçek nesneleri "
+                   "bunlarla kurma: bu sahneleri illus yap (İngilizce 'prompt' ile); 3D yalnız gezegen, yıldız, ay, halka ve yörünge için.")
+            print("3D primitif sahne:", prim)
             continue
         if attempt == 0 and not FRAGMAN[0] and not title_ok(idea.get("title"), RECENT[0]):
             err = (f"BAŞLIK KALIBI TEKRARI: '{idea.get('title')}' yine 'Ya ...' ile başlıyor; son videolar da öyleydi. Aynı konuyu koru ama başlığı "
