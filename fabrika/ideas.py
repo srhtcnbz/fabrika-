@@ -177,6 +177,7 @@ GUNDEM = [[]]   # radarın bulduğu gündem konuları [{"konu","tarih","not"}] (
 
 FRAGMAN = [None]  # (aday, max_sn) main.generate seçer: bu video bir fragman A/B adayı (fabrika/fragman.py)
 TARGET = [None]   # (seri adı, neden) main.generate seçer: deneme/kazanan dengesi
+HABER = [None]    # ai_haber.find sonucu: bu video resmî bir yapay zekâ duyurusunun haberi (main.generate doldurur)
 
 
 def _series_note(ch):
@@ -190,6 +191,11 @@ def _series_note(ch):
         out += (f"BU VİDEONUN SERİSİ: {name} ({'yeni alan denemesi' if why == 'deneme' else 'en iyi giden serilerden'}). "
                 "Bu seriden çok çarpıcı bir konu seç. Tek istisna: tarihi 0-3 gün içinde olan bir GÜNDEM konusu varsa onu seçebilirsin.\n")
     return out
+
+
+def _haber_note():
+    from . import ai_haber
+    return ai_haber.note(HABER[0])
 
 
 def _gundem_note(history):
@@ -346,7 +352,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_series_note(ch)}{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
+{_series_note(ch)}{_variety(history)}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (kalıbı aşağıdaki BAŞLIK KALIBI satırı belirler; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -433,7 +439,7 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             continue
         last = idea
         dup = _duplicate_of(str(idea.get("title", "")), history)
-        if dup and attempt == 0 and not FRAGMAN[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
+        if dup and attempt == 0 and not FRAGMAN[0] and not HABER[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
             err = f"KONU TEKRARI: '{idea.get('title')}' daha önce yapılan '{dup}' ile aynı konu. Tamamen FARKLI bir konu seç; 'X değil, Y!' ve 'Dünyanın en ...' kalıplarını da kullanma."
             print("konu tekrarı:", idea.get("title"), "~", dup)
             continue
@@ -443,7 +449,7 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
                    "bunlarla kurma: bu sahneleri illus yap (İngilizce 'prompt' ile); 3D yalnız gezegen, yıldız, ay, halka ve yörünge için.")
             print("3D primitif sahne:", prim)
             continue
-        if attempt == 0 and not FRAGMAN[0] and not title_ok(idea.get("title"), RECENT[0]):
+        if attempt == 0 and not FRAGMAN[0] and not HABER[0] and not title_ok(idea.get("title"), RECENT[0]):
             err = (f"BAŞLIK KALIBI TEKRARI: '{idea.get('title')}' yine 'Ya ...' ile başlıyor; son videolar da öyleydi. Aynı konuyu koru ama başlığı "
                    f"şu kalıpla yaz: {title_pattern(history, RECENT[0])[1]}")
             print("başlık kalıbı tekrarı:", idea.get("title"))
