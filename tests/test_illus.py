@@ -108,3 +108,9 @@ def test_fill_ends_keeps_3d():
     v = {"scenes": [{"type": "hook", "objects": [{"k": "planet"}]}, {"type": "illus", "src": "a.jpg"}, {"type": "outro", "objects": [{"k": "planet"}]}]}
     illus.fill_ends(v)
     assert "bg_src" not in v["scenes"][0] and "bg_src" not in v["scenes"][-1]
+
+
+def test_brand_names_removed_from_prompts():
+    from fabrika import imggen
+    assert "geographic" not in imggen.clean("National Geographic wildlife photograph of a swimmer, BBC Earth style").lower()
+    assert imggen.clean("a hummingbird hovering") == "a hummingbird hovering"
