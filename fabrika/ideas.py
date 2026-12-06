@@ -1,7 +1,7 @@
 """Fikir/senaryo üretimi. Öncelik: Claude aboneliği (CLAUDE_CODE_OAUTH_TOKEN, `claude -p`).
 Token yoksa ANTHROPIC_API_KEY ile SDK'ya düşer.
 engine=blueprint: Claude sahne spec'i (JSON) yazar, spec.py doğrular, olmazsa bir kez düzelttirir, olmazsa yedek şablon."""
-import json, os, subprocess
+import json, os, re, subprocess
 from pathlib import Path
 from . import spec as specmod
 from .timing import phase
@@ -246,11 +246,53 @@ def fact_check(idea, ch):
 PERF = [""]   # analytics.prompt_block: gerçek izleyici verisi (main.generate doldurur)
 
 
+RECENT = [None]       # main.generate doldurur: kanalın son başlıkları (eskiden yeniye)
+TITLE_PATTERNS = [
+    ("efsane", 'Efsane yıkma: "Herkes yanlış biliyor: ...", "... gerçekten ... mi?", "... sanıyorsun? Aslında tam tersi!"'),
+    ("soru", 'Cevabı şaşırtan soru: "... hangisi?", "... kaç ... eder?", "... kim?" (başlık cevabı VERMEZ)'),
+    ("gercek", 'Beklenmedik gerçek: "...nın en büyüğü karada değil!", "... Amazon değil! Peki hangisi?"'),
+    ("ya", 'Varsayım: "Ya ... olsaydı?" (yalnız bu videoda; art arda kullanma)'),
+]
+
+
+def title_kind(t):
+    """Başlığın açılış kalıbı. 2-5 Ara: 'Ya ...' başlıklı 14 videonun ortalaması 523, diğer kalıpların 939 izlenme; kanal sayfası tek kalıba döndü."""
+    t = str(t or "").strip().lower().replace("i̇", "i")
+    if re.match(r"ya\s", t):
+        return "ya"
+    if re.search(r"herkes yanlış|gerçekten|aslında|sanıyorsun|efsane|sanılan|mi\?|mı\?|mu\?|mü\?", t):
+        return "efsane"
+    if re.search(r"hangi|kaç|kim\b|neden|nasıl|ne olur|nerede", t):
+        return "soru"
+    return "gercek"
+
+
+def title_pattern(history, recent=None):
+    """Bu videonun zorunlu başlık kalıbı: sırayla döner; son 2 başlıkta 'Ya' varsa varsayım kalıbı atlanır."""
+    recent = [title_kind(x) for x in (recent or [])]
+    k = len(history or [])
+    for step in range(len(TITLE_PATTERNS)):
+        name, text = TITLE_PATTERNS[(k + step) % len(TITLE_PATTERNS)]
+        if name == "ya" and "ya" in recent[-2:]:
+            continue
+        if recent and name == recent[-1]:
+            continue
+        return name, text
+    return TITLE_PATTERNS[1]
+
+
+def title_ok(title, recent=None):
+    """'Ya ...' başlığı son 2 videoda kullanıldıysa reddet (üç videoda en fazla bir varsayım başlığı)."""
+    return not (title_kind(title) == "ya" and "ya" in [title_kind(x) for x in (recent or [])][-2:])
+
+
 def _variety(history):
     """Her gün farklı anlatım kalıbı + önceki videoların yapısını tekrar etmeme talimatı (videolar birbirinin kopyası olmasın)."""
     f = FORMATS[len(history) % len(FORMATS)]
     LAST_FORMAT[0] = f.split(":")[0]
-    return (f"\nBU VİDEONUN ANLATIM KALIBI (zorunlu): {f}.\n"
+    tp = title_pattern(history, RECENT[0])[1]
+    return (f"\nBU VİDEONUN BAŞLIK KALIBI (zorunlu, seri ne olursa olsun): {tp}\n"
+            f"BU VİDEONUN ANLATIM KALIBI (zorunlu): {f}.\n"
             "Önceki videolara BENZEMESİN: farklı hook cümlesi kalıbı, farklı sahne sırası ve sahne sayısı, farklı renk ağırlığı, "
             "farklı kamera/hareket fikri kullan. Aynı açılış kelimesiyle ('Biliyor muydun' gibi) art arda iki video başlatma.\n")
 
@@ -280,7 +322,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 {ex}
 {_series_note(ch)}{_variety(history)}{_gundem_note(history)}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
-{{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (en iyi tutan kalıplar: \"Ya ... olsaydı?\", \"... ne olur?\", \"Herkes yanlış biliyor: ...\"; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
+{{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (kalıbı aşağıdaki BAŞLIK KALIBI satırı belirler; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
   "claims":["videoda geçen doğrulanabilir her somut iddia/rakam, insan kontrol edebilsin diye tek tek"],
   "scenes":[...]}}
@@ -368,6 +410,11 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
         if dup and attempt == 0 and not FRAGMAN[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
             err = f"KONU TEKRARI: '{idea.get('title')}' daha önce yapılan '{dup}' ile aynı konu. Tamamen FARKLI bir konu seç; 'X değil, Y!' ve 'Dünyanın en ...' kalıplarını da kullanma."
             print("konu tekrarı:", idea.get("title"), "~", dup)
+            continue
+        if attempt == 0 and not FRAGMAN[0] and not title_ok(idea.get("title"), RECENT[0]):
+            err = (f"BAŞLIK KALIBI TEKRARI: '{idea.get('title')}' yine 'Ya ...' ile başlıyor; son videolar da öyleydi. Aynı konuyu koru ama başlığı "
+                   f"şu kalıpla yaz: {title_pattern(history, RECENT[0])[1]}")
+            print("başlık kalıbı tekrarı:", idea.get("title"))
             continue
         try:
             specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
