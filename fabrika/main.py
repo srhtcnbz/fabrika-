@@ -112,11 +112,25 @@ def generate():
                 ideas.TARGET[0] = None
             except Exception as e:
                 print(f"seri seçimi atlandı ({type(e).__name__})")
+            ideas.HABER[0] = None
+            try:                                                   # Yapay Zekâ Gündemi: resmî duyuru varsa bu video haber videosu olur
+                from . import ai_haber
+                if not fr and ai_haber.due(ch, q, meta, today):
+                    ideas.HABER[0] = ai_haber.find(meta, ai_haber.ask_web)
+                    storage.save_meta(meta)
+                    if ideas.HABER[0]:
+                        ideas.TARGET[0] = (ai_haber.SERIES, "haber")
+                        print("yapay zekâ gündemi:", ideas.HABER[0]["sirket"], "|", ideas.HABER[0]["baslik"], "|", ideas.HABER[0]["url"])
+            except Exception as e:
+                print(f"yapay zekâ gündemi atlandı ({type(e).__name__}: {str(e)[:120]})")
             with phase("idea"):
                 ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format")), None)
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
                 idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
                                        notes=notes, best=meta.get("best"), scores=meta.get("scores"))
+            haber = ideas.HABER[0]
+            if haber:
+                idea = ai_haber.finish(idea, haber)
             idea["notes"] = notes
             recent = [x["score"] for x in meta.get("scores", [])[-5:]]
             idea["quality_bar"] = max(recent) - 1 if recent else None       # kalite tabanı: son en iyilerin bir puan altı
@@ -132,6 +146,8 @@ def generate():
                     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:] + [idea["title"]],
                                            notes=retry_notes, best=meta.get("best"), scores=meta.get("scores"))
                     idea.update(notes=notes, retried=True, no_mascot=nom)
+                    if haber:
+                        idea = ai_haber.finish(idea, haber)
                     clip = video.render(ch, idea)
             except Exception as e:
                 meta.setdefault("fails", {})[fkey] = meta.get("fails", {}).get(fkey, 0) + 1
@@ -164,6 +180,11 @@ def generate():
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
+            if haber:                                          # işlenen duyuru bir daha seçilmesin
+                item["haber"] = idea.get("haber")
+                meta.setdefault("ai_haber_used", []).append(haber["url"])
+                meta["ai_haber_used"] = meta["ai_haber_used"][-60:]
+                storage.save_meta(meta)
             item["low"] = low                                 # düşük puanlı (yayınlanmayan) video günlük kotadan sayılmaz: made_today
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
