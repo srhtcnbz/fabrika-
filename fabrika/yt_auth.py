@@ -80,9 +80,50 @@ def _link_flow(account, cid, why):
     notify.info(f"🔑 YouTube yetkisi ({account})\n1) Aşağıdaki bağlantıyı aç, kanalın sahibi Google hesabını seç.\n"
                 "2) 'Google bu uygulamayı doğrulamadı' çıkarsa Gelişmiş → Fabrika'ya git de ve TÜM izinleri işaretleyip Devam et.\n"
                 "3) Sonunda 'Bu siteye ulaşılamıyor' (127.0.0.1) sayfası açılacak: BU NORMAL. Adres çubuğundaki adresin TAMAMINI kopyala "
-                "ve buraya, bana gönder. Gerisi otomatik.")
+                "ve buraya, bana gönder. 9 dakika boyunca bekliyorum; kod birkaç dakikada geçersiz olur, o yüzden hemen gönder.\n"
+                "İpucu: bağlantıya basılı tutup Chrome'da YENİ sekmede aç; eski 127.0.0.1 sekmesinin adresini kopyalama.")
     notify.info(url)
     print("bağlantı akışı başlatıldı (", why, ")")
+    code = wait_code(time.time() - 5)
+    if code:
+        exchange(account, code)
+
+
+def wait_code(since, minutes=9, sleep=5):
+    """Bağlantıdan sonra bota yapıştırılan adresi BEKLE ve hemen işle. 3 Ara: bot mesajları yarım saatte bir işlediği için Google'ın
+    birkaç dakikalık kodu hep geçersiz oluyordu. Webhook canlıysa getUpdates çalışmaz (409): o zaman beklemeden çık, review() yakalar.
+    Offset ilerletilmez (diğer mesajlar review'a kalsın); kullanılan kod meta'ya yazılır ki review() ikinci kez denemesin."""
+    try:
+        if notify.webhook_mode():
+            return None
+    except Exception:
+        pass
+    end = time.time() + minutes * 60
+    while time.time() < end:
+        try:
+            j = requests.get(f"{notify.API}/getUpdates", params={"timeout": 0}, timeout=60).json()
+        except requests.RequestException:
+            j = {}
+        if j.get("error_code") == 409:
+            return None
+        for u in j.get("result", []):
+            m = u.get("message") or {}
+            if str((m.get("chat") or {}).get("id")) != str(notify.chat()) or m.get("date", 0) < since:
+                continue
+            code = code_from(m.get("text"))
+            if code:
+                try:
+                    from . import storage
+                    meta = storage.load_meta()
+                    meta["yt_code_used"] = code[-16:]
+                    storage.save_meta(meta)
+                except Exception as e:
+                    print("kod kaydı yazılamadı:", type(e).__name__)
+                print("kod alındı, değiştiriliyor")
+                return code
+        time.sleep(sleep)
+    print("kod beklenirken süre doldu; adres sonra gönderilirse review() işler")
+    return None
 
 
 def main(account, code=None):
