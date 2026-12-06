@@ -326,3 +326,24 @@ Kaynak kod: `fabrika/tts.py` (`_cuts_from_silence`, `proportional_cut`, `cut_fal
 - Whisper/Parakeet kıyası İngilizce; Türkçe için geçersiz. GitHub OAuth `#` kuralı: etkisi yok.
 - Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap (koşu başına 15-25 dk görsel beklemesi).
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+
+## 2026-12-06 — Çalışma kayıtları incelemesi, kod değişikliği yok (dal `gelisim/2026-12-06`)
+
+### Ne denendi / neden kod değişmedi
+- Aday 1: yavaş görsel yolunda (Cloudflare günlük kota bitti, Pollinations ~47 sn/görsel) kalite kapısı eşiği. 5 Ara 11:00 koşusu (`47512233466`, 21 dk 23 sn): puan turları `[5, 4]`, düzeltme atlandı; kapı `4/10 < 6/10` ile yeni fikir başlattı (~10 dk). Mevcut `needs_retry` yalnız 1 puanlık açığı tolere ediyor; 2 puanlık açıkta yeni fikir deneniyor. Eşiği gevşetmek yayın kalitesini düşürür; yeni fikrin kazancı iki yönde gözlendi (2 Ara 4→5, 3 Ara 3→6), bu yüzden ölçüm olmadan değiştirilmedi.
+- Aday 2: Pollinations 503/hata durumunda sabit 47 sn bekleyen 3 deneme döngüsü (`fabrika/imggen.py`). Kısaltmak anonim hız sınırında (HTTP 402) daha çok hataya yol açabilir; ağsız doğrulanamadı.
+- Kod ve test değişmedi.
+
+### Actions notları (`gh run list -L 30`, 4-6 Ara)
+- 30 çalışmanın hepsi başarılı; başarısız/iptal yok. Yoklama çalışmaları 26-62 sn. Üretim: 5 Ara 10:00 7 dk 18 sn, 10:30 7 dk 38 sn, 11:00 21 dk 23 sn, 11:30 7 dk 48 sn, 12:00 6 dk 4 sn.
+- 11:00 koşusu: Cloudflare 429 (günlük 10.000 nöron bitti) -> 6 görsel Pollinations ile ~6 dk 26 sn; puan `[5, 4]`, düzeltme atlandı, yeni fikir `[5, 6, 5]`, 2. turda yine atlama kuralı çalıştı.
+- `pull_request_target` workflow'larda kullanılmıyor (grep boş): GitHub zorlamasından etkilenmiyoruz.
+- Açık PR: yalnız #6 (`youtube-auth.yml`, `kanal-analizi.md`, `yt_auth.py`); çakışma yok, dokunulmadı.
+
+### Araştırmadan çıkanlar (rapor 6 Ara: yeni doğrulanmış gelişme yok)
+- Shorts mute düğmesi (tek ikincil kaynak): altyazı zaten sesten bağımsız; eylem yok. Küçük resim A/B **[öneri — Serhat onayı gerekir]**.
+- ARM32 runner bitişi (8 Ara): Fabrika x64 kullanıyor, etkilenmiyor.
+- Yeni video/görsel modeli yok; pyvideotrans / Subtitle Edit yalnız aday.
+- Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap (koşu başına 10-15 dk görsel beklemesi).
+- Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
+- Sonraki gün adayı: yavaş yolda 2 puanlık kapı açığında yeni fikir yerine yalnız en zayıf 1-2 sahneyi düzeltme (ölçümle).
