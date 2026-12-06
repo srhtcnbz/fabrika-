@@ -2,7 +2,7 @@
 title: Günlük gelişim günlüğü
 type: history
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-06
 sources:
   - code: fabrika/ornek_senaryo.json
   - code: fabrika/render_scenes.py
@@ -347,3 +347,38 @@ Kaynak kod: `fabrika/tts.py` (`_cuts_from_silence`, `proportional_cut`, `cut_fal
 - Öneri (para gerektirir, **Serhat onayı gerekir**): Cloudflare ücretli plan ya da ikinci ücretsiz hesap (koşu başına 10-15 dk görsel beklemesi).
 - Node 20 → 24 workflow uyarısı hâlâ **[Serhat onayı gerekir]**.
 - Sonraki gün adayı: yavaş yolda 2 puanlık kapı açığında yeni fikir yerine yalnız en zayıf 1-2 sahneyi düzeltme (ölçümle).
+
+## 2026-12-06 (akşam) — İzlenme düşüşünün kök nedeni: anlatım kalıbı dönüşü donmuştu
+
+**Bulgu (`perf_table` adımıyla, YouTube Analytics verisi):**
+
+| | 28–30 Kasım | 1–5 Aralık |
+|---|---|---|
+| Kaydırmadan izleyen (`engagedViews/views`) | çoğunlukla %38–51 | çoğunlukla %23–37 |
+| Ortalama izlenme | ~1.270 | ~615 |
+
+- Anlatım kalıbı `FORMATS[len(history) % 8]` ile seçiliyordu; `history` 80 başlıkla sınırlı olduğu için 80. videodan sonra indeks
+  dondu: 1–5 Aralık'ta 22 videonun 18'i `YA ŞÖYLE OLSAYDI`, başlıkların çoğu "Ya ..." ile başladı.
+- Aynı dönemde başka kalıpla çıkanlar iyi gitti: yıldırım 1.360, altın balık 1.021 (%43), Titanik 1.030 (%43).
+- Aynı gün (1 Ara) başka değişiklikler de girdi (yayın saatleri, görselli kanca); düşüşün payı ayrıştırılamadı. 9 Aralık'ta yeniden ölçülecek.
+
+> ⚠️ Dönüşümlü seçimlerde `len(history)` KULLANMA: `history` kırpılıyor (80/50). Sıradaki değeri son kayıttan türet
+> (`ideas.next_format`, `ideas.title_pattern`). `tests/test_titles.py::test_format_rotation_does_not_freeze_at_80` bunu denetler.
+
+**Aynı gün yapılanlar:**
+- Başlık kalıbı dönüşü (efsane yıkma / cevabı şaşırtan soru / beklenmedik gerçek / varsayım); üç videoda en fazla bir "Ya ..." başlığı.
+- Görsel sahnelerde hareket: geniş zoom, sahne ortasında yakın plan kesmesi, el kamerası salınımı; kancada ilk 0,6 sn geri çekilme.
+- Kamera sarsıntısının köşede bıraktığı siyah şerit düzeltildi (ölçek dönme+kaymaya göre).
+- Görsel tarifinden marka adları temizlenir (`imggen.clean`): "National Geographic" ifadesi görsele logo olarak basılmıştı.
+- Düşük puanlı (yayınlanmayan) video günlük kotadan sayılmaz (`main.made_today`, günde en fazla 2 telafi).
+- Gezegen içermeyen 3D sahne ilk denemede reddedilir (`ideas.primitive_scenes`).
+- `youtube-auth` bağlantı akışı yapıştırılan adresi 9 dk bekler ve anında işler (`yt_auth.wait_code`).
+
+**Önceki günlerden kalıcı notlar:**
+- Maskot A/B (1–3 Ara, 15 video): fark yok (592 vs 675 ortalama), maskot kaldı.
+- Aynı dakikada yüklenen videolardan biri neredeyse hiç dağıtılmıyor (29 Kas, 3 Ara); yayın saatleri güne yayılı kalmalı.
+
+> ⚠️ Yayın saatleri (`publish_slots`) tetikleyicinin çalıştığı 13:00–20:30 TR penceresinin dışına taşamaz; 22:00 slotu hiç yayınlanmadı.
+
+> ⚠️ Shorts kapağı (`publish_yt.set_cover`) kanal telefonla doğrulanana kadar 403 verir; yayın işinde sistem ffmpeg'i yoktur, gömülü
+> `imageio-ffmpeg` kullanılır.
