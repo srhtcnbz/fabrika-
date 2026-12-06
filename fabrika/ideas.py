@@ -128,7 +128,9 @@ SESLENDİRME ("say"): bütün sahneler boyunca akan TEK bir anlatı gibi yaz, sa
  3D YALNIZCA gezegen, yıldız, ay, halka, yörünge ve robot için. Top, hayvan, bina, gemi, istasyon, dağ, şelale gibi gerçek nesneleri kutu/koni/küreyle KURMA: illus kullan.
  Çubuk grafik, sütun karşılaştırması ve soyut daire/disk çizimleri YASAK (izleyici "okul sunumu" deyip kaydırıyor): rakamı görselin üstündeki "caption" ile ver,
  karşılaştırmayı tek illus içinde göster (ör. "a blue whale next to an elephant for scale"). Her illus prompt'u gerçek belgesel fotoğrafı gibi olsun:
- "National Geographic wildlife photograph, natural light, realistic anatomy" ekle; kalabalık insan grubu, tekrar eden figür, yazı/logo isteme.
+ "award-winning documentary photograph, natural light, realistic anatomy" ekle; kalabalık insan grubu, tekrar eden figür, yazı/logo isteme.
+ MARKA/YAYIN ADI YAZMA (National Geographic, BBC, Nike...): görsele logo olarak basılıyor (5 Ara: havuz sahnesinde "NATIONAL GEOGRAPHIC" yazısı çıktı).
+ Her illus, seslendirmede O AN söyleneni göstersin: "şurup dolu havuz" deniyorsa su kehribar renkli ve koyu olmalı; anlatılan değişim görselde yoksa sahne boşa gider.
 KURALLAR: ilk sahne hook, son sahne outro. Sahne türünü konuya göre seç: uzay, gezegen, ölçek, yörünge -> s3d;
  gerçek dünyadan kişi/nesne/yer/olay -> illus (konu uzay değilse sahnelerin çoğu illus olsun); mekanizma/kesit -> diagram.
  illus + s3d + diagram toplamı en az 3 olsun; compare/steps/fact toplamda en fazla 1. Her s3d sahnesinde en az bir hareket (spin/orbit/move/grow) ve kamera hareketi olsun.

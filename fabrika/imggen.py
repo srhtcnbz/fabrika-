@@ -12,6 +12,15 @@ STYLE = ("cinematic photorealistic still, natural light, shallow depth of field,
 NEG = "absolutely no text, no letters, no numbers, no writing, no signs, no captions, no watermark, no logos, no symbols"
 
 
+BRANDS = r"(?i)\b(national geographic|nat ?geo|bbc( earth)?|discovery channel|getty images?|shutterstock|reuters|nike|adidas|fifa|nba|olympics?)\b"
+
+
+def clean(prompt):
+    """Marka/yayın adlarını tariften çıkar: model bunları görsele logo olarak basıyor (5 Ara: 'NATIONAL GEOGRAPHIC' yazılı havuz)."""
+    import re
+    return re.sub(r"\s{2,}", " ", re.sub(BRANDS, "", prompt)).strip(" ,")
+
+
 def available():
     return bool(CF_ACC and CF_TOK)
 
@@ -52,6 +61,7 @@ def _pollinations(prompt, path, style, size=(768, 1344)):
 
 def generate(prompt, path, style=STYLE, size=(768, 1344)):
     """prompt -> jpg/png dosyası. Sıra: Cloudflare (hızlı, günlük kota) -> Pollinations (kotasız, yavaş). Hepsi düşerse RuntimeError."""
+    prompt = clean(prompt)
     errs = []
     if available() and not CF_DEAD[0]:
         try:
