@@ -26,3 +26,30 @@ def test_token_prefers_store(monkeypatch):
     monkeypatch.setattr(storage, "load_meta", lambda: {})
     assert yt_creds.token("demiryolu_yt") == "eski"
     yt_creds._CACHE.clear()
+
+
+def test_wait_code_picks_fresh_message(monkeypatch):
+    from fabrika import notify, storage
+    monkeypatch.setattr(notify, "webhook_mode", lambda: False)
+    monkeypatch.setattr(notify, "chat", lambda: "1")
+    saved = {}
+    monkeypatch.setattr(storage, "load_meta", lambda: {})
+    monkeypatch.setattr(storage, "save_meta", lambda m: saved.update(m))
+    ups = {"result": [
+        {"message": {"chat": {"id": 1}, "date": 50, "text": "http://127.0.0.1:8765/?code=4/OLD&scope=x"}},      # bağlantıdan önce: eski
+        {"message": {"chat": {"id": 9}, "date": 200, "text": "http://127.0.0.1:8765/?code=4/OTHER"}},          # başka sohbet
+        {"message": {"chat": {"id": 1}, "date": 200, "text": "merhaba"}},
+        {"message": {"chat": {"id": 1}, "date": 210, "text": "http://127.0.0.1:8765/?iss=x&code=4/0NEWCODE_abcdefghijklmnop&scope=y"}}]}
+
+    class R:
+        def json(self):
+            return ups
+    monkeypatch.setattr(yt_auth.requests, "get", lambda *a, **k: R())
+    assert yt_auth.wait_code(100, minutes=0.05, sleep=0) == "4/0NEWCODE_abcdefghijklmnop"
+    assert saved["yt_code_used"] == "abcdefghijklmnop"
+
+
+def test_wait_code_skips_in_webhook_mode(monkeypatch):
+    from fabrika import notify
+    monkeypatch.setattr(notify, "webhook_mode", lambda: True)
+    assert yt_auth.wait_code(0, minutes=0.01, sleep=0) is None

@@ -379,6 +379,8 @@ def review():
         code = yt_auth.code_from(t) if ("code=" in t or t.startswith("4/")) else None
         if code:
             texts.remove(t)
+            if meta.get("yt_code_used") == code[-16:]:               # youtube-auth beklerken zaten işledi
+                continue
             import subprocess
             acct = (meta.get("yt_auth_wait") or {}).get("account", "demiryolu_yt")
             r = subprocess.run(["gh", "workflow", "run", "youtube-auth.yml", "-R", REPO, "-f", f"account={acct}", "-f", f"code={code}"],
