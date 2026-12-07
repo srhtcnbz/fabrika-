@@ -25,6 +25,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 ## subsystems
 
 - [[maskot]] -- Prizma: konuşmayla senkron ağızlı kanal maskotu
+- [[yapay-zeka-gundemi]] -- resmî yapay zekâ duyurularından günde en fazla bir haber videosu (deneme)
 - [[kanal-yapisi]] -- seriler, oynatma listeleri, Fabrika + Grokbot ortak yapı
 - [[kanal-analizi]] -- YouTube verisiyle günlük rapor ve izleyiciden öğrenme
 - [[kalite-standartlari]] -- viral Shorts ölçülebilir kalite eşikleri + render sonrası otomatik kalite kontrol
