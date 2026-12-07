@@ -33,7 +33,7 @@ ilgilendiren küçük API değişiklikleri, etkinlik duyuruları, daha önce iş
 Duyurunun kendi sayfasını aç ve OKU. Yalnız o sayfada yazanları kullan; rakamları ve tarihleri sayfadan aynen al, yorum/tahmin ekleme.
 ÇIKTI: yalnızca tek satır JSON, başka hiçbir şey yazma.
 Uygun duyuru varsa:
-{{"sirket":"...","baslik":"duyurunun Türkçe kısa adı","tarih":"YYYY-AA-GG (sayfadaki yayın tarihi)","url":"duyurunun resmî sayfası",
+{{"sirket":"ürünü/modeli GELİŞTİREN kurum (blog başka bir şirketinse o değil; ör. Hugging Face blogunda Alibaba'nın modeli -> Alibaba)","baslik":"duyurunun Türkçe kısa adı","tarih":"YYYY-AA-GG (sayfadaki yayın tarihi)","url":"duyurunun resmî sayfası",
 "olgular":["sayfada yazan 3-5 somut bilgi, her biri tek cümle"],"neden_onemli":"sıradan kullanıcı için ne değişiyor, tek cümle"}}
 Yoksa: {{"yok": true}}"""
 
@@ -88,7 +88,9 @@ def find(meta, ask, today=None):
         m = re.search(r"\{.*\}", raw or "", re.S)
         cand = json.loads(m.group(0)) if m else None
         if valid(cand, today, used):
-            cand["sirket"] = official(cand["url"])              # şirket adını alan adından al (model yanlış yazmasın)
+            cand["site"] = official(cand["url"])                # yayımlayan resmî site (alan adından; model yazamaz)
+            cand["sirket"] = str(cand.get("sirket") or cand["site"])[:60]   # ürünün sahibi kurum: site ile aynı olmayabilir
+            # 7 Ara: Hugging Face blogundaki Alibaba Qwen4 duyurusu "Hugging Face duyurdu" diye etiketlenmişti
             cand["olgular"] = [str(f)[:240] for f in cand["olgular"]][:5]
             item = cand
         else:
@@ -114,7 +116,9 @@ def note(item):
         return ""
     facts = "\n".join(f"  - {f}" for f in item["olgular"])
     return (f"\nBU VİDEO BİR YAPAY ZEKÂ HABERİ (seri: \"{SERIES}\"; diğer seri/gündem/kalıp talimatlarının ÖNÜNDE):\n"
-            f"Şirket: {item['sirket']} | Duyuru: {item['baslik']} | Tarih: {item['tarih']} | Resmî kaynak: {item['url']}\n"
+            f"Geliştiren: {item['sirket']} | Yayımlandığı resmî site: {item.get('site', item['sirket'])} | Duyuru: {item['baslik']} | "
+            f"Tarih: {item['tarih']} | Resmî kaynak: {item['url']}\n"
+            "Kimin duyurduğunu doğru söyle: geliştiren kurum ile yayımlayan site farklıysa \"X'in modeli, Y üzerinden yayımlandı\" de.\n"
             f"Resmî sayfada yazan olgular (YALNIZ bunları kullan; ek rakam, tarih, karşılaştırma, tahmin UYDURMA):\n{facts}\n"
             f"Neden önemli: {item.get('neden_onemli', '')}\n"
             "KURALLAR: Başlık haberin kendisi olsun ve şirket adını içersin (ör. \"... yeni modelini duyurdu: ne değişti?\"); 'Ya ...' kalıbı YOK. "
@@ -127,10 +131,10 @@ def note(item):
 def finish(idea, item):
     """Haber videosunu işaretle: seri, kaynak bağlantısı açıklamada, görsel tariflerinden şirket/ürün adları temizlenir."""
     idea["series"] = SERIES
-    idea["haber"] = {"url": item["url"], "sirket": item["sirket"], "tarih": item["tarih"]}
+    idea["haber"] = {"url": item["url"], "sirket": item["sirket"], "site": item.get("site"), "tarih": item["tarih"]}
     cap = str(idea.get("caption", "")).strip()
     if item["url"] not in cap:
-        idea["caption"] = (cap + f"\n\nKaynak ({item['sirket']}, {item['tarih']}): {item['url']}").strip()
+        idea["caption"] = (cap + f"\n\nKaynak ({item.get('site') or item['sirket']}, {item['tarih']}): {item['url']}").strip()
     for sc in (idea.get("spec") or {}).get("scenes", []) + list(idea.get("scenes") or []):
         if isinstance(sc, dict) and sc.get("prompt"):
             sc["prompt"] = re.sub(r"\s{2,}", " ", re.sub(NAMES, "", sc["prompt"])).strip(" ,") or "abstract glowing neural network, dark background"

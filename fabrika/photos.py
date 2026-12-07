@@ -137,6 +137,12 @@ def fetch(query):
     """Ara + indir + doğrula + önbelleğe yaz. Başarıda meta, aksi halde None. Asla fırlatmaz."""
     try:
         hit = find(query)
+        w = str(query).split()
+        for n in (3, 2):                                      # 7 Ara: 5 kelimelik sorgular ("tall giraffe standing alert African") sonuç vermedi, sahneler boş kaldı
+            if not hit and len(w) > n:
+                hit = find(" ".join(w[:n]))
+                if hit:
+                    print(f"fotoğraf kısaltılmış sorguyla bulundu: {' '.join(w[:n])}")
         if not hit:
             print(f"fotoğraf bulunamadı (lisans/boyut uygun sonuç yok): {query}")
             return None

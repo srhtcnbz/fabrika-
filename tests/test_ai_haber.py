@@ -36,7 +36,10 @@ def test_find_caches_and_rejects_unofficial():
     import json
     meta2 = {}
     got = ai_haber.find(meta2, lambda p, web=False: json.dumps(OK), T)
-    assert got["sirket"] == "OpenAI" and meta2["ai_haber"]["item"]["url"] == OK["url"]
+    assert got["site"] == "OpenAI" and got["sirket"] == "x" and meta2["ai_haber"]["item"]["url"] == OK["url"]   # site alan adından, geliştiren modelden
+    hf = dict(OK, sirket="Alibaba", url="https://huggingface.co/blog/qwen4")
+    got = ai_haber.find({}, lambda p, web=False: json.dumps(hf), T)
+    assert got["site"] == "Hugging Face" and got["sirket"] == "Alibaba" and "Alibaba" in ai_haber.note(got)
 
 
 def test_due_once_per_day_after_first_video():

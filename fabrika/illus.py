@@ -72,6 +72,10 @@ STOP = {"a", "an", "the", "of", "in", "on", "with", "and", "from", "at", "to", "
         "photorealistic", "cinematic", "dramatic", "light", "style", "nasa", "wide", "huge", "giant", "glowing", "bright"}
 
 
+ADJ = {"tall", "macro", "anonymous", "grey", "gray", "small", "large", "huge", "tiny", "single", "lone", "wild", "young", "old", "dramatic",
+       "cinematic", "realistic", "detailed", "beautiful", "giant", "massive", "dark", "bright", "glowing", "ancient", "modern"}   # fotoğraf aramasını bozan sıfatlar
+
+
 def to_photo_fallback(spec):
     """Görseli üretilemeyen illus sahnesini Wikimedia fotoğraf arka planlı bilgi sahnesine çevirir (kota bitince video yine çıksın).
     Dönen: çevrilen sahne sayısı."""
@@ -80,7 +84,7 @@ def to_photo_fallback(spec):
         if sc.get("type") != "illus" or sc.get("src"):
             continue
         words = [w.strip(",.:;'\"") for w in sc.get("prompt", "").split()]
-        q = " ".join([w for w in words if w and w.lower() not in STOP][:5])
+        q = " ".join([w for w in words if w and w.lower() not in STOP and w.lower() not in ADJ][:4])
         cap = sc.get("caption") or [""]
         new = {"type": "fact", "dur": sc.get("dur", 4), "big": [str(cap[0])[:14] or "Peki?"], "text": "", "bg_photo": q}
         for k in ("say", "words"):
