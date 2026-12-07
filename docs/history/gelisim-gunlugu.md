@@ -382,3 +382,21 @@ Kaynak kod: `fabrika/tts.py` (`_cuts_from_silence`, `proportional_cut`, `cut_fal
 
 > ⚠️ Shorts kapağı (`publish_yt.set_cover`) kanal telefonla doğrulanana kadar 403 verir; yayın işinde sistem ffmpeg'i yoktur, gömülü
 > `imageio-ffmpeg` kullanılır.
+
+## 2026-12-07 — Ses düzeltme geçişinde tepe sınırı gevşetildi (dal `gelisim/2026-12-07`)
+
+### Ne denendi / neden
+- Çalışma kayıtlarında (6 Ara 10:00–12:30 dört üretim) `lufs` denetimi her seferinde **-14.6 LUFS** ile başarısız (eşik -12±2.5; alt sınır -14.5), TP -2.9…-3.4 dBTP (eşik -1.0). Günlükte: `ses seviyesi düzeltildi: -16.38 -> -14.73 LUFS`: istenen kazanç +3.4 dB, elde edilen ~+1.6 dB. Yani `music._loudnorm_2pass` düzeltme geçişindeki `alimiter=limit=0.6` kazancı yutuyor; gerçek TP ise eşiğin 2+ dB altında.
+- Değişiklik: düzeltme geçişi sınırı `fix_limit()` ile 0.6 → 0.7 (≈ -3.1 dBFS; ölçülen +1 dB aşımla TP ≈ -2 dBTP, eşik -1.0). Saf mantık `fix_gain_db` ve `fix_limit` yardımcılarına ayrıldı. **Eski yola dönüş: `FABRIKA_SES_FIX_LIMIT=0.6`.**
+- Sonuç: `tests/test_ses_duzeltme.py` (3 test) dahil 187 test geçti, `py_compile` temiz. Sentetik sinyalde ilk geçiş hedefe ulaştığı için düzeltme tetiklenmedi; gerçek etki bir sonraki üretimde `lufs` satırından izlenmeli (hedef: >= -14.5, TP <= -1.0). Tutmazsa sınır 0.75'e çıkarılabilir ya da düzeltme sonrası ikinci ölçüm döngüsü eklenebilir.
+
+### Actions notları (`gh run list -L 30`, 5-7 Ara)
+- 30 çalışmanın tamamı başarılı. Üretim süreleri: 7 dk 18 sn, 8 dk, 7 dk 24 sn, 14 dk 33 sn, **30 dk 25 sn** (6 Ara 11:30).
+- 30 dk'lık koşu: Cloudflare 429 (günlük kota) sonrası tamamı Pollinations (~52 sn/görsel, sağlayıcı sınırı; kodda 47 sn bekleme zaten alt sınır), 2 tur öz denetim puanları `[5, 5]`, düzeltme iki kez atlandı. Hızlandırılabilecek bir yer yok; asıl çözüm ücretli kota.
+- Aynı koşularda `ilk_kare_hareket`, `saniye_hareket`, `merak_dongusu` zorunlu denetimleri sık başarısız (ör. ilk1s 3.8–5.6, eşik 8) ve `ses_vurus` hep uyarıda; bunlar sonraki günler için aday (ölçüm gerekir, bu gün dokunulmadı).
+- Açık PR #6 (`youtube-auth.yml`, `kanal-analizi.md`, `yt_auth.py`): dokunulmadı.
+
+### Araştırmadan çıkanlar (rapor 7 Ara)
+- Seed TTS 3.0 (fiyat/erişim belirsiz) ve Qwen-Audio-3.1-TTS Plus (OpenRouter, 30 $/M karakter ≈ 0,03 $/video): yedek TTS adayı, yeni ücretli servis olduğundan **[öneri — Serhat onayı gerekir]**.
+- Runner v2.338.0 Node 24: hosted runner'ı GitHub günceller, eylem yok. Self-hosted ücretlendirme ertelenmiş (ikincil kaynak), eylem yok.
+- Cloudflare ücretli plan / ikinci ücretsiz hesap hâlâ **[Serhat onayı gerekir]**; Node 20 → 24 workflow uyarısı **[Serhat onayı gerekir]**.
