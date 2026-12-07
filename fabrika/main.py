@@ -104,7 +104,8 @@ def generate():
                 from collections import Counter
                 mine = [i for i in q if i["channel"] == ch["id"]]
                 made_c = Counter(i.get("series") for i in mine if i.get("series"))
-                ideas.TARGET[0] = seriesmod.pick(ch.get("series", []), meta.get("perf") or {}, ch.get("explore", 0.3),
+                ideas.TARGET[0] = seriesmod.pick([x for x in ch.get("series", []) if x.get("name") != "Yapay Zekâ Gündemi"],   # haber serisini yalnız ai_haber seçer (7 Ara: seçici "deneme" diye kendisi seçti)
+                                                 meta.get("perf") or {}, ch.get("explore", 0.3),
                                                  seed=dt.date.today().toordinal() * 10 + len(mine), test=ch.get("series_test"),
                                                  made=dict(made_c)) if ch.get("series") else None   # seed videoya göre değişir: gün içinde 5 video aynı seriye düşmesin
                 print("bugünün serisi:", ideas.TARGET[0])
@@ -517,6 +518,10 @@ def perf_table():
             vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
             p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", ""), p.get("format", ""), p.get("title", ""))))
     print("PERF_SON abone:", meta.get("subs"), "| perf_at:", meta.get("perf_at"))
+    print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")
+    for it in q[-14:]:
+        print("KUYRUK|" + "|".join(str(x) for x in (it.get("day"), it.get("status"), it.get("score"), it.get("low", ""), it.get("series"), it.get("format"),
+                                                    (it.get("haber") or {}).get("url", ""), it.get("title"))))
 
 
 LOW_EXTRA = 2          # günde en fazla bu kadar düşük puanlı video kotadan düşülmez (Claude kotası ve süre sınırı)

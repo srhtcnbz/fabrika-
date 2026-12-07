@@ -114,3 +114,22 @@ def test_brand_names_removed_from_prompts():
     from fabrika import imggen
     assert "geographic" not in imggen.clean("National Geographic wildlife photograph of a swimmer, BBC Earth style").lower()
     assert imggen.clean("a hummingbird hovering") == "a hummingbird hovering"
+
+
+def test_photo_search_shortens_query(monkeypatch, tmp_path):
+    from fabrika import photos
+    asked = []
+
+    def find(q):
+        asked.append(q)
+        return None
+    monkeypatch.setattr(photos, "find", find)
+    assert photos.fetch("giraffe standing alert African savanna") is None
+    assert asked == ["giraffe standing alert African savanna", "giraffe standing alert", "giraffe standing"]
+
+
+def test_photo_fallback_query_drops_adjectives():
+    from fabrika import illus
+    sp = {"scenes": [{"type": "illus", "prompt": "tall giraffe standing alert in African savanna", "caption": ["Zürafa"]}]}
+    assert illus.to_photo_fallback(sp) == 1
+    assert sp["scenes"][0]["bg_photo"].split()[0] == "giraffe"
