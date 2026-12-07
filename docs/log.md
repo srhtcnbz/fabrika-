@@ -48,3 +48,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-04] Çalışma kayıtları incelendi (hareket kalite kontrolü sürekli başarısız, kod değişmedi). Sayfa: `history/gelisim-gunlugu`.
 - [2026-12-05] Gemini TTS: cümle arası sessizlik yoksa kesim metin oranına göre (edge-tts yedeğine düşmez; `FABRIKA_TTS_CUT_FALLBACK=0` eski yol); `fabrika/tts.py`. Sayfa: `history/gelisim-gunlugu`.
 - [2026-12-06] Çalışma kayıtları incelendi (hepsi başarılı, kod değişmedi). Sayfa: `history/gelisim-gunlugu`.
+- 2026-12-07: gelisim-gunlugu'na ses düzeltme (FABRIKA_SES_FIX_LIMIT) ve Actions bulguları eklendi.

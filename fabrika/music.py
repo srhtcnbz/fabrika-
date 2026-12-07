@@ -1,6 +1,6 @@
 """Telifsiz, kodla üretilen arka plan müziği + sahne geçiş sesleri (whoosh), seslendirmenin altında otomatik kısılır.
 Her video için konuya göre farklı ton/akor sırası seçilir (tohum = başlık). Hata olursa None döner, video sessiz müziksiz devam eder."""
-import hashlib, json, re, subprocess, tempfile, wave
+import hashlib, os, json, re, subprocess, tempfile, wave
 import numpy as np
 import imageio_ffmpeg
 from . import standartlar
@@ -141,6 +141,23 @@ def make_sfx(spec):
         return None
 
 
+def fix_limit():
+    """Düzeltme geçişindeki tepe sınırı (lineer). Eski değer 0.6 idi: gerçek TP -3.4 dBTP ölçüldüğü için (eşik -1.0)
+    kazanç sınırlayıcıda yutuluyor, ses -14.6 LUFS'ta kalıp alt sınırı (-14.5) geçemiyordu. FABRIKA_SES_FIX_LIMIT=0.6 eski yola döner."""
+    try:
+        v = float(os.environ.get("FABRIKA_SES_FIX_LIMIT", "0.7"))
+    except ValueError:
+        return 0.7
+    return min(0.8, max(0.4, v))
+
+
+def fix_gain_db(got, hedef, kazanc_max=8.0):
+    """Hedefin 1 dB altına çıkmak için gereken kazanç (dB); ölçüm yoksa ya da fark <= 1 dB ise None."""
+    if got is None or hedef - got <= 1.0:
+        return None
+    return min(kazanc_max, hedef - 1.0 - got)
+
+
 def _loudnorm_2pass(src, out):
     """İki geçişli (doğrusal) loudnorm + tepe sınırlayıcı: tek geçiş darbeli (SFX'li) karışımda hedefin altında kalıyor / TP aşıyor."""
     import json, re
@@ -156,10 +173,10 @@ def _loudnorm_2pass(src, out):
            f":offset={d['target_offset']}:linear=true,alimiter=limit=0.62:level=disabled,aresample=44100")
     subprocess.run([ff, "-y", "-v", "error", "-i", src, "-af", flt, "-c:a", "aac", "-b:a", "256k", out], check=True)
     got = _lufs(out)                                        # loudnorm hedefe varamadıysa (bulutta -15.6 ölçüldü) farkı kazançla kapat
-    if got is not None and n["lufs_hedef"] - got > 1.0:
-        g = min(8.0, n["lufs_hedef"] - 1.0 - got)            # hedefin 1 dB altı: tepe payı (ilk denemede TP +1.9 dBTP çıktı)
+    g = fix_gain_db(got, n["lufs_hedef"])
+    if g is not None:                                        # hedefin 1 dB altı: tepe payı (ilk denemede TP +1.9 dBTP çıktı)
         fix = out.replace(".m4a", ".fix.m4a")
-        r = subprocess.run([ff, "-y", "-v", "error", "-i", out, "-af", f"volume={g:.2f}dB,alimiter=limit=0.6:attack=2:release=60:level=disabled,aresample=44100",
+        r = subprocess.run([ff, "-y", "-v", "error", "-i", out, "-af", f"volume={g:.2f}dB,alimiter=limit={fix_limit():.2f}:attack=2:release=60:level=disabled,aresample=44100",
                             "-c:a", "aac", "-b:a", "256k", fix], capture_output=True)
         if r.returncode == 0:
             import os
