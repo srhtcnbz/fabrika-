@@ -99,13 +99,17 @@ STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğ
 def _body(model, text, voice):
     """İstek gövdesi: 3.8+ modellerde stil ayrı alanda (speech_metadata) ve ses adı voiceConfig.voice; eskilerde talimat metnin başında."""
     if model.startswith("gemini-3.8") or model.startswith("gemini-4"):
-        return {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": STYLE_38}}]}],
+        return {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": STYLE_DOC_38 if MOOD[0] == "belgesel" else STYLE_38}}]}],
                 "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": voice}}}}
-    return {"contents": [{"role": "user", "parts": [{"text": f"{STYLE}\n\n{text}"}]}],
+    return {"contents": [{"role": "user", "parts": [{"text": f"{STYLE_DOC if MOOD[0] == 'belgesel' else STYLE}\n\n{text}"}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
 
 
+MOOD = [None]          # "belgesel": sakin, derin anlatıcı (spec["voice_style"]); synth her videoda ayarlar
+STYLE_DOC = ("Aşağıdaki metni Türkçe olarak, sinema belgeseli anlatıcısı gibi oku: sakin, derin, ağırbaşlı ve sıcak bir ses; "
+             "acele etme, cümle aralarında kısa nefes payı bırak, önemli kelimeleri hafifçe vurgula. Yalnızca metni oku, bu talimatı okuma.")
+STYLE_DOC_38 = "Türkçe sinema belgeseli anlatıcısı: sakin, derin, ağırbaşlı ve sıcak; acele etmeden, cümle aralarında kısa nefes payı."
 STYLE_38 = "Türkçe, merak uyandıran, enerjik ama doğal bir belgesel anlatıcısı; akıcı ve canlı tempo, sorular gerçek soru gibi, şaşırtıcı yerler vurgulu."
 
 
@@ -321,11 +325,12 @@ def synth(spec, voice=None):
     if not any(texts):
         return None
     d = tempfile.mkdtemp()
+    MOOD[0] = spec.get("voice_style")
     if GEMINI_KEY:
         try:
             full = f"{d}/gemini.wav"
             text = " ".join(t for t in texts if t)
-            _gemini(text, full)
+            _gemini(text, full, "Charon" if MOOD[0] == "belgesel" else None)   # belgesel: en derin ses
             total = _duration(full)
             _SIL[0] = _silences(full)
             words = text.split()
