@@ -40,6 +40,8 @@ def split_long(spec):
                 b["camera"] = {k: v for k, v in b["camera"].items() if k not in ("at", "dur")}
         else:
             b["motion"] = _NEXT_MOTION.get(sc.get("motion", "zoom_in"), "zoom_out")
+            if sc.get("frames"):
+                b["t0f"] = round(float(sc.get("t0f", 0)) + cut, 3)   # stok video kaldığı yerden devam
         out += [a, b]
         n += 1
     spec["scenes"] = out

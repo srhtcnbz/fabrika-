@@ -661,8 +661,21 @@ function hookText(sc, u) { const n = sc.lines.length, mx = Math.max(...sc.lines.
     ctx.fillStyle = 'rgba(6,14,26,.78)'; ctx.beginPath(); ctx.roundRect(540 - tw/2 - 30, subY - fs * .75, tw + 60, fs * 1.5, 16); ctx.fill(); ctx.strokeStyle = P.amber; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowColor = '#000'; ctx.shadowBlur = 16; ctx.fillStyle = P.amber; ctx.fillText(sc.sub, 540, subY, 900); ctx.restore() } }
 // ---- illüstrasyon sahnesi (fabrika/illus.py): yapay zekâ görseli tam ekran, yavaş kamera (Ken Burns), ışık tozu; üstte başlık, altta kelime altyazısı
 let ILL = {};
+// Stok video sahnesi (stock.py): kareler tek tek, çizimden hemen önce yüklenir (hepsini belleğe almak GB'larca tutar).
+function frameSrc(sc, u) {
+  const n = sc.frames.length, k = Math.floor((u + (sc.t0f || 0)) * (sc.fps_v || 30)), p = Math.max(1, 2 * n - 2), m = ((k % p) + p) % p;
+  return sc.frames[m < n ? m : p - m];   // klip sahneden kısaysa ileri-geri oynar (sıçrama yok)
+}
+const VF = new Map();
+window.prep = async t => {
+  let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
+  const sc = S.scenes[i]; if (!sc || !sc.frames) return;
+  const src = frameSrc(sc, t - T[i]); if (ILL[src]) return;
+  const im = new Image(); im.src = src; try { await im.decode(); ILL[src] = im; VF.set(src, 1) } catch (e) { return }
+  if (VF.size > 6) { const old = VF.keys().next().value; VF.delete(old); if (!S.scenes.some(s => s.src === old)) delete ILL[old] }
+};
 function sIllus(sc, u, i) {
-  const im = ILL[sc.src], f = clamp(u / sc.dur), fade = i === 0 || sc.shot === 2 ? 1 : eo(seg(u, 0, .35));
+  const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src], f = clamp(u / sc.dur), fade = i === 0 || sc.shot === 2 ? 1 : eo(seg(u, 0, .35));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (im) {
     const base = Math.max(W / im.width, H / im.height), mv = sc.motion || 'zoom_in', e = esin(f);

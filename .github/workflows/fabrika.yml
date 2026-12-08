@@ -93,6 +93,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
       FABRIKA_GEMINI_VOICE: ${{ vars.FABRIKA_GEMINI_VOICE }}
       FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

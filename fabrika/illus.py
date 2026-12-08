@@ -21,6 +21,8 @@ def resolve(spec, style, tries=3):
     os.makedirs(DIR, exist_ok=True)
     made = 0
     for i, sc in enumerate(spec.get("scenes", [])):
+        if sc.get("frames"):                                  # stok video bulundu (stock.py): görsel üretme
+            continue
         bgk = sc.get("type") in ("hook", "outro") and sc.get("prompt")     # kanca/kapanış arka plan görseli (bg_src)
         if sc.get("type") != "illus" and not bgk:
             continue
