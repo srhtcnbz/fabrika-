@@ -14,6 +14,10 @@ def _tags(item):
     return [x for x in t if re.fullmatch(r"[\w-]{2,30}", x)][:15]
 
 
+# 8 Ara 2026: KAPALI. Kapak yüklenen ilk 6 videonun 4'ü neredeyse hiç dağıtılmadı (6, 13, 5, 30 izlenme; diğer ikisi 695 ve 1.394);
+# kapaksız dönemde bu oran ~45 videoda 3'tü. Yüklemeden hemen sonra videoyu değiştirmek (thumbnails.set) Shorts'un ilk dağıtımını
+# bozuyor olabilir. Kanıt kesin değil (aynı gün başka değişiklikler de girdi); birkaç gün kapaksız ölçülecek, sonra karar verilecek.
+COVER_ENABLED = False
 COVER_AT = 1.8          # sn: kanca karesi (başlık + en çarpıcı görsel) tam görünürken
 
 
@@ -50,6 +54,8 @@ def cover_frame(path, out=None, at=COVER_AT):
 def set_cover(yt, vid, path):
     """Shorts'a özel kapak (3 Ara 2026: YouTube API'si Shorts kapağını destekliyor). Kapak akışta değil; kanal sayfası, arama ve önerilerde görünür.
     Hata yayını durdurmaz (kanalda özel kapak izni yoksa 403 döner)."""
+    if not COVER_ENABLED:
+        return False
     img = cover_frame(path)
     if not img:
         return False
