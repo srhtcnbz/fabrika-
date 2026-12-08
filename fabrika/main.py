@@ -289,6 +289,8 @@ def vitrin():
     idea = dict(title=y["title"], caption=y.get("caption", ""), hashtags=y.get("hashtags", []), claims=y.get("claims", []),
                 spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch))}))
     idea["spec"]["lang"] = ch.get("language", "tr")
+    if y.get("voice_style"):
+        idea["spec"]["voice_style"] = y["voice_style"]
     idea["retried"] = True                                       # vitrin: yeni fikirle değiştirme, puanı yalnızca ölç
     print("vitrin senaryosu:", y["title"])
     clip = video.render(ch, idea)

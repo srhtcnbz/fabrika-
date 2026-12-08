@@ -1,0 +1,35 @@
+{
+  "id": "tema_belgesel",
+  "name": "",
+  "tagline": "",
+  "cta": "",
+  "desc": "sinema belgeseli: doğal ışık, sıcak-soğuk renk ayarı, film greni, koyu vinyet, sade beyaz yazı",
+  "colors": {
+    "bg": "#0A0908",
+    "grid": "#E8DCC8",
+    "cyan": "#E8DCC8",
+    "amber": "#E9B872",
+    "white": "#F3EEE6",
+    "muted": "#A89F92",
+    "red": "#E08A6B",
+    "green": "#A9C9A4",
+    "blue": "#8FB3D9"
+  },
+  "fonts": {
+    "display": "assets/fonts/Poppins-Light.ttf",
+    "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
+  },
+  "theme": {
+    "bg": "black",
+    "frame": false,
+    "post": {
+      "vignette": 0.6,
+      "grain": 0.08
+    },
+    "d3": {
+      "mat": "std",
+      "bloom": 0.35
+    }
+  },
+  "img_style": "cinematic documentary film still, shot on ARRI Alexa with anamorphic lens, natural light, shallow depth of field, muted filmic color grade, subtle film grain, photorealistic, no text"
+}
