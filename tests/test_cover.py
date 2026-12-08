@@ -24,7 +24,11 @@ def test_set_cover_failure_is_not_fatal(tmp_path):
     class YT:
         def thumbnails(self):
             raise RuntimeError("403 forbidden")
-    assert publish_yt.set_cover(YT(), "abc", v) is False
+    publish_yt.COVER_ENABLED = True
+    try:
+        assert publish_yt.set_cover(YT(), "abc", v) is False
+    finally:
+        publish_yt.COVER_ENABLED = False
 
 
 def test_cover_without_system_ffmpeg(tmp_path, monkeypatch):
@@ -40,3 +44,14 @@ def test_cover_without_system_ffmpeg(tmp_path, monkeypatch):
 
 def test_poll_requirements_have_ffmpeg():
     assert "imageio-ffmpeg" in open("requirements-poll.txt").read()
+
+
+def test_cover_disabled_by_default(tmp_path):
+    """8 Ara: kapak yükleme dağıtımı bozuyor şüphesiyle kapalı; açmak bilinçli bir karar olmalı."""
+    from fabrika import publish_yt
+    assert publish_yt.COVER_ENABLED is False
+
+    class YT:
+        def thumbnails(self):
+            raise AssertionError("kapalıyken API çağrılmamalı")
+    assert publish_yt.set_cover(YT(), "abc", str(tmp_path / "yok.mp4")) is False
