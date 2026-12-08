@@ -79,7 +79,7 @@ def _cdp(pg):
 
 
 def _shot(pg, frames, i, fps):
-    pg.evaluate(f"draw({i / fps})")
+    pg.evaluate(f"(async () => {{ if (window.prep) await window.prep({i / fps}); draw({i / fps}); }})()")
     path = f"{frames}/f_{i:05d}.jpg"
     s = _cdp(pg)
     if s is not None:
@@ -200,7 +200,7 @@ def contact_sheet(spec, out_path):
         pg = _open(b)
         pg.evaluate("spec => init(spec)", full)
         for i, t in enumerate(times):
-            pg.evaluate(f"draw({t})")
+            pg.evaluate(f"(async () => {{ if (window.prep) await window.prep({t}); draw({t}); }})()")
             pg.screenshot(path=f"{d}/s_{i:02d}.jpg", type="jpeg", quality=85)
         b.close()
     n = len(times)

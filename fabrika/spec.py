@@ -365,6 +365,7 @@ def _scene(sc, idx):
             out["src"] = str(sc["src"])
         if sc.get("caption"):
             out["caption"] = _lines(sc["caption"], 1, 2, 28, f"{w}.caption")
+        _stock(sc, out)
     elif t == "s3d":
         _parse3d(sc, out, w)
         if sc.get("caption"):
@@ -400,6 +401,19 @@ def _bg_prompt(sc, out):
             sc.pop(k, None)
     if sc.get("bg_src"):
         out["bg_src"] = str(sc["bg_src"])
+    _stock(sc, out)
+
+
+def _stock(sc, out):
+    """Gerçek stok video sorgusu ("stock", stock.py doldurur) ve çıkarılmış kareler korunur."""
+    q = str(sc.get("stock") or "").strip()
+    if 3 <= len(q) <= 60:
+        out["stock"] = q
+    if isinstance(sc.get("frames"), list) and sc["frames"]:
+        out["frames"] = [str(x) for x in sc["frames"]][:400]
+        out["fps_v"] = int(sc.get("fps_v") or 30)
+    if sc.get("t0f"):
+        out["t0f"] = float(sc["t0f"])
 
 
 def validate(spec, require_diagram=True):

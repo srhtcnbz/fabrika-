@@ -48,6 +48,12 @@ def _photos_step(ch, idea, spec):
 
 def _illus_step(idea, spec):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
+    from . import stock
+    credits = stock.resolve(spec)
+    if credits:
+        idea["stock_credits"] = credits
+        cap = str(idea.get("caption", ""))
+        idea["caption"] = (cap + "\n\n" + " · ".join(credits)).strip() if credits[0] not in cap else cap
     if not any(sc.get("type") == "illus" for sc in spec.get("scenes", [])):
         return
     from . import illus, render_scenes

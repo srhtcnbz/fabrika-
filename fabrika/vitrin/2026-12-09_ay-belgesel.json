@@ -1,0 +1,29 @@
+{
+ "title": "Ay neden her yıl bizden uzaklaşıyor?",
+ "series": "Uzayın Sırları",
+ "brand_id": "tema_belgesel",
+ "voice_style": "belgesel",
+ "caption": "Apollo görevlerinin Ay'a bıraktığı yansıtıcılara gönderilen lazerler, Ay'ın her yıl yaklaşık 3,8 cm uzaklaştığını gösteriyor. Sebep gelgitler: okyanuslar Dünya'nın dönüşünü yavaşlatıyor, Ay da bu enerjiyi alıp uzaklaşıyor. Fosil kabukların büyüme halkalarına göre yaklaşık 70 milyon yıl önce bir gün 23,5 saat kadardı.",
+ "hashtags": ["#ay", "#uzay", "#bilim", "#belgesel", "#ilginçbilgiler"],
+ "claims": ["Ay her yıl yaklaşık 3,8 cm uzaklaşıyor (Ay lazer ölçümleri)", "Apollo görevleri Ay yüzeyine lazer yansıtıcıları bıraktı", "Uzaklaşmanın sebebi gelgit etkileşimi: Dünya'nın dönüşü yavaşlıyor, Ay yörüngesi genişliyor", "Yaklaşık 70 milyon yıl önce bir gün 23,5 saat civarındaydı (fosil kabuk büyüme halkaları, 2020)", "Yüzlerce milyon yıl sonra Ay tam güneş tutulması yapamayacak kadar uzak olacak"],
+ "scenes": [
+  {"type": "hook", "dur": 3, "lines": ["Ay neden her yıl", "*bizden uzaklaşıyor?*"], "motion": "zoom_in", "stock": "full moon rising ocean",
+   "prompt": "a huge full moon rising slowly over a dark calm ocean at night, a silver path of moonlight on the water, cinematic wide shot",
+   "say": "Ay neden her yıl bizden biraz daha uzaklaşıyor?"},
+  {"type": "illus", "dur": 4, "motion": "zoom_in", "caption": ["Lazer ve ayna"], "stock": "observatory telescope night",
+   "prompt": "a thin bright green laser beam shooting from an open observatory dome straight up into the night sky toward the moon, long exposure",
+   "say": "Astronotların Ay'a bıraktığı aynalara bugün hâlâ lazer gönderiyoruz."},
+  {"type": "illus", "dur": 3.6, "motion": "pan_left", "caption": ["Yılda 3,8 cm"], "stock": "moon surface craters",
+   "prompt": "the grey cratered surface of the moon in harsh low sunlight, pitch black sky, cinematic",
+   "say": "Ölçüm çok net: her yıl yaklaşık üç virgül sekiz santimetre."},
+  {"type": "illus", "dur": 4.6, "motion": "zoom_out", "caption": ["Gelgit freni"], "stock": "ocean waves crashing rocks",
+   "prompt": "powerful ocean waves crashing on a rocky coast at night under a bright moon, long exposure mist",
+   "say": "Sebep gelgitler. Okyanuslar Dünya'nın dönüşünü frenliyor, Ay da bu enerjiyi alıp uzaklaşıyor."},
+  {"type": "illus", "dur": 4.2, "motion": "pan_right", "caption": ["Bir gün: 23,5 saat"], "stock": "fossil seashell",
+   "prompt": "close-up of an ancient fossil seashell with fine growth rings on a dark stone, soft natural light",
+   "say": "Fosil kabuklardaki halkalara göre dinozorlar çağında bir gün yirmi üç buçuk saatti."},
+  {"type": "outro", "dur": 3.6, "text": "Tam tutulmaların da bir *sonu* var.", "motion": "zoom_out", "stock": "solar eclipse",
+   "prompt": "a total solar eclipse with a glowing white corona in a dark sky above a silhouetted mountain ridge, cinematic",
+   "say": "Ve bir gün Ay, Güneş'i tamamen örtemeyecek kadar uzakta olacak."}
+ ]
+}
