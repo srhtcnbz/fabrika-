@@ -400,3 +400,20 @@ Kaynak kod: `fabrika/tts.py` (`_cuts_from_silence`, `proportional_cut`, `cut_fal
 - Seed TTS 3.0 (fiyat/erişim belirsiz) ve Qwen-Audio-3.1-TTS Plus (OpenRouter, 30 $/M karakter ≈ 0,03 $/video): yedek TTS adayı, yeni ücretli servis olduğundan **[öneri — Serhat onayı gerekir]**.
 - Runner v2.338.0 Node 24: hosted runner'ı GitHub günceller, eylem yok. Self-hosted ücretlendirme ertelenmiş (ikincil kaynak), eylem yok.
 - Cloudflare ücretli plan / ikinci ücretsiz hesap hâlâ **[Serhat onayı gerekir]**; Node 20 → 24 workflow uyarısı **[Serhat onayı gerekir]**.
+
+## 2026-12-08 — Çalışma kayıtları ve araştırma incelemesi (kod değişmedi)
+
+### Ne denendi / neden
+- `gh run list -L 30` (6-7 Ara): 30 çalışmanın tamamı başarılı. 7 Ara 12:30'dan sonraki koşular 30-60 sn (üretim yok, yalnızca poll/review/publish). Üretim koşuları: 10:00 → 8 dk, 10:30 → 7 dk 43 sn, 11:00 → 5 dk 37 sn, 11:30 → 11 dk 49 sn, 12:00 → 13 dk 49 sn.
+- Render evresi 180-245 sn (7 Ara 10:00/11:30/12:00); asıl süre görsel beklemesi (Cloudflare günlük kotası dolu → Pollinations). Render hızlandırması bugün gerekmedi.
+- 11:30 koşusunda Cloudflare 429 sonrası bir illüstrasyon üretilemedi; öz denetim iki kez `SpecError` ile atlandı (`en az bir 'diagram' sahnesi`, `en az 3 kullanılabilir sahne`) ama video yine de üretildi (fail-open çalışıyor).
+- 6 Ara akşamı eklenen hareket değişikliklerinden SONRAKİ koşularda (7 Ara 10:00-12:00) kalite kontrol hâlâ başarısız: `saniye_hareket` ort=5.2-6.8 (eşik 10; saniyelerin %44-64'ü ≥4), `ilk_kare_hareket` ilk1s=5.9 (eşik 8), `merak_dongusu` tepesiz pencere; `ses_vurus` 0.24/sn uyarı. `kamera_hareketi` geçiyor. Kalite kapısı varsayılan `warn` olduğu için üretim engellenmiyor.
+- Neden kod değişmedi: `sIllus` (engine.html ~satır 665) zaten zoom + punch-in + el kamerası + ışık tozu içeriyor; YDIF 180 px'te durağan AI görsellerde doğal olarak düşük. Eşik (ort ≥10) ile gerçek sahne hareketi arasındaki uyumu ancak gerçek görselli örnek render ölçümüyle ayarlamak güvenli; ağsız ortamda yapılamadı ve eşiği gevşetmek ölçütü anlamsızlaştırır. Anlamlı ve güvenli bir değişiklik bulunmadı.
+- Sonraki gün adayı: örnek bir görselli spec ile `kalite_kontrol.olc` çıktısındaki `hareket_saniye` dizisinden hangi sahnelerin <4 kaldığını bulmak; ardından yalnızca o sahne türüne `FABRIKA_*` anahtarlı ek hareket (ya da denetimin ölçek/eşik kalibrasyonu).
+- Açık PR #6 (`youtube-auth.yml`, `kanal-analizi.md`, `yt_auth.py`): dokunulmadı.
+
+### Araştırmadan çıkanlar (rapor 8 Ara)
+- Alibaba HappyWan (45 sn, referanslı, düzenlenebilir video; fal'da ~$0.05-0.10/sn, 14 Ara'ya kadar %50 indirim): yeni ücretli servis, dikey oran ve ses üretimi doğrulanmadı. **[öneri — Serhat onayı gerekir]**, önce tek kısa deneme.
+- Claude Code v2.1.336 (üçüncü taraf izleyici, resmi kaynakta doğrulanmadı): eylem yok; sürüm sabitliyse deneme koşusunda sınanabilir.
+- YouTube özgünlük / GitHub Actions (`pull_request_target`, ARM32 bitişi): yeni eylem yok, Fabrika x64 kullanıyor.
+- Hâlâ bekleyenler: Cloudflare ücretli plan / ikinci ücretsiz hesap ve Node 20 → 24 workflow uyarısı **[Serhat onayı gerekir]**.
