@@ -138,7 +138,7 @@ RITIMLER = {
 }
 # 9 Ara (Serhat: "daha sinematik, belgesel film gibi"): darbe/sarsıntı/flaş yok, uzun çapraz geçiş, yavaş müzik.
 RITIMLER["sinema"] = dict(aralik_s=4.0, zoom=0.0, roll_derece=0.0, salinim_zoom=0.0, salinim_px=0, sahne_basi_zoom=0.0, doruk_kat=0.0,
-                          flas=0.0, sarsinti_px=0, sahne_basi_flas=0.0, gecis_s=0.8, sfx_vurus=0.0, sfx_whoosh=0.15, kamera_it=0.05, bpm=64)
+                          flas=0.0, sarsinti_px=0, sahne_basi_flas=0.0, gecis_s=0.8, sfx_vurus=0.0, sfx_whoosh=0.0, kamera_it=0.05, bpm=64)   # 9 Ara Serhat: geçiş "hışırtı" sesi rahatsız edici
 SINEMA_MARKALAR = {"tema_belgesel"}
 SINEMA_CEKIM_MAX_S = 8.0     # gerçek çekimde kamera/konu zaten hareket ediyor: belgeselde 6-8 sn'lik plan olağan
 

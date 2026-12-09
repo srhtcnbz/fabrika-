@@ -13,7 +13,7 @@ def test_cinema_allows_longer_shots_and_quiet_rhythm():
     assert "cekim_suresi" not in ids(_spec("tema_belgesel"))
     assert "cekim_suresi" in ids(_spec("hat_atolyesi"))
     k = S.kinetik({"ritim": "sinema"})
-    assert k["zoom"] == 0 and k["flas"] == 0 and k["sarsinti_px"] == 0 and k["sfx_vurus"] == 0
+    assert k["zoom"] == 0 and k["flas"] == 0 and k["sarsinti_px"] == 0 and k["sfx_vurus"] == 0 and k["sfx_whoosh"] == 0
     assert S.ritim_sec("sinema", None) != "sinema"          # senarist sinema ritmini kendisi seçemez; markadan gelir
 
 
