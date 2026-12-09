@@ -177,6 +177,7 @@ GUNDEM = [[]]   # radarın bulduğu gündem konuları [{"konu","tarih","not"}] (
 
 FRAGMAN = [None]  # (aday, max_sn) main.generate seçer: bu video bir fragman A/B adayı (fabrika/fragman.py)
 TARGET = [None]   # (seri adı, neden) main.generate seçer: deneme/kazanan dengesi
+CINEMA = [False]  # bu video sinematik belgesel (main.generate seçer; marka tema_belgesel, gerçek stok çekim)
 HABER = [None]    # ai_haber.find sonucu: bu video resmî bir yapay zekâ duyurusunun haberi (main.generate doldurur)
 
 
@@ -191,6 +192,22 @@ def _series_note(ch):
         out += (f"BU VİDEONUN SERİSİ: {name} ({'yeni alan denemesi' if why == 'deneme' else 'en iyi giden serilerden'}). "
                 "Bu seriden çok çarpıcı bir konu seç. Tek istisna: tarihi 0-3 gün içinde olan bir GÜNDEM konusu varsa onu seçebilirsin.\n")
     return out
+
+
+def _cinema_note():
+    if not CINEMA[0]:
+        return ""
+    return """
+BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinematik, belgesel film gibi"):
+- Sahneler GERÇEK stok video çekimleriyle oynatılır. Her hook, illus ve outro sahnesine "stock" alanı ekle: Pexels'te dikey (portrait) olarak
+  kolayca bulunabilecek GERÇEK bir çekimi anlatan 2-4 İngilizce kelime (ör. "humpback whale underwater", "lightning storm night sky",
+  "ancient stone ruins aerial", "scientist microscope laboratory"). Yine de "prompt" da ver (çekim bulunamazsa yedek görsel).
+- Filme alınamayan şeyleri (dinozor, tarihî olay, atom, gezegenin içi) anlatırken onu çağrıştıran gerçek bir çekim seç (müze iskeleti, kazı alanı,
+  antik kalıntı, laboratuvar, teleskop). Her "stock" o sahnede söyleneni göstersin.
+- Yalnız hook, illus ve outro kullan: s3d, diagram, compare, steps, fact KULLANMA. 5-7 sahne, sahneler 4-7 sn (gerçek çekim uzun plan taşır).
+- Seslendirme bir belgesel anlatıcısı gibi: sakin, akıcı, her sahnede tek fikir, kısa cümleler; espri ve ünlem yok. Kanca yine soru kalıbında.
+- caption'lar kısa bölüm başlığı gibi (2-4 kelime). "ritim": "sakin".
+"""
 
 
 def _haber_note():
@@ -352,7 +369,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_series_note(ch)}{_variety(history)}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
+{_series_note(ch)}{_variety(history)}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_cinema_note()}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (kalıbı aşağıdaki BAŞLIK KALIBI satırı belirler; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -385,6 +402,7 @@ LANGS = {"tr": "Türkçe", "en": "İngilizce (doğal, Amerikan İngilizcesi; You
 
 CRITIC = """Sen bu kısa mühendislik videosunun görsel denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
 (sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
+Sahnede "stock" varsa o kare GERÇEK bir stok videodan: anlatılanı göstermiyorsa "stock" sorgusunu daha somut 2-4 İngilizce kelimeyle değiştir (yeniden aranır).
 illus sahnesini ASLA diyagrama ya da başka türe çevirme; görseli kötüyse yalnızca prompt'unu düzelt. Görselde bozuk yazı/logo varsa prompt'u yazı çağrıştırmayan bir sahneyle DEĞİŞTİR ve o sahnenin "src" alanını sil (yeniden üretilir).
 Puan verirken bu turda GÖRDÜĞÜN karelere puan ver; önceki turda düzeltilmiş şeyler için puan kırma. 3D sahnede ana nesne ekran genişliğinin ~%60-85'ini motor kendisi ayarlar; r ya da kamera ile oynayarak düzeltmeye çalışma.
 Kontrol et: HER NESNE anlatılan şeye gerçekten benziyor mu (kitap denildiyse kitap gibi mi? benzemiyorsa illus sahnesine çevir ya da çıkar;
@@ -408,7 +426,8 @@ def critique(spec, sheet_path, notes=None):
     """Kareleri Claude'a gösterir; düzeltilmiş spec (ya da None) ve düzeltme listesini döndürür."""
     try:
         nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
-        raw = _ask(CRITIC.format(img=sheet_path, notes=nt, spec=json.dumps(spec["scenes"], ensure_ascii=False)), image=sheet_path)
+        view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
+        raw = _ask(CRITIC.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
         global LAST_SCORE
         try:
@@ -420,6 +439,15 @@ def critique(spec, sheet_path, notes=None):
             return None, []
         fixed = specmod.validate({"scenes": res["scenes"], "brand_id": spec.get("brand_id", "hat_atolyesi")})
         fixed["lang"] = spec.get("lang", "tr")
+        for k, v in spec.items():                       # voice_style vb. üst alanlar düzeltmede kaybolmasın (belgesel sesi gidiyordu)
+            if k != "scenes" and k not in fixed:
+                fixed[k] = v
+        old = {sc.get("stock"): sc for sc in spec["scenes"] if sc.get("stock") and sc.get("frames")}
+        for sc in fixed["scenes"]:                      # sorgusu değişmeyen stok sahne aynı videoyu korur; değişen yeniden aranır
+            o = old.get(sc.get("stock"))
+            if o and sc.get("type") == o.get("type"):
+                sc["frames"], sc["fps_v"] = o["frames"], o.get("fps_v", 30)
+                sc["src" if sc["type"] == "illus" else "bg_src"] = o["frames"][0]
         return fixed, [str(f)[:120] for f in res.get("fixes", [])][:6]
     except Exception as e:
         print(f"öz denetim atlandı ({type(e).__name__}: {str(e)[:120]})")

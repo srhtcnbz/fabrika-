@@ -6,6 +6,30 @@ def _v(dur, files):
     return {"duration": dur, "url": "https://www.pexels.com/video/1/", "user": {"name": "Ada"}, "video_files": files}
 
 
+def test_choose_uses_ai_pick_and_zero_means_none(tmp_path, monkeypatch):
+    monkeypatch.setattr(stock, "DIR", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    from PIL import Image
+    import io
+    buf = io.BytesIO(); Image.new("RGB", (360, 640), (9, 9, 9)).save(buf, "JPEG")
+
+    class R:
+        content = buf.getvalue()
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def raise_for_status(self): pass
+    monkeypatch.setattr(stock.requests, "get", lambda *a, **k: R())
+    c = [(dict(_v(9, []), image="http://x/1.jpg", id=k), {"link": "l"}) for k in range(3)]
+    items = [({"say": "lazer", "stock": "laser"}, c), ({"say": "fosil", "stock": "fossil"}, c)]
+    seen = {}
+    def ask(prompt, image=None):
+        seen["img"] = image
+        return '{"secim": [3, 0]}'
+    assert stock.choose(items, ask) == [2, None] and seen["img"].endswith("_stok_aday.jpg")
+    assert stock.choose(items, lambda *a, **k: "bozuk") == [0, 0]        # yapay zekâ cevap veremezse ilk adaylar
+    assert stock.choose(items, None) == [0, 0]
+
+
 def test_pick_prefers_vertical_full_hd():
     a = {"file_type": "video/mp4", "width": 1920, "height": 1080, "link": "yatay"}
     b = {"file_type": "video/mp4", "width": 720, "height": 1280, "link": "hd"}
@@ -38,7 +62,7 @@ def test_resolve_extracts_frames(tmp_path, monkeypatch):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1080x1920:rate=30:duration=6", "-pix_fmt", "yuv420p", clip], check=True)
     monkeypatch.setattr(stock, "KEY", "x")
     monkeypatch.setattr(stock, "DIR", str(tmp_path / "ph"))
-    monkeypatch.setattr(stock, "search", lambda q, need: (_v(6, []), {"link": "u"}))
+    monkeypatch.setattr(stock, "search", lambda q, need, n=4: [(_v(6, []), {"link": "u"})])
 
     class R:
         def __enter__(self): return self

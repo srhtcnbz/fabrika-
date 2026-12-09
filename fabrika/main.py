@@ -124,6 +124,13 @@ def generate():
                         print("yapay zekâ gündemi:", ideas.HABER[0]["sirket"], "|", ideas.HABER[0]["baslik"], "|", ideas.HABER[0]["url"])
             except Exception as e:
                 print(f"yapay zekâ gündemi atlandı ({type(e).__name__}: {str(e)[:120]})")
+            cin = belgesel_due(ch, made, ideas.HABER[0], fr)
+            ideas.CINEMA[0] = cin
+            if cin:                                            # tema ve marka bu videoda sinema belgeseli (theme_of FABRIKA_THEME'i okur)
+                os.environ["FABRIKA_THEME"] = BELGESEL_TEMA
+                print("bu video: sinematik belgesel (gerçek stok çekim)")
+            elif os.environ.get("FABRIKA_THEME") == BELGESEL_TEMA:
+                os.environ.pop("FABRIKA_THEME")
             with phase("idea"):
                 ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format")), None)
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
@@ -132,6 +139,7 @@ def generate():
             haber = ideas.HABER[0]
             if haber:
                 idea = ai_haber.finish(idea, haber)
+            _belgesel(idea, cin)
             idea["notes"] = notes
             recent = [x["score"] for x in meta.get("scores", [])[-5:]]
             idea["quality_bar"] = max(recent) - 1 if recent else None       # kalite tabanı: son en iyilerin bir puan altı
@@ -147,6 +155,7 @@ def generate():
                     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:] + [idea["title"]],
                                            notes=retry_notes, best=meta.get("best"), scores=meta.get("scores"))
                     idea.update(notes=notes, retried=True, no_mascot=nom)
+                    _belgesel(idea, cin)
                     if haber:
                         idea = ai_haber.finish(idea, haber)
                     clip = video.render(ch, idea)
@@ -177,7 +186,7 @@ def generate():
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         fixes=idea.get("fixes", []), fact_fixes=idea.get("fact_fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
-                        theme=ideas.theme_of(ch), format=ideas.LAST_FORMAT[0], voice=_voice(),
+                        theme=ideas.theme_of(ch), belgesel=cin, format=ideas.LAST_FORMAT[0], voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
@@ -246,6 +255,10 @@ def preview():
     from . import ideas, video, analytics
     ch = load_channels()[0]
     th = ch.get("themes") or []
+    cin = bool((ch.get("belgesel") or {}).get("enabled"))          # 9 Ara: önizleme, yeni sinematik belgesel biçimini gösterir
+    ideas.CINEMA[0] = cin
+    if cin:
+        os.environ["FABRIKA_THEME"] = BELGESEL_TEMA
     if th and not os.environ.get("FABRIKA_THEME"):                 # test: yarının temasını göster
         os.environ["FABRIKA_THEME"] = th[(dt.date.today().toordinal() + 1) % len(th)]
     meta = storage.load_meta()
@@ -263,6 +276,7 @@ def preview():
     else:
         idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
                                notes=meta.get("notes", []), best=meta.get("best"), scores=meta.get("scores"))
+    _belgesel(idea, cin)
     idea["notes"] = meta.get("notes", [])
     idea["retried"] = True                                         # önizleme: kalite kapısı durdurmasın, puanı başlıkta görelim
     clip = video.render(ch, idea)
@@ -518,7 +532,7 @@ def perf_table():
         it = by.get(vid, {})
         print("PERF|" + "|".join(str(x) for x in (
             vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
-            p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", ""), p.get("format", ""), p.get("title", ""))))
+            p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""))))
     print("PERF_SON abone:", meta.get("subs"), "| perf_at:", meta.get("perf_at"))
     print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")
     for it in q[-14:]:
@@ -527,6 +541,22 @@ def perf_table():
 
 
 LOW_EXTRA = 2          # günde en fazla bu kadar düşük puanlı video kotadan düşülmez (Claude kotası ve süre sınırı)
+
+
+BELGESEL_TEMA = "tema_belgesel"
+
+
+def belgesel_due(ch, made, haber=None, fragman=None):
+    """9 Ara (Serhat: "daha sinematik, belgesel film gibi"): günün belirli sıradaki videoları (belgesel.slots, 0 tabanlı) sinematik belgesel.
+    Haber ve fragman videoları kendi biçiminde kalır. Aynı gün, aynı saatler: izlenme farkı tarzdan gelir (perf_table'da 'belgesel' sütunu)."""
+    b = ch.get("belgesel") or {}
+    return bool(b.get("enabled")) and not haber and not fragman and made in (b.get("slots") or [])
+
+
+def _belgesel(idea, cin):
+    if cin and isinstance(idea.get("spec"), dict):
+        idea["spec"]["voice_style"] = "belgesel"
+        idea["belgesel"] = True
 
 
 def made_today(q, ch, today):

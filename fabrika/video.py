@@ -48,8 +48,8 @@ def _photos_step(ch, idea, spec):
 
 def _illus_step(idea, spec):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
-    from . import stock
-    credits = stock.resolve(spec)
+    from . import stock, ideas
+    credits = stock.resolve(spec, ideas._ask)
     if credits:
         idea["stock_credits"] = credits
         cap = str(idea.get("caption", ""))
@@ -128,7 +128,7 @@ def _render_blueprint(ch, idea):
             print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
     spec["mascot"] = ch["video"].get("mascot", True) and not idea.get("no_mascot")   # no_mascot: maskot A/B testi (main.mascot_off)
     from . import music, standartlar
-    spec["ritim"] = standartlar.ritim_sec(idea.get("ritim"), idea.get("series"))      # konuya göre tempo/geçiş/efekt profili
+    spec["ritim"] = "sinema" if standartlar.sinema(spec) else standartlar.ritim_sec(idea.get("ritim"), idea.get("series"))   # konuya göre tempo/geçiş/efekt profili
     spec["seed"] = idea.get("title", "")
     idea["ritim"] = spec["ritim"]
     print("ritim profili:", spec["ritim"])

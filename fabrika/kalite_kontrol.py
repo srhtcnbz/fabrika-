@@ -112,6 +112,9 @@ def first_last_mae(path, duration):
 
 
 # ------------------------------------------------------------------ değerlendirme
+HAREKET_KURALLARI = {"ilk_kare_hareket", "saniye_hareket", "kamera_hareketi", "merak_dongusu", "doruk", "ses_vurus", "sahne_cesitliligi"}
+
+
 def _sonuc(id_, ok, deger, esik, mesaj=""):
     sev = S.SEVIYE[id_]
     durum = "gecti" if ok else ("basarisiz" if sev == "zorunlu" else "uyari")
@@ -214,6 +217,10 @@ def olc(path, spec=None):
     if spec is not None:
         for b in S.kontrol_spec(spec):
             res.append(dict(id=b["id"], seviye=b["seviye"], durum="basarisiz" if b["durum"] == "basarisiz" else "uyari", deger="spec", esik="-", mesaj=b["mesaj"]))
+    if spec is not None and S.sinema(spec):
+        for r in res:   # 8 Ara: gerçek ve sakin çekim (yükselen Ay) "hareketsiz" sayılıp belgeseli düşürüyordu; bu kurallar yapay görseller içindi
+            if r["id"] in HAREKET_KURALLARI and r["durum"] == "basarisiz":
+                r["durum"], r["mesaj"] = "uyari", (r.get("mesaj") or "") + " (sinema modu: gerçek çekim, yalnız uyarı)"
     gecti = not any(r["durum"] == "basarisiz" for r in res)
     return dict(dosya=path, surum=S.SURUM, gecti=gecti, sonuclar=res, ham=ham)
 

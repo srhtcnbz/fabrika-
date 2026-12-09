@@ -136,6 +136,18 @@ RITIMLER = {
     "gerilim": dict(aralik_s=1.5, zoom=0.02, roll_derece=0.0, salinim_zoom=0.003, salinim_px=2, sahne_basi_zoom=0.0,
                     doruk_kat=1.8, doruk_konum=0.8, gecis_s=0.05, sfx_vurus=0.8, sfx_whoosh=0.2, kamera_it=0.10, bpm=76),
 }
+# 9 Ara (Serhat: "daha sinematik, belgesel film gibi"): darbe/sarsıntı/flaş yok, uzun çapraz geçiş, yavaş müzik.
+RITIMLER["sinema"] = dict(aralik_s=4.0, zoom=0.0, roll_derece=0.0, salinim_zoom=0.0, salinim_px=0, sahne_basi_zoom=0.0, doruk_kat=0.0,
+                          flas=0.0, sarsinti_px=0, sahne_basi_flas=0.0, gecis_s=0.8, sfx_vurus=0.0, sfx_whoosh=0.15, kamera_it=0.05, bpm=64)
+SINEMA_MARKALAR = {"tema_belgesel"}
+SINEMA_CEKIM_MAX_S = 8.0     # gerçek çekimde kamera/konu zaten hareket ediyor: belgeselde 6-8 sn'lik plan olağan
+
+
+def sinema(spec):
+    """Belgesel/sinema modu: marka tema_belgesel (gerçek stok çekim, çapraz geçiş, sakin anlatım)."""
+    return bool(spec) and spec.get("brand_id") in SINEMA_MARKALAR
+
+
 RITIM_SERI = {"Uzayın Sırları": "sakin", "Okyanusun Sırları": "sakin", "Dünyanın Tuhaf Yerleri": "sakin", "Gökyüzü Takvimi": "sakin",
               "Teknoloji Nasıl Çalışır": "dengeli", "İnsan Vücudu": "dengeli", "Gündelik Bilim": "dengeli", "Hayvanlar Alemi": "dengeli",
               "Sporun Bilimi": "enerjik", "Bilim Şokları": "enerjik", "Ya Böyle Olsaydı?": "gerilim", "Tarihin Gizemleri": "gerilim",
@@ -144,7 +156,7 @@ RITIM_SERI = {"Uzayın Sırları": "sakin", "Okyanusun Sırları": "sakin", "Dü
 
 def ritim_sec(istenen=None, seri=None):
     """Konuya göre profil: senaryonun önerdiği ('ritim') geçerliyse o, yoksa serinin varsayılanı, o da yoksa 'dengeli'."""
-    if istenen in RITIMLER:
+    if istenen in RITIMLER and istenen != "sinema":       # sinema yalnız sinema markasıyla (video.py) seçilir
         return istenen
     return RITIM_SERI.get(seri, "dengeli")
 
@@ -209,9 +221,10 @@ def kontrol_spec(spec):
         ort = toplam / len(sc)
         if not RITIM["ort_cekim_min_s"] <= ort <= RITIM["ort_cekim_max_s"]:
             ihlal("cekim_suresi", f"ortalama sahne süresi {ort:.2f} sn (hedef {RITIM['ort_cekim_min_s']}-{RITIM['ort_cekim_max_s']})")
-        uzun = [i for i, d in enumerate(durs) if d > RITIM["sabit_kamera_cekim_max_s"]]
+        tavan = SINEMA_CEKIM_MAX_S if sinema(spec) else RITIM["sabit_kamera_cekim_max_s"]
+        uzun = [i for i, d in enumerate(durs) if d > tavan]
         if uzun:
-            ihlal("cekim_suresi", f"sahne {uzun} {RITIM['sabit_kamera_cekim_max_s']} sn'den uzun")
+            ihlal("cekim_suresi", f"sahne {uzun} {tavan} sn'den uzun")
         h = sc[0]
         satirlar = " ".join(h.get("lines") or [])
         soru = h.get("say") or satirlar
