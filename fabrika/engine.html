@@ -129,10 +129,10 @@ const LBL = () => LABELS[(S && S.lang) || 'tr'] || LABELS.tr;
 const TH = () => (B && B.theme) || {};
 // Sinema/belgesel modu (marka theme.cinema, 9 Ara): gerçek çekim, çapraz geçiş, sinema şeritleri, serif altyazı, darbe/toz/punch-in yok.
 function CINE() { try { return !!TH().cinema } catch (e) { return false } }
-const XF = .7, BAR = 128;   // çapraz geçiş süresi (sn), sinema şeridi yüksekliği (px)
+const XF = 1.0, BAR = 128;   // çapraz geçiş süresi (sn), sinema şeridi yüksekliği (px)
 function cover(im, alpha, z = 1) { if (!im) return; const s = Math.max(W / im.width, H / im.height) * z, dw = im.width * s, dh = im.height * s;
   ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore() }
-function prevImg(i, u) { const p = S.scenes[i - 1]; if (!p) return null; return (p.frames && ILL[frameSrc(p, p.dur + u)]) || ILL[p.src] || ILL[p.bg_src] || null }
+
 // Tema arka planları (blueprint dışı): düz poster, siyah belgesel, hologram sahnesi
 function themedBg(t, idx) {
   const th = TH(), k = th.bg; ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
@@ -669,7 +669,7 @@ function hookText(sc, u) { const n = sc.lines.length, mx = Math.max(...sc.lines.
 let ILL = {};
 // Stok video sahnesi (stock.py): kareler tek tek, çizimden hemen önce yüklenir (hepsini belleğe almak GB'larca tutar).
 function frameSrc(sc, u) {
-  const n = sc.frames.length, k = Math.floor((u + (sc.t0f || 0)) * (sc.fps_v || 30)), p = Math.max(1, 2 * n - 2), m = ((k % p) + p) % p;
+  const n = sc.frames.length, k = Math.floor((u + (sc.t0f || 0)) * (sc.fps_v || 30) + 1e-4), p = Math.max(1, 2 * n - 2), m = ((k % p) + p) % p;
   return sc.frames[m < n ? m : p - m];   // klip sahneden kısaysa ileri-geri oynar (sıçrama yok)
 }
 const VF = new Map();
@@ -704,16 +704,19 @@ function sIllus(sc, u, i) {
   wordCaps(sc, u);
 }
 // sinema sahnesi: önceki çekimden çapraz geçiş, yavaş itme (gerçek çekimde konu zaten hareketli), toz/punch-in/el kamerası yok
+// bir çekimi kendi kamera hareketiyle çiz; u > dur ise hareket son konumunda kalır, video akmaya devam eder (çapraz geçişte önceki çekim zıplamaz)
+function cineShot(sc, u, alpha) {
+  const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src] || ILL[sc.bg_src]; if (!im) return false;
+  const e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in', amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
+  const s = Math.max(W / im.width, H / im.height) * (z + .02), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
+  const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore(); return true;
+}
 function sCine(sc, u, i) {
-  const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src] || ILL[sc.bg_src], e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in';
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const xf = i > 0 && !sc.shot ? eo(clamp(u / XF)) : 1;
-  if (xf < 1) cover(prevImg(i, u), 1, 1.06);
-  if (im) { const amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
-    const s = Math.max(W / im.width, H / im.height) * (z + .02), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
-    const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
-    ctx.save(); ctx.globalAlpha = xf; ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore() }
-  else { ctx.save(); ctx.globalAlpha = xf; bg(T[i] + u, i); ctx.restore() }
+  const p = S.scenes[i - 1], c = clamp(u / XF), xf = p && !sc.shot ? c * c * (3 - 2 * c) : 1;   // yumuşak başla-yumuşak bitir (ease-out ilk karede %14 sıçratıyordu)
+  if (xf < 1) cineShot(p, p.dur + u, 1);
+  if (!cineShot(sc, u, xf)) { ctx.save(); ctx.globalAlpha = xf; bg(T[i] + u, i); ctx.restore() }
   const g = ctx.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, H * .6, W, H * .4);
   if (sc.caption) cineTag(sc.caption, u);
   wordCaps(sc, u);
@@ -783,7 +786,7 @@ function kinetik(t) {
   const g = 1 + K.doruk_kat * Math.exp(-Math.pow((p - K.doruk_konum) / .12, 2));
   const tb = u % K.aralik_s, beat = Math.min(1, tb / .06) * Math.exp(-tb * 13) * 1.35 * (Math.floor(u / K.aralik_s) % 2 === 0 ? 1 : .7);   // 60 ms atak: kesim sanılmasın, 2 kare yayılır
   const k0 = Math.max(0, 1 - u / .4), k1 = k0 * k0;
-  const z = 1 + .035 * clamp(u / sc.dur) + g * K.zoom * beat + K.sahne_basi_zoom * k1 * g + K.salinim_zoom * Math.sin(t * 6.4);
+  const z = 1 + (CINE() ? 0 : .035 * clamp(u / sc.dur)) + g * K.zoom * beat + K.sahne_basi_zoom * k1 * g + K.salinim_zoom * Math.sin(t * 6.4);
   const dx = Math.sin(t * 53) * K.sarsinti_px * beat * g + Math.sin(t * 3.7) * K.salinim_px, dy = Math.cos(t * 47) * K.sarsinti_px * beat * g + Math.cos(t * 4.3) * K.salinim_px, rot = Math.sin(t * 2.3) * K.roll_derece * Math.PI / 180;
   if (!KSNAP) KSNAP = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const q = KSNAP.getContext('2d'); q.clearRect(0, 0, W, H); q.drawImage(ctx.canvas, 0, 0);
