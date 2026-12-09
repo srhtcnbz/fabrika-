@@ -1,0 +1,55 @@
+---
+title: Sinematik belgesel modu ve stok video (Pexels)
+type: subsystem
+created: 2026-12-09
+updated: 2026-12-09
+sources:
+  - code: fabrika/stock.py
+  - code: brands/tema_belgesel.json
+  - code: fabrika/engine.html
+  - code: fabrika/standartlar.py
+  - code: fabrika/kalite_kontrol.py
+  - code: fabrika/main.py
+  - code: fabrika/ideas.py
+  - code: tests/test_stock.py
+  - code: tests/test_sinema.py
+verified_at: 38e3b36
+---
+
+# Sinematik belgesel modu
+
+Serhat'ın isteği (8-9 Ara): "daha sinematik, daha belgesel film gibi". Belgesel videolar yapay zekâ görseli yerine **gerçek stok çekim**
+(Pexels, ücretsiz, `PEXELS_KEY` secret'ı) kullanır ve motor [[gorsel-temalar]] içindeki `tema_belgesel` markasıyla sinema diline geçer.
+
+## Akış
+
+1. `main.belgesel_due`: `channels.yaml` → `belgesel.slots` (0 tabanlı; şu an `[1, 3]` = günün 2. ve 4. videosu). Haber ve fragman videoları hariç.
+   Belgesel videoda `FABRIKA_THEME=tema_belgesel`, `ideas.CINEMA[0]=True` (senaryoya `_cinema_note`), `spec.voice_style="belgesel"` (Charon, yavaş anlatıcı; [[seslendirme]]).
+2. Senarist her hook/illus/outro sahnesine `"stock": "2-4 İngilizce kelime"` yazar; `prompt` yine verilir (yedek).
+3. `stock.resolve(spec, ideas._ask)`: sahne başına Pexels'ten 4 dikey aday → numaralı ızgara (`_stok_aday.jpg`) → yapay zekâ anlatıyı gösteren adayı seçer
+   (0 = hiçbiri; sahne görsele döner). Seçilen klipten 720x1280, 30 fps kareler çıkarılır (`_photos/v_<hash>/`), açıklamaya Pexels kaynak satırı eklenir.
+4. Motor kareleri `window.prep(t)` ile çizimden hemen önce tek tek yükler (en fazla 8 bellekte).
+5. Kalite kapısı sinema modunda hareket kurallarını yalnız uyarı sayar; sahne tavanı 8 sn ([[kalite-standartlari]]).
+
+## Sinema görünümü (`theme.cinema`)
+
+Sahneler arası 0,7 sn çapraz geçiş (önceki çekim akmaya devam eder), üst/alt 128 px sinema şeridi, Lora serif yazı (ağırlık 500),
+plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıklı bölüm başlığı. Punch-in, toz, el kamerası, darbe zoom, flaş yok;
+`sinema` ritmi 64 bpm, SFX vuruşu yok. Uzun gerçek çekim ikiye bölünmez (`shots.split_long`).
+
+> ⚠️ Yapay zekâ görselleri için yazılmış hareket kuralları (kamera_hareketi, saniye_hareket...) sakin gerçek çekimi "hareketsiz" sayıp
+> 8 Ara'daki Ay belgeselini düşürdü. Bu yüzden `kalite_kontrol.olc` sinema modunda bunları uyarıya çevirir; yeni bir hareket kuralı eklerken
+> `HAREKET_KURALLARI` kümesine de ekle.
+
+> ⚠️ Pexels'in ilk sonucu çoğu zaman anlatıyı göstermez (lazer yerine teleskop, fosil yerine taze kabuk, tam yerine kısmi tutulma).
+> Yapay zekâ seçimi kapatılırsa (`ask=None`) bu geri gelir.
+
+> ⚠️ Öz denetim (`ideas.critique`) düzeltilmiş spec'i `validate` ile yeniden kurar: üst alanlar (`voice_style`) ve sahne kareleri kaybolur.
+> Kod bunları geri koyar; sorgusu (`stock`) değişmeyen sahne aynı videoyu korur, değişen yeniden aranır. Kare listeleri denetçiye gönderilmez.
+
+> ⚠️ `engine.html` içinde sinema yardımcısının adı `CINE()`: `C` adı 3D kodda yerel değişken olarak kullanılıyor (gölgelenme hatası).
+
+## Ölçüm
+
+`perf_table` çıktısında belgesel videolar `seri [belgesel]` diye işaretlenir; aynı gün, aynı saatlerdeki diğer videolarla izlenme ve
+izlenme oranı karşılaştırılır. Önizleme adımı (`step=preview`) belgesel modu açıksa belgesel üretir.

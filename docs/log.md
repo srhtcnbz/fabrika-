@@ -50,3 +50,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-06] Çalışma kayıtları incelendi (hepsi başarılı, kod değişmedi). Sayfa: `history/gelisim-gunlugu`.
 - 2026-12-07: gelisim-gunlugu'na ses düzeltme (FABRIKA_SES_FIX_LIMIT) ve Actions bulguları eklendi.
 - [2026-12-08] Çalışma kayıtları ve araştırma incelendi (hepsi başarılı, hareket denetimi sürüyor, kod değişmedi). Sayfa: `history/gelisim-gunlugu`.
+- 2026-12-09: [[sinema-belgesel]] sayfası eklendi (Pexels stok video, sinema görünümü, günde 2 belgesel).
