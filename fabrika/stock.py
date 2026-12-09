@@ -27,38 +27,120 @@ def _ffmpeg():
     return f()
 
 
-def pick(videos, need):
-    """Arama sonucundan en uygun video dosyası: dikey, en az 1280 yükseklik, sahne süresine yeten; 1080x1920'ye en yakını."""
+def _file(v):
+    """Videonun en uygun dosyası: dikey, en az 1280 yükseklik; 1080x1920'ye en yakını."""
     best, score = None, None
-    for v in videos or []:
-        if float(v.get("duration") or 0) < need:
+    for f in v.get("video_files") or []:
+        w, h = int(f.get("width") or 0), int(f.get("height") or 0)
+        if f.get("file_type") != "video/mp4" or h < 1280 or h <= w:
             continue
-        for f in v.get("video_files") or []:
-            w, h = int(f.get("width") or 0), int(f.get("height") or 0)
-            if f.get("file_type") != "video/mp4" or h < 1280 or h <= w:
-                continue
-            s = abs(h - 1920) + (0 if abs(w / h - 9 / 16) < .02 else 400)
-            if score is None or s < score:
-                best, score = (v, f), s
+        s = abs(h - 1920) + (0 if abs(w / h - 9 / 16) < .02 else 400)
+        if score is None or s < score:
+            best, score = f, s
     return best
 
 
-def search(query, need):
+def candidates(videos, need, n=4):
+    """Sahne süresine yeten, dikey dosyası olan ilk n video: [(video, dosya), ...] (Pexels alaka sırası korunur)."""
+    out = []
+    for v in videos or []:
+        f = _file(v) if float(v.get("duration") or 0) >= need else None
+        if f:
+            out.append((v, f))
+        if len(out) >= n:
+            break
+    return out
+
+
+def pick(videos, need):
+    c = candidates(videos, need, 1)
+    return c[0] if c else None
+
+
+def search(query, need, n=4):
     r = requests.get(API, headers={"Authorization": KEY}, timeout=60,
                      params={"query": query, "orientation": "portrait", "size": "medium", "per_page": 15})
     r.raise_for_status()
-    return pick(r.json().get("videos"), need)
+    return candidates(r.json().get("videos"), need, n)
 
 
-def frames_for(query, need):
+CHOOSER = """Bir belgesel videosu için stok görüntü seçiyorsun. {img} dosyasını Read aracıyla aç: her SATIR bir sahne, her sütun o sahne için
+bir aday videonun karesi; karelerin üstünde "S<sahne>-<aday>" etiketi var. Her sahnede seslendirmede söylenen şeyi GERÇEKTEN gösteren,
+konusu kadrajda büyük ve net olan, sinematik (güzel ışık, temiz kompozisyon) adayı seç. Anlatılanı göstermeyen (ör. "lazer" denirken lazer
+olmayan, "fosil" denirken taze deniz kabuğu, "tam tutulma" denirken kısmi tutulma) ya da yazı/logo/filigran içeren aday SEÇME.
+Hiçbiri uymuyorsa o sahne için 0 yaz (sahne yapay zekâ görseline döner).
+Sahneler:
+{rows}
+Sadece JSON döndür: {{"secim": [her sahne için aday numarası 1-{n} ya da 0, sahne sırasıyla]}}"""
+
+
+def _sheet(rows, path, tw=240, th=427):
+    """rows: [[resim yolu, ...], ...] -> numaralı ızgara (satır = sahne)."""
+    from PIL import Image, ImageDraw
+    cols = max(len(r) for r in rows)
+    sheet = Image.new("RGB", (cols * tw, len(rows) * (th + 30)), (20, 20, 20))
+    d = ImageDraw.Draw(sheet)
+    for r, row in enumerate(rows):
+        for c, img in enumerate(row):
+            x, y = c * tw, r * (th + 30)
+            try:
+                im = Image.open(img).convert("RGB")
+                im = im.resize((tw, int(im.height * tw / im.width))) if im.width else im
+                sheet.paste(im.crop((0, max(0, (im.height - th) // 2), tw, max(0, (im.height - th) // 2) + th)), (x, y + 30))
+            except Exception:
+                pass
+            d.text((x + 8, y + 8), f"S{r + 1}-{c + 1}", fill=(255, 220, 120))
+    sheet.save(path, quality=80)
+    return path
+
+
+def choose(items, ask):
+    """items: [(sahne, [(video, dosya), ...]), ...] -> her sahne için seçilen aday indeksi (0 tabanlı) ya da None (hiçbiri uymuyor).
+    Yapay zekâ karelere bakıp seçer (8 Ara: ilk sonuç çoğu zaman anlatıyı göstermiyordu); bakamazsa ilk aday."""
+    first = [0 if c else None for _, c in items]
+    if not ask or not any(len(c) > 1 for _, c in items):
+        return first
+    try:
+        tmp = os.path.join(DIR, "_aday")
+        os.makedirs(tmp, exist_ok=True)
+        rows = []
+        for r, (_, cands) in enumerate(items):
+            row = []
+            for c, (v, _) in enumerate(cands):
+                p = os.path.join(tmp, f"{r}_{c}.jpg")
+                with requests.get(v.get("image") or "", timeout=60) as resp:
+                    resp.raise_for_status()
+                    open(p, "wb").write(resp.content)
+                row.append(p)
+            rows.append(row)
+        sheet = _sheet(rows, os.path.abspath("_stok_aday.jpg"))      # çalışma klasöründe: Claude Read izni
+        desc = "\n".join(f"S{i + 1}: söylenen: {sc.get('say') or ' '.join(sc.get('lines') or []) or sc.get('text', '')} | aranan: {sc.get('stock')}"
+                          for i, (sc, _) in enumerate(items))
+        raw = ask(CHOOSER.format(img=sheet, rows=desc, n=max(len(c) for _, c in items)), image=sheet)
+        sel = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])["secim"]
+        out = []
+        for (_, cands), s in zip(items, list(sel) + [1] * len(items)):
+            s = int(s)
+            out.append(s - 1 if 1 <= s <= len(cands) else None)
+        print("stok seçimi (yapay zekâ):", [None if o is None else o + 1 for o in out])
+        return out
+    except Exception as e:
+        print(f"stok seçimi yapılamadı, ilk adaylar kullanılıyor ({type(e).__name__}: {str(e)[:120]})")
+        return first
+
+
+def frames_for(query, need, hit=None):
     """query -> (kare yolları listesi, kaynak satırı) ya da None. Kareler önbellekte varsa yeniden indirilmez."""
-    key = hashlib.md5(f"{query}|{round(need, 1)}".encode()).hexdigest()[:10]
+    vid = (hit[0].get("id") if hit else "") or ""
+    key = hashlib.md5(f"{query}|{round(need, 1)}|{vid}".encode()).hexdigest()[:10]
     out = os.path.join(DIR, f"v_{key}")
     meta = os.path.join(out, "meta.json")
     if os.path.isfile(meta):
         m = json.load(open(meta, encoding="utf-8"))
         return m["frames"], m["credit"]
-    hit = search(query, need)
+    if hit is None:
+        c = search(query, need, 1)
+        hit = c[0] if c else None
     if not hit:
         print(f"stok video bulunamadı: {query}")
         return None
@@ -87,19 +169,31 @@ def frames_for(query, need):
     return frames, credit
 
 
-def resolve(spec):
-    """Sahnelerdeki "stock" sorgularını gerçek videoyla doldur. Dönen: kaynak satırları (açıklamaya eklenir)."""
+def resolve(spec, ask=None):
+    """Sahnelerdeki "stock" sorgularını gerçek videoyla doldur. ask verilirse adaylar arasından yapay zekâ seçer.
+    Dönen: kaynak satırları (açıklamaya eklenir)."""
     if not available():
         if any(sc.get("stock") for sc in spec.get("scenes", [])):
             print("stok video atlandı: PEXELS_KEY yok (sahneler görselle üretilecek)")
         return []
-    credits = []
+    todo = []
     for sc in spec.get("scenes", []):
         q = str(sc.get("stock") or "").strip()
         if not q or sc.get("frames") or sc.get("type") not in ("illus", "hook", "outro"):
             continue
         try:
-            got = frames_for(q, float(sc.get("dur", 4)))
+            todo.append((sc, search(q, float(sc.get("dur", 4)))))
+        except Exception as e:
+            print(f"stok video aranamadı ({q}): {type(e).__name__}: {str(e)[:120]}")
+    credits = []
+    for (sc, cands), k in zip(todo, choose(todo, ask)):
+        q = sc["stock"]
+        if k is None:
+            if cands:
+                print(f"stok video uygun değil, görsele dönülüyor: {q}")
+            continue
+        try:
+            got = frames_for(q, float(sc.get("dur", 4)), cands[k])
         except Exception as e:
             print(f"stok video alınamadı ({q}): {type(e).__name__}: {str(e)[:120]}")
             got = None

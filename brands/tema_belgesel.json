@@ -3,7 +3,7 @@
   "name": "",
   "tagline": "",
   "cta": "",
-  "desc": "sinema belgeseli: doğal ışık, sıcak-soğuk renk ayarı, film greni, koyu vinyet, sade beyaz yazı",
+  "desc": "sinema belgeseli: gerçek çekimler, yavaş çapraz geçişler, sinema şeritleri, serif yazı, sıcak renk ayarı, film greni",
   "colors": {
     "bg": "#0A0908",
     "grid": "#E8DCC8",
@@ -16,20 +16,21 @@
     "blue": "#8FB3D9"
   },
   "fonts": {
-    "display": "assets/fonts/Poppins-Light.ttf",
+    "display": "assets/fonts/Lora-Variable.ttf",
     "mono": "assets/fonts/DejaVuSansMono-Bold.ttf"
   },
   "theme": {
     "bg": "black",
     "frame": false,
     "post": {
-      "vignette": 0.6,
-      "grain": 0.08
+      "vignette": 0.7,
+      "grain": 0.1
     },
     "d3": {
       "mat": "std",
       "bloom": 0.35
-    }
+    },
+    "cinema": true
   },
   "img_style": "cinematic documentary film still, shot on ARRI Alexa with anamorphic lens, natural light, shallow depth of field, muted filmic color grade, subtle film grain, photorealistic, no text"
 }

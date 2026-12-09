@@ -1,0 +1,68 @@
+from fabrika import standartlar as S, kalite_kontrol as K, main as M, ideas, spec as SP
+
+
+def _spec(brand):
+    return {"brand_id": brand, "scenes": [{"type": "hook", "dur": 3, "lines": ["Ay neden", "*uzaklaşıyor?*"], "say": "Ay neden uzaklaşıyor?"},
+                                          {"type": "illus", "dur": 7.5, "prompt": "ocean waves at night on rocks"},
+                                          {"type": "outro", "dur": 3, "text": "Son."}]}
+
+
+def test_cinema_allows_longer_shots_and_quiet_rhythm():
+    assert S.sinema(_spec("tema_belgesel")) and not S.sinema(_spec("hat_atolyesi"))
+    ids = lambda sp: [b["id"] for b in S.kontrol_spec(sp) if b["durum"] == "basarisiz"]
+    assert "cekim_suresi" not in ids(_spec("tema_belgesel"))
+    assert "cekim_suresi" in ids(_spec("hat_atolyesi"))
+    k = S.kinetik({"ritim": "sinema"})
+    assert k["zoom"] == 0 and k["flas"] == 0 and k["sarsinti_px"] == 0 and k["sfx_vurus"] == 0
+    assert S.ritim_sec("sinema", None) != "sinema"          # senarist sinema ritmini kendisi seçemez; markadan gelir
+
+
+def test_gate_downgrades_motion_rules_in_cinema(monkeypatch, tmp_path):
+    f = tmp_path / "v.mp4"; f.write_bytes(b"x")
+    monkeypatch.setattr(K, "probe", lambda p: dict(duration=30.0, width=1080, height=1920, fps=30.0, vcodec="h264", acodec="aac", has_audio=False))
+    monkeypatch.setattr(K, "motion", lambda p: [(t / 10, 0.2) for t in range(300)])      # sakin gerçek çekim
+    monkeypatch.setattr(K, "cuts", lambda p: [5.0, 10.0, 15.0, 20.0, 25.0])
+    monkeypatch.setattr(K, "first_last_mae", lambda p, d: None)
+    bad = lambda r: {x["id"] for x in r["sonuclar"] if x["durum"] == "basarisiz"}
+    assert "kamera_hareketi" in bad(K.olc(str(f), _spec("hat_atolyesi")))
+    assert not bad(K.olc(str(f), _spec("tema_belgesel"))) & K.HAREKET_KURALLARI
+
+
+def test_belgesel_slots():
+    ch = {"belgesel": {"enabled": True, "slots": [1, 3]}}
+    assert [M.belgesel_due(ch, n) for n in range(5)] == [False, True, False, True, False]
+    assert not M.belgesel_due(ch, 1, haber={"url": "x"}) and not M.belgesel_due(ch, 1, fragman={"id": 1})
+    assert not M.belgesel_due({}, 1)
+    idea = {"spec": {"scenes": []}}
+    M._belgesel(idea, True)
+    assert idea["spec"]["voice_style"] == "belgesel" and idea["belgesel"]
+
+
+def test_cinema_note_only_when_on():
+    ideas.CINEMA[0] = False
+    assert ideas._cinema_note() == ""
+    ideas.CINEMA[0] = True
+    assert '"stock"' in ideas._cinema_note()
+    ideas.CINEMA[0] = False
+
+
+def test_critique_keeps_stock_frames_and_voice(monkeypatch):
+    sp = SP.validate({"brand_id": "tema_belgesel", "scenes": [
+        {"type": "hook", "dur": 3, "lines": ["Ay neden", "*uzaklaşıyor?*"], "prompt": "a full moon rising over the ocean", "stock": "full moon ocean",
+         "frames": ["./_photos/v_1/0001.jpg"], "fps_v": 30, "bg_src": "./_photos/v_1/0001.jpg"},
+        {"type": "illus", "dur": 4, "prompt": "ocean waves crashing on rocks", "stock": "ocean waves rocks", "frames": ["./_photos/v_2/0001.jpg"], "fps_v": 30},
+        {"type": "outro", "dur": 3, "text": "Son."}]})
+    sp["voice_style"] = "belgesel"
+    sent = {}
+    def ask(prompt, image=None):
+        sent["p"] = prompt
+        return ('{"ok": false, "score": 6, "weak": ["x"], "fixes": ["y"], "scenes": ['
+                '{"type":"hook","dur":3,"lines":["Ay neden","*uzaklaşıyor?*"],"prompt":"a full moon rising over the ocean","stock":"full moon ocean"},'
+                '{"type":"illus","dur":4,"prompt":"a museum fossil seashell","stock":"fossil shell museum"},'
+                '{"type":"outro","dur":3,"text":"Son."}]}')
+    monkeypatch.setattr(ideas, "_ask", ask)
+    fixed, _ = ideas.critique(sp, "x.jpg")
+    assert '"frames"' not in sent["p"]                                # kare listeleri denetçiye gitmez
+    assert fixed["voice_style"] == "belgesel"
+    assert fixed["scenes"][0]["frames"] == ["./_photos/v_1/0001.jpg"] and fixed["scenes"][0]["bg_src"].endswith("0001.jpg")
+    assert "frames" not in fixed["scenes"][1]                          # sorgusu değişti: yeniden aranacak

@@ -18,9 +18,10 @@ def _split_at(sc):
 
 
 def split_long(spec):
-    out, n = [], 0
+    from .standartlar import sinema
+    out, n, cin = [], 0, sinema(spec)
     for sc in spec["scenes"]:
-        if sc.get("type") not in ("s3d", "illus") or float(sc.get("dur", 0)) <= MAX_SHOT or sc.get("shot"):
+        if sc.get("type") not in ("s3d", "illus") or float(sc.get("dur", 0)) <= MAX_SHOT or sc.get("shot") or (cin and sc.get("frames")):
             out.append(sc)
             continue
         cut = _split_at(sc)

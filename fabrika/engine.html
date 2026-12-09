@@ -35,7 +35,7 @@ function placeMascot(hero) {   // en az çakışan aday köşe (sağ üst güven
 const RL = () => LOOK === 'realistic';
 const ease = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10) }, esin = x => .5 - .5 * Math.cos(Math.PI * clamp(x));   // sinematik yumuşatma
 
-const disp = s => `800 ${s}px HADisplay, sans-serif`, mono = s => `700 ${s}px HAMono, monospace`;
+const disp = s => `${CINE() ? 500 : 800} ${s}px HADisplay, sans-serif`, mono = s => `700 ${s}px HAMono, monospace`;
 
 async function init(spec) {
   S = spec; B = spec.brand; P = B.colors; LOOK = [S.look, (B.theme || {}).look, 'realistic'].find(v => v === 'classic' || v === 'realistic');
@@ -127,6 +127,12 @@ function richLine(str, x, y, font, align, prog, hlCol, baseCol, limX) {
 const LABELS = { tr: { drawing: 'TEKNİK ÇİZİM', scale: 'ÖLÇEK 1:1', section: 'KESİT' }, en: { drawing: 'TECHNICAL DRAWING', scale: 'SCALE 1:1', section: 'SECTION' } };
 const LBL = () => LABELS[(S && S.lang) || 'tr'] || LABELS.tr;
 const TH = () => (B && B.theme) || {};
+// Sinema/belgesel modu (marka theme.cinema, 9 Ara): gerçek çekim, çapraz geçiş, sinema şeritleri, serif altyazı, darbe/toz/punch-in yok.
+function CINE() { try { return !!TH().cinema } catch (e) { return false } }
+const XF = .7, BAR = 128;   // çapraz geçiş süresi (sn), sinema şeridi yüksekliği (px)
+function cover(im, alpha, z = 1) { if (!im) return; const s = Math.max(W / im.width, H / im.height) * z, dw = im.width * s, dh = im.height * s;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore() }
+function prevImg(i, u) { const p = S.scenes[i - 1]; if (!p) return null; return (p.frames && ILL[frameSrc(p, p.dur + u)]) || ILL[p.src] || ILL[p.bg_src] || null }
 // Tema arka planları (blueprint dışı): düz poster, siyah belgesel, hologram sahnesi
 function themedBg(t, idx) {
   const th = TH(), k = th.bg; ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
@@ -607,7 +613,7 @@ function chunks(ws) { const out = [], MX = ((S.kalite || {}).altyazi || {}).max_
 // Shorts güvenli alanı: alttaki ~%25'i başlık/kanal adı, sağdaki ~%15'i butonlar kapatır -> altyazı y≈1250, x 70-870
 const CAP_Y = 1392, CAP_X = 470, CAP_W = 800;   // CAP_Y = H*0.725 (standart: dikey %70-%82, alt %10 güvenli alan boş)   // CAP_Y bandın (BAND_TOP..) içinde
 function wordCaps(sc, u, y = CAP_Y) {
-  if (!sc.words || !sc.words.length) return false; sc._ch = sc._ch || chunks(sc.words);
+  if (!sc.words || !sc.words.length) return false; if (CINE()) return cineCaps(sc, u, y); sc._ch = sc._ch || chunks(sc.words);
   const ch = sc._ch.find(c => u >= c[0][0] - .08 && u < (c[c.length - 1][1] + .35)) || null; if (!ch) return true;
   ctx.save(); ctx.font = disp(74); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
   const txt = ch.map(w => w[2]), gap = () => parseInt(ctx.font.match(/(\d+)px/)[1]) * .5, ws = txt.map(t => ctx.measureText(t).width + gap()); let tot = ws.reduce((a, b) => a + b, 0), sz = 74;
@@ -667,14 +673,18 @@ function frameSrc(sc, u) {
   return sc.frames[m < n ? m : p - m];   // klip sahneden kısaysa ileri-geri oynar (sıçrama yok)
 }
 const VF = new Map();
+async function loadF(src) {
+  if (!src || ILL[src]) return; const im = new Image(); im.src = src; try { await im.decode(); ILL[src] = im; VF.set(src, 1) } catch (e) { return }
+  while (VF.size > 8) { const old = VF.keys().next().value; VF.delete(old); if (!S.scenes.some(s => s.src === old || s.bg_src === old)) delete ILL[old] }
+}
 window.prep = async t => {
   let i = 0; while (i < S.scenes.length - 1 && t >= T[i + 1]) i++;
-  const sc = S.scenes[i]; if (!sc || !sc.frames) return;
-  const src = frameSrc(sc, t - T[i]); if (ILL[src]) return;
-  const im = new Image(); im.src = src; try { await im.decode(); ILL[src] = im; VF.set(src, 1) } catch (e) { return }
-  if (VF.size > 6) { const old = VF.keys().next().value; VF.delete(old); if (!S.scenes.some(s => s.src === old)) delete ILL[old] }
+  const sc = S.scenes[i], u = t - T[i]; if (!sc) return;
+  if (sc.frames) await loadF(frameSrc(sc, u));
+  const p = S.scenes[i - 1]; if (CINE() && p && p.frames && u < XF && !sc.shot) await loadF(frameSrc(p, p.dur + u));   // çapraz geçiş: önceki çekim akmaya devam eder
 };
 function sIllus(sc, u, i) {
+  if (CINE()) return sCine(sc, u, i);
   const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src], f = clamp(u / sc.dur), fade = i === 0 || sc.shot === 2 ? 1 : eo(seg(u, 0, .35));
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (im) {
@@ -692,6 +702,35 @@ function sIllus(sc, u, i) {
   const g = ctx.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); ctx.fillStyle = g; ctx.fillRect(0, H * .55, W, H * .45);
   if (sc.caption) { if (sc.words) topTag(sc.caption, u); else caption(sc.caption, u) }
   wordCaps(sc, u);
+}
+// sinema sahnesi: önceki çekimden çapraz geçiş, yavaş itme (gerçek çekimde konu zaten hareketli), toz/punch-in/el kamerası yok
+function sCine(sc, u, i) {
+  const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src] || ILL[sc.bg_src], e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const xf = i > 0 && !sc.shot ? eo(clamp(u / XF)) : 1;
+  if (xf < 1) cover(prevImg(i, u), 1, 1.06);
+  if (im) { const amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
+    const s = Math.max(W / im.width, H / im.height) * (z + .02), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
+    const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
+    ctx.save(); ctx.globalAlpha = xf; ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore() }
+  else { ctx.save(); ctx.globalAlpha = xf; bg(T[i] + u, i); ctx.restore() }
+  const g = ctx.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, H * .6, W, H * .4);
+  if (sc.caption) cineTag(sc.caption, u);
+  wordCaps(sc, u);
+}
+// bölüm başlığı: kutusuz, harf aralıklı küçük büyük harf, şeridin hemen altında
+function cineTag(lines, u) { const t = lines.map(plain).join(' ').toLocaleUpperCase('tr'); ctx.save(); ctx.globalAlpha = .9 * eo(seg(u, .3, 1.1)) * (1 - eo(seg(u, 3.2, 3.8)));
+  ctx.font = disp(34); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; try { ctx.letterSpacing = '6px' } catch (e) {}
+  ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 18; ctx.fillStyle = P.white; ctx.fillText(t, 540, BAR + 90, 940);
+  ctx.globalAlpha *= .7; ctx.fillStyle = P.amber; ctx.fillRect(540 - 28, BAR + 122, 56, 2); ctx.restore() }
+// sinema altyazısı: plaka ve zıplama yok; serif, beyaz, söylenmemiş kelimeler soluk
+function cineCaps(sc, u, y) {
+  sc._ch = sc._ch || chunks(sc.words); const ch = sc._ch.find(c => u >= c[0][0] - .08 && u < (c[c.length - 1][1] + .35)) || null; if (!ch) return true;
+  const txt = ch.map(w => w[2]).join(' '); let sz = 60; ctx.save(); ctx.font = disp(sz); while (ctx.measureText(txt).width > 860 && sz > 40) { sz -= 2; ctx.font = disp(sz) }
+  const app = eo(seg(u, ch[0][0] - .1, ch[0][0] + .2)); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 22;
+  const gap = ctx.measureText(' ').width; let x = 540 - ctx.measureText(txt).width / 2;
+  for (const w of ch) { ctx.globalAlpha = app * (u >= w[0] ? 1 : .55); ctx.fillStyle = P.white; ctx.fillText(w[2], x, y); x += ctx.measureText(w[2]).width + gap }
+  ctx.restore(); return true;
 }
 const SC = { hook: sHook, diagram: sDiagram, compare: sCompare, steps: sSteps, fact: sFact, outro: sOutro };
 const needs3d = sc => sc.type === 's3d' || ((sc.type === 'hook' || sc.type === 'outro') && !!(sc.objects && sc.objects.length));
@@ -753,6 +792,6 @@ function kinetik(t) {
   const fa = clamp(K.flas * beat * g + K.sahne_basi_flas * k1 * g, 0, .75);
   if (fa > .004) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,236,200,${fa})`; ctx.fillRect(0, 0, W, H); ctx.restore() }
 }
-function draw0(t) { draw1(t); kinetik(t) }
+function draw0(t) { draw1(t); kinetik(t); if (CINE()) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, BAR); ctx.fillRect(0, H - BAR, W, BAR); ctx.restore() } }   // sinema şeritleri
 window.init = init; window.draw = draw;
 </script>
