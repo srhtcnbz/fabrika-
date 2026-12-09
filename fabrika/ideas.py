@@ -199,6 +199,9 @@ def _cinema_note():
         return ""
     return """
 BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinematik, belgesel film gibi"):
+- KONU SEÇİMİ: gerçek çekimi bol bulunan bir konu seç (okyanus ve dalgalar, fırtına ve şimşek, volkan, çöl, buzul, orman, gece göğü,
+  şehir, insan eli ve yüz, mikroskop altı, hayvanların yaygın türleri). Stok arşivde bulunmayacak tek bir nadir tür, kişi, yer ya da olay
+  üzerine kurulu konu SEÇME (9 Ara: "mavi balina" ve "Pando ormanı" hiç bulunamadı, sahneler yanlış balina ve sıradan ormanla doldu).
 - Sahneler GERÇEK stok video çekimleriyle oynatılır. Her hook, illus ve outro sahnesine "stock" alanı ekle: Pexels'te dikey (portrait) olarak
   kolayca bulunabilecek GERÇEK bir çekimi anlatan 2-4 İngilizce kelime (ör. "humpback whale underwater", "lightning storm night sky",
   "ancient stone ruins aerial", "scientist microscope laboratory"). Yine de "prompt" da ver (çekim bulunamazsa yedek görsel).
@@ -206,7 +209,8 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
   antik kalıntı, laboratuvar, teleskop). Her "stock" o sahnede söyleneni göstersin.
 - Yalnız hook, illus ve outro kullan: s3d, diagram, compare, steps, fact KULLANMA. 5-7 sahne, sahneler 4-7 sn (gerçek çekim uzun plan taşır).
 - Seslendirme bir belgesel anlatıcısı gibi: sakin, akıcı, her sahnede tek fikir, kısa cümleler; espri ve ünlem yok. Kanca yine soru kalıbında.
-- caption'lar kısa bölüm başlığı gibi (2-4 kelime). "ritim": "sakin".
+- caption'lar kısa bölüm başlığı gibi (2-4 kelime); sahnede bir rakam söyleniyorsa caption o rakam olsun (ör. "180 ton", "Yılda 3,8 cm"):
+  stok çekim rakamı gösteremez, ekrandaki başlık gösterir. "ritim": "sakin".
 """
 
 
