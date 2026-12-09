@@ -112,7 +112,9 @@ def first_last_mae(path, duration):
 
 
 # ------------------------------------------------------------------ değerlendirme
-HAREKET_KURALLARI = {"ilk_kare_hareket", "saniye_hareket", "kamera_hareketi", "merak_dongusu", "doruk", "ses_vurus", "sahne_cesitliligi"}
+# cekim_suresi: sinemada sahneler çapraz geçişle bağlanır, kesim dedektörü geçişi görmez ("ort çekim 7.8 sn" sayıyordu, 9 Ara önizleme).
+# Sahne başına süre tavanı spec denetiminde (standartlar.kontrol_spec, SINEMA_CEKIM_MAX_S) zorunlu kalır.
+HAREKET_KURALLARI = {"ilk_kare_hareket", "saniye_hareket", "kamera_hareketi", "merak_dongusu", "doruk", "ses_vurus", "sahne_cesitliligi", "cekim_suresi"}
 
 
 def _sonuc(id_, ok, deger, esik, mesaj=""):

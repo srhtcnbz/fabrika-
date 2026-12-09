@@ -26,6 +26,7 @@ def test_gate_downgrades_motion_rules_in_cinema(monkeypatch, tmp_path):
     bad = lambda r: {x["id"] for x in r["sonuclar"] if x["durum"] == "basarisiz"}
     assert "kamera_hareketi" in bad(K.olc(str(f), _spec("hat_atolyesi")))
     assert not bad(K.olc(str(f), _spec("tema_belgesel"))) & K.HAREKET_KURALLARI
+    assert "cekim_suresi" in K.HAREKET_KURALLARI
 
 
 def test_belgesel_slots():
