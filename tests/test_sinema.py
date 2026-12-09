@@ -34,6 +34,7 @@ def test_belgesel_slots():
     assert [M.belgesel_due(ch, n) for n in range(5)] == [False, True, False, True, False]
     assert not M.belgesel_due(ch, 1, haber={"url": "x"}) and not M.belgesel_due(ch, 1, fragman={"id": 1})
     assert not M.belgesel_due({}, 1)
+    assert all(M.belgesel_due({"belgesel": {"enabled": True, "slots": "all"}}, n) for n in range(6))
     idea = {"spec": {"scenes": []}}
     M._belgesel(idea, True)
     assert idea["spec"]["voice_style"] == "belgesel" and idea["belgesel"]

@@ -550,7 +550,8 @@ def belgesel_due(ch, made, haber=None, fragman=None):
     """9 Ara (Serhat: "daha sinematik, belgesel film gibi"): günün belirli sıradaki videoları (belgesel.slots, 0 tabanlı) sinematik belgesel.
     Haber ve fragman videoları kendi biçiminde kalır. Aynı gün, aynı saatler: izlenme farkı tarzdan gelir (perf_table'da 'belgesel' sütunu)."""
     b = ch.get("belgesel") or {}
-    return bool(b.get("enabled")) and not haber and not fragman and made in (b.get("slots") or [])
+    slots = b.get("slots") or []
+    return bool(b.get("enabled")) and not haber and not fragman and (slots == "all" or made in slots)
 
 
 def _belgesel(idea, cin):

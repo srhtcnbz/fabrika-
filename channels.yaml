@@ -37,7 +37,7 @@ channels:
       - {name: "Sporun Bilimi", desc: "Sporun fiziği, rekorlar ve karşılaştırmalar: falso neden döner, en hızlı şut, maratonun sırrı. Maç görüntüsü, kulüp/lig logosu, gerçek sporcu yüzü YOK; anonim sporcu ve 3D canlandırma.", keys: ["futbol", "gol", "şut", "falso", "maraton", "basketbol", "smaç", "rekor", "sporcu", "olimpiyat", "koşu", "atlet", "top "]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
       - {name: "Yapay Zekâ Gündemi", desc: "Yapay zekâ şirketlerinin RESMÎ duyuruları: yeni model, ürün, özellik. Yalnız ai_haber.py seçer; kendiliğinden bu seriyi seçme.", keys: ["duyurdu", "yapay zekâ", "yapay zeka", "yeni modeli"]}
-    belgesel: {enabled: true, slots: [1, 3]}   # 9 Ara (Serhat: "daha sinematik, belgesel film gibi"): günün 2. ve 4. videosu sinematik belgesel (gerçek Pexels çekimi); perf_table'da [belgesel] ile karşılaştır
+    belgesel: {enabled: true, slots: all}   # 9 Ara (Serhat): önce günün 2. ve 4. videosu ([1, 3]), aynı akşam "tamamen belgesel tarzına geçelim" -> tüm videolar sinematik belgesel (gerçek Pexels çekimi); haber/fragman hariç
     ai_haber: {enabled: true, after: 1, until: "2026-12-14"}   # 6 Ara: günde en fazla 1 resmî yapay zekâ duyurusu videosu (günün 2. videosundan itibaren); 7 gün deneme, sonra diğer serilerle karşılaştır
     series_test: ["Sporun Bilimi", "Ya Böyle Olsaydı?", "Tarihin Gizemleri", "Hayvanlar Alemi"]   # 2. kanal adayları: her biri 3 video alana kadar öncelikli (28 Kas), sonra izlenmeleri karşılaştırılır
     fragman:                     # 29 Kas: uzun videodan önce ~1 dk fragman A/B (2 konu x 2 tarz); kazanan konunun uzun videosu yapılır
