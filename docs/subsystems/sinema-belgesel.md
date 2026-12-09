@@ -13,7 +13,7 @@ sources:
   - code: fabrika/ideas.py
   - code: tests/test_stock.py
   - code: tests/test_sinema.py
-verified_at: 38e3b36
+verified_at: f9b1f9f
 ---
 
 # Sinematik belgesel modu
@@ -33,7 +33,7 @@ Serhat'ın isteği (8-9 Ara): "daha sinematik, daha belgesel film gibi". Belgese
 
 ## Sinema görünümü (`theme.cinema`)
 
-Sahneler arası 0,7 sn çapraz geçiş (önceki çekim akmaya devam eder), üst/alt 128 px sinema şeridi, Lora serif yazı (ağırlık 500),
+Sahneler arası 1 sn yumuşak (smoothstep) çapraz geçiş: önceki çekim kendi kamera hareketiyle akmaya devam eder (`cineShot`), üst/alt 128 px sinema şeridi, Lora serif yazı (ağırlık 500),
 plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıklı bölüm başlığı. Punch-in, toz, el kamerası, darbe zoom, flaş yok;
 `sinema` ritmi 64 bpm, SFX vuruşu yok. Uzun gerçek çekim ikiye bölünmez (`shots.split_long`).
 
@@ -48,6 +48,10 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > Kod bunları geri koyar; sorgusu (`stock`) değişmeyen sahne aynı videoyu korur, değişen yeniden aranır. Kare listeleri denetçiye gönderilmez.
 
 > ⚠️ `engine.html` içinde sinema yardımcısının adı `CINE()`: `C` adı 3D kodda yerel değişken olarak kullanılıyor (gölgelenme hatası).
+
+> ⚠️ Geçişte önceki çekimi başka bir ölçekle çizmek ilk karede zıplama yapar (9 Ara, Serhat fark etti; kare farkı 3,6 → 11).
+> Önceki çekimi `cineShot(p, p.dur + u)` ile, kendi hareketinin son konumunda çiz; kinetik katmanın sahne başı itmesi sinemada kapalı.
+> Ease-out geçiş de ilk karede sıçratır: smoothstep kullan. Kare indeksinde `+1e-4` şart (3,8333×30 = 114,999 → aynı kare iki kez, takılma).
 
 ## Ölçüm
 
