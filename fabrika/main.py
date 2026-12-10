@@ -687,5 +687,33 @@ def ozet():
         print("SAHNE", i, sc.get("type"), sc.get("dur"), sc.get("stock"), "gecmis" if sc.get("gecmis") else "", "|", sc.get("say") or sc.get("lines") or sc.get("text"))
 
 
+def stok_ara():
+    """Elle stok seçimi için aday kartı (10 Ara): STOK_Q='sorgu1;sorgu2;...' -> her sorgu için 6 aday karesi, Pexels kimlikleriyle.
+    'logs' release'ine stok_ara.jpg yüklenir; seçilen kimlik vitrinde "stock": "pexels:<id>" olarak yazılır."""
+    import subprocess, tempfile as _tf, requests as _rq
+    from PIL import Image, ImageDraw
+    from . import stock
+    qs = [q.strip() for q in os.environ.get("STOK_Q", "").split(";") if q.strip()]
+    rows, d = [], _tf.mkdtemp()
+    for qi, q in enumerate(qs):
+        r = _rq.get(stock.API, headers={"Authorization": stock.KEY}, timeout=60, params={"query": q, "orientation": "portrait", "per_page": 15})
+        vids = [v for v in r.json().get("videos", []) if stock._file(v)][:6]
+        row = []
+        for k, v in enumerate(vids):
+            p = f"{d}/{qi}_{k}.jpg"
+            open(p, "wb").write(_rq.get(v["image"], timeout=60).content)
+            im = Image.open(p).convert("RGB"); im = im.resize((240, int(im.height * 240 / im.width))).crop((0, 0, 240, 427))
+            ImageDraw.Draw(im).rectangle([0, 0, 240, 26], fill=(0, 0, 0)); ImageDraw.Draw(im).text((4, 6), f"{qi + 1}-{k + 1} {v['id']} {int(v.get('duration', 0))}s", fill=(255, 230, 0))
+            row.append(im)
+            print("STOK", qi + 1, k + 1, v["id"], v.get("duration"), q, (v.get("url") or "")[-70:])
+        rows.append(row)
+    sheet = Image.new("RGB", (240 * 6, 427 * max(1, len(rows))), (0, 0, 0))
+    for r_, row in enumerate(rows):
+        for c, im in enumerate(row):
+            sheet.paste(im, (c * 240, r_ * 427))
+    out = os.path.abspath("stok_ara.jpg"); sheet.save(out, quality=80)
+    subprocess.run(["gh", "release", "upload", "logs", out, "-R", os.environ.get("GITHUB_REPOSITORY", ""), "--clobber"], check=False)
+
+
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table, "ozet": ozet}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table, "ozet": ozet, "stok_ara": stok_ara}[sys.argv[1]]()

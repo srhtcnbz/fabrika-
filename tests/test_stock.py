@@ -117,3 +117,24 @@ def test_choose_collects_rescue(tmp_path, monkeypatch):
     rescue = {}
     out = stock.choose([({"stock": "a b"}, c)], lambda *a, **k: '{"secim": [0], "yeni": {"1": "car headlights rain"}}', rescue)
     assert out == [None] and rescue == {0: "car headlights rain"}
+
+
+def test_manual_pexels_id_skips_chooser(monkeypatch):
+    monkeypatch.setattr(stock, "KEY", "x")
+    monkeypatch.setattr(stock, "by_id", lambda vid, need: [(dict(_v(9, []), id=int(vid)), {"link": "l"})])
+    monkeypatch.setattr(stock, "search", lambda q, need, n=4: stock.by_id(q.split(":")[1], need) if q.startswith("pexels:") else [(_v(9, []), {"link": "q"})] * 2)
+    seen = []
+    def ask(prompt, image=None):
+        seen.append(prompt)
+        return '{"secim": [2]}'
+    items = [({"stock": "pexels:123"}, stock.search("pexels:123", 4)), ({"stock": "ocean"}, stock.search("ocean", 4))]
+    monkeypatch.setattr(stock, "_sheet", lambda rows, path: path)
+    class R:
+        content = b""
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def raise_for_status(self): pass
+    monkeypatch.setattr(stock.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr("builtins.open", lambda *a, **k: __import__("io").BytesIO())
+    assert stock.choose(items, ask) == [0, 1]
+    assert len(seen) == 1 and "pexels:123" not in seen[0] and "YER:" in seen[0]
