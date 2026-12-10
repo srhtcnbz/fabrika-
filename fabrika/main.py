@@ -640,5 +640,52 @@ def _uzun():
     uzun.run()
 
 
+def ozet():
+    """İnceleme kartı (10 Ara): son kuyruk videosundan 16 kare + ses spektrogramı + sahne listesi, tek görsel. 'logs' release'ine
+    ozet.jpg olarak yüklenir (şifresiz: yalnız yayına hazırlanan videonun kareleri). Videolar şifreli olduğu için dışarıdan izlenemiyordu."""
+    import re, subprocess, subprocess as _sp, tempfile as _tf, wave as _wave
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from .publish_yt import _ffmpeg
+    q = [it for it in storage.load_queue() if it.get("video_key")]
+    want = os.environ.get("OZET_ID", "")
+    it = next((x for x in q if x["id"] == want), None) if want else max(q, key=lambda x: x.get("created", ""))
+    d = _tf.mkdtemp()
+    src = storage.get_file(it["video_key"])
+    ff = _ffmpeg()
+    dur = float(re.search(r"Duration: (\d+):(\d+):([\d.]+)", _sp.run([ff, "-i", src], capture_output=True, text=True).stderr).groups()[2]) + 0.0
+    tiles = []
+    for k in range(16):
+        t = 0.15 + k * (dur - 0.3) / 15
+        p = f"{d}/f{k}.jpg"
+        _sp.run([ff, "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", src, "-frames:v", "1", "-vf", "scale=270:480", p], check=True)
+        im = Image.open(p).convert("RGB"); ImageDraw.Draw(im).text((6, 6), f"{t:.1f}s", fill=(255, 230, 0)); tiles.append(im)
+    _sp.run([ff, "-y", "-v", "error", "-i", src, "-ac", "1", "-ar", "8000", f"{d}/a.wav"], check=True)
+    w = _wave.open(f"{d}/a.wav"); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16) / 32767
+    W_ = 270 * 8
+    spec = Image.new("RGB", (W_, 300), (10, 10, 10)); dr = ImageDraw.Draw(spec)
+    hop = max(1, len(x) // W_)
+    for c in range(W_):
+        seg = x[c * hop:(c + 1) * hop]
+        if len(seg) < 64:
+            continue
+        mag = np.abs(np.fft.rfft(seg[:256] * np.hanning(min(256, len(seg[:256])))))[:128]
+        for r, v in enumerate(mag):
+            g = int(min(255, 40 * np.log1p(v * 20)))
+            dr.point((c, 299 - r * 2), fill=(g, g // 2, 255 - g)); dr.point((c, 298 - r * 2), fill=(g, g // 2, 255 - g))
+    tc = 0.0
+    for sc in (it.get("spec") or {}).get("scenes", [])[:-1]:
+        tc += float(sc.get("dur", 0)); dr.line([(tc / dur * W_, 0), (tc / dur * W_, 299)], fill=(255, 0, 0))
+    sheet = Image.new("RGB", (W_, 960 + 300), (0, 0, 0))
+    for k, im in enumerate(tiles):
+        sheet.paste(im, ((k % 8) * 270, (k // 8) * 480))
+    sheet.paste(spec, (0, 960))
+    out = os.path.abspath("ozet.jpg"); sheet.save(out, quality=82)
+    subprocess.run(["gh", "release", "upload", "logs", out, "-R", os.environ.get("GITHUB_REPOSITORY", ""), "--clobber"], check=False)
+    print("ÖZET", it["id"], it.get("status"), it.get("title"), f"{dur:.1f} sn", "puan", it.get("score"))
+    for i, sc in enumerate((it.get("spec") or {}).get("scenes", [])):
+        print("SAHNE", i, sc.get("type"), sc.get("dur"), sc.get("stock"), "gecmis" if sc.get("gecmis") else "", "|", sc.get("say") or sc.get("lines") or sc.get("text"))
+
+
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table, "ozet": ozet}[sys.argv[1]]()
