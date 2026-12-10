@@ -710,7 +710,13 @@ function cineShot(sc, u, alpha) {
   const e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in', amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
   const s = Math.max(W / im.width, H / im.height) * (z + .02), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
   const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore(); return true;
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (sc.gecmis) {   // anlatılan geçmiş: sepya, hafif kontrast, kare kare ışık titremesi ve görüntü kayması (eski projeksiyon)
+    const fr = Math.floor((T[S.scenes.indexOf(sc)] + u) * 24), n = Math.sin(fr * 12.9898) * 43758.5453 % 1;
+    ctx.filter = `sepia(.8) contrast(1.1) brightness(${(.9 + .06 * Math.abs(n)).toFixed(3)}) saturate(.8)`;
+    ctx.translate(0, 2 * Math.sin(fr * 2.7));
+  }
+  ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore(); return true;
 }
 function sCine(sc, u, i) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);

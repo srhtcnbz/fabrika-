@@ -28,8 +28,136 @@ def _lowpass(x, a):
     return np.convolve(x, k / k.sum(), mode="same")
 
 
+# ---- sinema/belgesel müziği (10 Ara, Serhat: "beni o eski anlatılan zamana götürmesi lazım"): elektronik pad/kick yerine
+# konunun coğrafyası ve çağına göre makam/dizi, telli çalgı (mızrap), ney benzeri üflemeli, dem (sürekli bas) ve def. Geçişte ses YOK.
+DIZILER = {                       # yarım ton aralıkları
+    "dogu":  [0, 1, 4, 5, 7, 8, 10],      # Hicaz: Türk, Tatar, Orta Asya, Orta Doğu, Osmanlı
+    "antik": [0, 2, 3, 5, 7, 9, 10],      # Dorian: Antik Yunan, Roma, Mısır, Mezopotamya
+    "bati":  [0, 2, 3, 5, 7, 8, 10],      # Aeolian: Orta Çağ Avrupa, kaleler, şövalyeler
+    "doga":  [0, 3, 5, 7, 10],            # minör pentatonik: doğa, hayvanlar, okyanus, uzay
+    "modern": [0, 3, 5, 7, 10],           # bilim, teknoloji, günümüz
+}
+CALGI = {   # (melodi çalgısı, def var mı)
+    "dogu": ("mizrap", True), "antik": ("nefes", True), "bati": ("mizrap", False), "doga": ("nefes", False), "modern": ("mizrap", False)}
+
+
+def _mizrap(f, dur, bright=1.0):
+    """Telli çalgı (ud/saz/lavta benzeri): harmonikler, üst harmonikler daha hızlı söner, hafif inharmonisite + mızrap vuruşu."""
+    t = np.arange(int(dur * SR)) / SR
+    out = np.zeros_like(t)
+    for k in range(1, 11):
+        fk = f * k * (1 + 0.0004 * k * k)
+        if fk > SR / 2.2:
+            break
+        out += (bright / k ** 0.9) * np.sin(2 * np.pi * fk * t + k) * np.exp(-t * (1.6 + 0.9 * k))
+    att = np.minimum(1, t / 0.003)
+    click = np.random.default_rng(int(f)).standard_normal(len(t)) * np.exp(-t * 180) * 0.15
+    return (out * att + click) * 0.5
+
+
+def _nefes(f, dur):
+    """Üflemeli (ney/kaval benzeri): yumuşak giriş, gecikmeli vibrato, nefes sesi."""
+    t = np.arange(int(dur * SR)) / SR
+    vib = 1 + 0.006 * np.sin(2 * np.pi * 5.2 * t) * np.minimum(1, np.maximum(0, t - 0.3) / 0.4)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    env = np.minimum(1, t / 0.18) * np.minimum(1, np.maximum(0, dur - t) / 0.35)
+    breath = _lowpass(np.random.default_rng(int(f) + 1).standard_normal(len(t)), 0.35) * 0.25
+    return (np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * np.sin(3 * ph) + breath) * env * 0.45
+
+
+def _dem(f, n, swell=2.5):
+    """Sürekli bas (dem): kök + beşli, yavaş nefes alan, koyu tını."""
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for base, g in ((f, 1.0), (f * 1.5, 0.45)):
+        for k in range(1, 7):
+            out += g / k * np.sin(2 * np.pi * base * k * t + k)
+    out = _lowpass(out, 0.05) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.11 * t))
+    return out * np.minimum(1, t / swell) * 0.35
+
+
+def _def(kind):
+    """Def/bendir: 'düm' (alçak, yuvarlak) ya da 'tek' (kenar, kuru)."""
+    L = int(0.5 * SR)
+    t = np.arange(L) / SR
+    rng = np.random.default_rng(7 if kind == "dum" else 9)
+    if kind == "dum":
+        return (np.sin(2 * np.pi * (62 + 40 * np.exp(-t * 25)) * t) * np.exp(-t * 7) + 0.2 * _lowpass(rng.standard_normal(L), 0.2) * np.exp(-t * 30)) * 0.7
+    return (rng.standard_normal(L) - _lowpass(rng.standard_normal(L), 0.05)) * np.exp(-t * 45) * 0.25
+
+
+def _reverb(x, sec=1.4, wet=0.3):
+    """Taş salon yankısı: üstel sönen gürültü çekirdeğiyle FFT evrişim."""
+    L = int(sec * SR)
+    ir = np.random.default_rng(3).standard_normal(L) * np.exp(-np.arange(L) / SR * 4.5 / sec)
+    ir = _lowpass(ir, 0.25); ir /= np.abs(ir).sum() / 6
+    m = 1 << int(np.ceil(np.log2(len(x) + L)))
+    y = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m)[:len(x)]
+    return (1 - wet) * x + wet * y
+
+
+def make_cinema(spec, title=""):
+    """Belgesel müziği: spec["muzik"] (dogu/antik/bati/doga/modern) dizisinde ezgi + dem + (varsa) def. Geçiş sesi yok."""
+    durs = [float(s["dur"]) for s in spec["scenes"]]
+    total = sum(durs) + 0.5
+    mood = spec.get("muzik") if spec.get("muzik") in DIZILER else "doga"
+    scale, (calgi, defli) = DIZILER[mood], CALGI[mood]
+    h = int(hashlib.md5(title.encode()).hexdigest(), 16)
+    rng = np.random.default_rng(h % 2**32)
+    root = (h >> 4) % 5 - 2                                   # A etrafında
+    bpm = 62 + (h >> 8) % 10
+    beat = 60 / bpm
+    n = int(total * SR)
+    mix = _dem(_note(root, -2), n)
+    deg = lambda d: root + scale[d % len(scale)] + 12 * (d // len(scale))
+    # ezgi: 4-6 notalık cümleler, aralarında nefes; adımlı yürüyüş, cümle sonu durak (kök/beşli)
+    t, d = 1.2, len(scale)
+    while t < total - 1.0:
+        notes = rng.integers(4, 7)
+        for j in range(notes):
+            ln = float(rng.choice([1, 1, 0.5, 0.5, 2])) * beat if j < notes - 1 else 2 * beat
+            d = int(np.clip(d + rng.choice([-2, -1, -1, 1, 1, 2, 0]), 3, 2 * len(scale) + 2)) if j < notes - 1 else int(rng.choice([len(scale), len(scale) + 4 if len(scale) > 5 else len(scale) + 3]))
+            f = _note(deg(d), 0)
+            seg = _mizrap(f, min(2.5, ln + 1.2)) if calgi == "mizrap" else _nefes(f, ln * 0.95)
+            a = int(t * SR); b = min(n, a + len(seg))
+            if a < n:
+                mix[a:b] += 0.55 * seg[:b - a] * (0.6 + 0.4 * min(1, t / (total * 0.4)))
+            t += ln
+            if t >= total - 1.0:
+                break
+        t += 2 * beat                                             # nefes
+    if defli:                                                     # düm . tek tek | düm düm tek . (yavaş, geride)
+        pat = [("dum", 0), ("tek", 1.5), ("tek", 2), ("dum", 4), ("dum", 5), ("tek", 6)]
+        bar = 8 * beat / 2
+        k = 0
+        while k * bar < total:
+            for kind, off in pat:
+                a = int((k * bar + off * beat / 2) * SR)
+                s = _def(kind); b = min(n, a + len(s))
+                if a < n:
+                    mix[a:b] += (0.5 if kind == "dum" else 0.35) * s[:b - a] * min(1.0, 0.4 + k * 0.15)
+            k += 1
+    mix = _reverb(mix)
+    ramp = int(0.03 * SR)
+    mix[:ramp] *= np.linspace(0, 1, ramp)
+    mix[-ramp:] *= np.linspace(1, 0, ramp)
+    return mix / (np.max(np.abs(mix)) + 1e-9) * 0.6
+
+
 def make(spec, title=""):
     """spec sahne sürelerine göre müzik üretir; wav yolu döndürür."""
+    if standartlar.sinema(spec):
+        try:
+            mix = make_cinema(spec, title)
+            path = f"{tempfile.mkdtemp()}/music.wav"
+            with wave.open(path, "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+                w.writeframes((mix * 32767).astype(np.int16).tobytes())
+            print(f"müzik: belgesel ({spec.get('muzik') or 'doga'})")
+            return path
+        except Exception as e:
+            print(f"belgesel müziği üretilemedi ({type(e).__name__}: {e}), müziksiz devam")
+            return None
     try:
         durs = [float(s["dur"]) for s in spec["scenes"]]
         total = sum(durs) + 0.5
@@ -75,7 +203,7 @@ def make(spec, title=""):
         mix = _lowpass(mix, 0.18)
         # sahne geçişlerinde whoosh (filtrelenmiş gürültü, yükselip alçalan)
         tc = 0.0
-        for d in durs[:-1]:
+        for d in (durs[:-1] if standartlar.kinetik(spec)["sfx_whoosh"] > 0 else []):   # 10 Ara: sinemada geçiş sesi yok
             tc += d
             a, L = int((tc - 0.45) * SR), int(0.9 * SR)
             if a < 0 or a + L > n:

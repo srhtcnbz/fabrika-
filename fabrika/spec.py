@@ -414,6 +414,8 @@ def _stock(sc, out):
         out["fps_v"] = int(sc.get("fps_v") or 30)
     if sc.get("t0f"):
         out["t0f"] = float(sc["t0f"])
+    if sc.get("gecmis"):                                   # anlatılan geçmiş: motor eski film görünümü verir (sepya, titreme)
+        out["gecmis"] = True
 
 
 def validate(spec, require_diagram=True):
@@ -440,6 +442,8 @@ def validate(spec, require_diagram=True):
             sc["dur"] = round(max(2.0, sc["dur"] * k), 2)
         WARN.append(f"toplam süre {total:.1f} sn, {SHORTS_MAX_SEC}'e sığdırıldı")
     out = {"brand_id": spec.get("brand_id", "hat_atolyesi"), "scenes": scenes, "warnings": list(WARN)}
+    if spec.get("muzik") in ("dogu", "antik", "bati", "doga", "modern"):    # belgesel müziğinin dizisi (music.make_cinema)
+        out["muzik"] = spec["muzik"]
     if spec.get("loop") in ("punchline", "gorsel"):       # bitiş modu (standartlar.BITIS): punchline | gorsel (son kare ≈ ilk kare)
         out["loop"] = spec["loop"]
     if spec.get("look") in ("realistic", "classic"):      # görünüm anahtarı (fabrika/look.py) doğrulamadan geçsin

@@ -209,6 +209,10 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
   antik kalıntı, laboratuvar, teleskop). Her "stock" o sahnede söyleneni göstersin.
 - Yalnız hook, illus ve outro kullan: s3d, diagram, compare, steps, fact KULLANMA. 5-7 sahne, sahneler 4-7 sn (gerçek çekim uzun plan taşır).
 - Seslendirme bir belgesel anlatıcısı gibi: sakin, akıcı, her sahnede tek fikir, kısa cümleler; espri ve ünlem yok. Kanca yine soru kalıbında.
+- DÖNEME GÖTÜR (10 Ara, Serhat: "video beni o eski anlatılan zamana götürmeli"): spec'e üst düzey "muzik" alanı ekle:
+  "dogu" (Türk, Tatar, Osmanlı, Orta Asya, Orta Doğu), "antik" (Yunan, Roma, Mısır, Mezopotamya), "bati" (Orta Çağ Avrupa),
+  "doga" (doğa, hayvan, okyanus, uzay), "modern" (bilim, teknoloji, günümüz). Geçmişte olan bir şeyi anlatan sahnelere "gecmis": true
+  ekle (eski film görünümüyle oynatılır); bugünü anlatan sahnelere ekleme. "stock" sorgusunu da döneme uygun seç (kale, at, kervan, el yazması).
 - TOPLAM 45-52 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); 66 kelimelik Tatar videosu 42,6 sn sürdü, Shorts için uzun (hedef 30-35 sn).
 - caption'lar kısa bölüm başlığı gibi (2-4 kelime); sahnede bir rakam söyleniyorsa caption o rakam olsun (ör. "180 ton", "Yılda 3,8 cm"):
   stok çekim rakamı gösteremez, ekrandaki başlık gösterir. "ritim": "sakin".

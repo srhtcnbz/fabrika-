@@ -68,3 +68,19 @@ def test_critique_keeps_stock_frames_and_voice(monkeypatch):
     assert fixed["voice_style"] == "belgesel"
     assert fixed["scenes"][0]["frames"] == ["./_photos/v_1/0001.jpg"] and fixed["scenes"][0]["bg_src"].endswith("0001.jpg")
     assert "frames" not in fixed["scenes"][1]                          # sorgusu değişti: yeniden aranacak
+
+
+def test_cinema_music_has_no_transition_swoosh_and_keeps_mood():
+    import numpy as np, wave
+    from fabrika import music
+    sp = SP.validate({"brand_id": "tema_belgesel", "muzik": "dogu", "scenes": [
+        {"type": "hook", "dur": 3, "lines": ["Ay neden", "*uzaklaşıyor?*"], "prompt": "a full moon rising over the ocean"},
+        {"type": "illus", "dur": 4, "prompt": "ocean waves crashing on rocks", "gecmis": True},
+        {"type": "outro", "dur": 3, "text": "Son."}]})
+    sp["ritim"] = "sinema"
+    assert sp["muzik"] == "dogu" and sp["scenes"][1]["gecmis"] is True
+    assert music.make_sfx(sp) is None
+    w = wave.open(music.make(sp, "x"))
+    x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16) / 32767
+    assert len(x) > 9 * 44100 and np.abs(x).max() > 0.3
+    assert SP.validate({"brand_id": "tema_belgesel", "muzik": "rock", "scenes": sp["scenes"]}).get("muzik") is None

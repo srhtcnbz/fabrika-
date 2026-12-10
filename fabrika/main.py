@@ -271,7 +271,7 @@ def preview():
         from . import spec as specmod
         y = _json.load(open(yon, encoding="utf-8"))
         idea = dict(title=y["title"], caption=y.get("caption", ""), hashtags=y.get("hashtags", []), claims=y.get("claims", []),
-                    spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch))}))
+                    spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch)), "muzik": y.get("muzik")}))
         print("yönetmen senaryosu kullanılıyor:", y["title"])
     else:
         idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:],
@@ -301,7 +301,7 @@ def vitrin():
     f = files[-1]
     y = _json.load(open(f, encoding="utf-8"))
     idea = dict(title=y["title"], caption=y.get("caption", ""), hashtags=y.get("hashtags", []), claims=y.get("claims", []),
-                spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch))}))
+                spec=specmod.validate({"scenes": y["scenes"], "brand_id": y.get("brand_id", ideas.theme_of(ch)), "muzik": y.get("muzik")}))
     idea["spec"]["lang"] = ch.get("language", "tr")
     if y.get("voice_style"):
         idea["spec"]["voice_style"] = y["voice_style"]
