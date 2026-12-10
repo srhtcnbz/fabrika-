@@ -82,3 +82,38 @@ def test_no_key_is_silent(monkeypatch):
     monkeypatch.setattr(stock, "KEY", "")
     sp = {"scenes": [{"type": "illus", "dur": 3, "prompt": "p", "stock": "x y"}]}
     assert stock.resolve(sp) == [] and "frames" not in sp["scenes"][0]
+
+
+def test_rescue_query_when_no_candidate_fits(monkeypatch):
+    monkeypatch.setattr(stock, "KEY", "x")
+    asked = []
+    def search(q, need, n=4):
+        asked.append(q)
+        return [(_v(9, []), {"link": q})]
+    calls = iter(['{"secim": [0], "yeni": {"1": "meteor shower night sky"}}', '{"secim": [1]}'])
+    monkeypatch.setattr(stock, "search", search)
+    monkeypatch.setattr(stock, "choose", lambda items, ask, rescue=None: (rescue.update({0: "meteor shower night sky"}) or [None]) if rescue is not None else [0])
+    got = {}
+    monkeypatch.setattr(stock, "frames_for", lambda q, need, hit: got.setdefault("q", q) and (["a.jpg"] * 40, "Video: A / Pexels"))
+    sp = {"scenes": [{"type": "illus", "dur": 4, "prompt": "p", "stock": "bright fireball meteor"}]}
+    assert stock.resolve(sp, ask=lambda *a, **k: "") == ["Video: A / Pexels"]
+    assert asked == ["bright fireball meteor", "meteor shower night sky"]
+    assert sp["scenes"][0]["stock"] == "meteor shower night sky" and sp["scenes"][0]["frames"]
+
+
+def test_choose_collects_rescue(tmp_path, monkeypatch):
+    monkeypatch.setattr(stock, "DIR", str(tmp_path)); monkeypatch.chdir(tmp_path)
+    from PIL import Image
+    import io
+    buf = io.BytesIO(); Image.new("RGB", (360, 640)).save(buf, "JPEG")
+
+    class R:
+        content = buf.getvalue()
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def raise_for_status(self): pass
+    monkeypatch.setattr(stock.requests, "get", lambda *a, **k: R())
+    c = [(dict(_v(9, []), image="u"), {"link": "l"})] * 2
+    rescue = {}
+    out = stock.choose([({"stock": "a b"}, c)], lambda *a, **k: '{"secim": [0], "yeni": {"1": "car headlights rain"}}', rescue)
+    assert out == [None] and rescue == {0: "car headlights rain"}

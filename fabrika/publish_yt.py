@@ -17,7 +17,7 @@ def _tags(item):
 # 8 Ara 2026: KAPALI. Kapak yüklenen ilk 6 videonun 4'ü neredeyse hiç dağıtılmadı (6, 13, 5, 30 izlenme; diğer ikisi 695 ve 1.394);
 # kapaksız dönemde bu oran ~45 videoda 3'tü. Yüklemeden hemen sonra videoyu değiştirmek (thumbnails.set) Shorts'un ilk dağıtımını
 # bozuyor olabilir. Kanıt kesin değil (aynı gün başka değişiklikler de girdi); birkaç gün kapaksız ölçülecek, sonra karar verilecek.
-COVER_ENABLED = False
+COVER_ENABLED = False   # 10 Ara ölçüm: kapaklı 8 Ara videoları 2-5 izlenme, kapaksız 9 Ara videoları 317-929. Kapak (thumbnails.set) Shorts dağıtımını kesiyor: açma.
 COVER_AT = 1.8          # sn: kanca karesi (başlık + en çarpıcı görsel) tam görünürken
 
 

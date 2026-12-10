@@ -68,10 +68,11 @@ CHOOSER = """Bir belgesel videosu için stok görüntü seçiyorsun. {img} dosya
 bir aday videonun karesi; karelerin üstünde "S<sahne>-<aday>" etiketi var. Her sahnede seslendirmede söylenen şeyi GERÇEKTEN gösteren,
 konusu kadrajda büyük ve net olan, sinematik (güzel ışık, temiz kompozisyon) adayı seç. Anlatılanı göstermeyen (ör. "lazer" denirken lazer
 olmayan, "fosil" denirken taze deniz kabuğu, "tam tutulma" denirken kısmi tutulma) ya da yazı/logo/filigran içeren aday SEÇME.
-Hiçbiri uymuyorsa o sahne için 0 yaz (sahne yapay zekâ görseline döner).
+Hiçbiri uymuyorsa o sahne için 0 yaz ve "yeni" içinde o sahne için stok arşivde BULUNABİLECEK daha genel ama yine anlatıyı gösteren
+2-4 kelimelik İngilizce bir arama ver (ör. "bright fireball meteor" yerine "meteor shower night sky", "car crash" yerine "car headlights rain night").
 Sahneler:
 {rows}
-Sadece JSON döndür: {{"secim": [her sahne için aday numarası 1-{n} ya da 0, sahne sırasıyla]}}"""
+Sadece JSON döndür: {{"secim": [her sahne için aday numarası 1-{n} ya da 0, sahne sırasıyla], "yeni": {{"<0 verilen sahne no>": "yeni arama"}}}}"""
 
 
 def _sheet(rows, path, tw=240, th=427):
@@ -94,7 +95,7 @@ def _sheet(rows, path, tw=240, th=427):
     return path
 
 
-def choose(items, ask):
+def choose(items, ask, rescue=None):
     """items: [(sahne, [(video, dosya), ...]), ...] -> her sahne için seçilen aday indeksi (0 tabanlı) ya da None (hiçbiri uymuyor).
     Yapay zekâ karelere bakıp seçer (8 Ara: ilk sonuç çoğu zaman anlatıyı göstermiyordu); bakamazsa ilk aday."""
     first = [0 if c else None for _, c in items]
@@ -117,7 +118,13 @@ def choose(items, ask):
         desc = "\n".join(f"S{i + 1}: söylenen: {sc.get('say') or ' '.join(sc.get('lines') or []) or sc.get('text', '')} | aranan: {sc.get('stock')}"
                           for i, (sc, _) in enumerate(items))
         raw = ask(CHOOSER.format(img=sheet, rows=desc, n=max(len(c) for _, c in items)), image=sheet)
-        sel = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])["secim"]
+        res = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+        sel = res["secim"]
+        if rescue is not None:
+            for k, q in (res.get("yeni") or {}).items():
+                q = str(q).strip()
+                if str(k).isdigit() and 1 <= int(k) <= len(items) and 3 <= len(q) <= 60:
+                    rescue[int(k) - 1] = q
         out = []
         for (_, cands), s in zip(items, list(sel) + [1] * len(items)):
             s = int(s)
@@ -185,8 +192,26 @@ def resolve(spec, ask=None):
             todo.append((sc, search(q, float(sc.get("dur", 4)))))
         except Exception as e:
             print(f"stok video aranamadı ({q}): {type(e).__name__}: {str(e)[:120]}")
+    rescue = {}
+    picks = choose(todo, ask, rescue)
+    # 10 Ara: uymayan sahne yapay görsele düşünce gerçek çekim ile yapay kare karışıyordu; bir kez daha genel bir aramayla dene
+    redo = [i for i, k in enumerate(picks) if k is None and i in rescue]
+    if redo:
+        again = []
+        for i in redo:
+            sc = todo[i][0]
+            try:
+                again.append((sc, search(rescue[i], float(sc.get("dur", 4)))))
+            except Exception as e:
+                print(f"stok video aranamadı ({rescue[i]}): {type(e).__name__}")
+                again.append((sc, []))
+        for i, (sc, cands), k in zip(redo, again, choose(again, ask)):
+            if k is not None:
+                print(f"stok kurtarıldı: {sc['stock']} -> {rescue[i]}")
+                sc["stock"] = rescue[i]
+                todo[i], picks[i] = (sc, cands), k
     credits = []
-    for (sc, cands), k in zip(todo, choose(todo, ask)):
+    for (sc, cands), k in zip(todo, picks):
         q = sc["stock"]
         if k is None:
             if cands:
