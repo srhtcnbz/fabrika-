@@ -57,7 +57,16 @@ def pick(videos, need):
     return c[0] if c else None
 
 
+def by_id(vid, need):
+    """'pexels:<id>' ile elle seçilmiş video (10 Ara: yer adı geçen sahnelerde arama başka şehri getiriyordu)."""
+    r = requests.get(f"https://api.pexels.com/videos/videos/{vid}", headers={"Authorization": KEY}, timeout=60)
+    r.raise_for_status()
+    return candidates([r.json()], 0, 1)
+
+
 def search(query, need, n=4):
+    if query.startswith("pexels:"):
+        return by_id(query.split(":", 1)[1].strip(), need)
     r = requests.get(API, headers={"Authorization": KEY}, timeout=60,
                      params={"query": query, "orientation": "portrait", "size": "medium", "per_page": 15})
     r.raise_for_status()
@@ -68,6 +77,9 @@ CHOOSER = """Bir belgesel videosu için stok görüntü seçiyorsun. {img} dosya
 bir aday videonun karesi; karelerin üstünde "S<sahne>-<aday>" etiketi var. Her sahnede seslendirmede söylenen şeyi GERÇEKTEN gösteren,
 konusu kadrajda büyük ve net olan, sinematik (güzel ışık, temiz kompozisyon) adayı seç. Anlatılanı göstermeyen (ör. "lazer" denirken lazer
 olmayan, "fosil" denirken taze deniz kabuğu, "tam tutulma" denirken kısmi tutulma) ya da yazı/logo/filigran içeren aday SEÇME.
+YER: sahnede bir şehir/yapı/ülke adı geçiyorsa görüntü O YER olmalı; başka bir yer olduğu anlaşılan adayı (ör. Kazan denirken Moskova
+Kızıl Meydanı, Tatarstan denirken İstanbul Boğazı) kesinlikle seçme; emin değilsen yer belli etmeyen genel bir adayı seç ya da 0 ver.
+DÖNEM: geçmişi anlatan sahnede araba, reklam panosu, modern bina gibi çağ dışı öğe baskın olan adayı seçme.
 Hiçbiri uymuyorsa o sahne için 0 yaz ve "yeni" içinde o sahne için stok arşivde BULUNABİLECEK daha genel ama yine anlatıyı gösteren
 2-4 kelimelik İngilizce bir arama ver (ör. "bright fireball meteor" yerine "meteor shower night sky", "car crash" yerine "car headlights rain night").
 Sahneler:
@@ -97,8 +109,19 @@ def _sheet(rows, path, tw=240, th=427):
 
 def choose(items, ask, rescue=None):
     """items: [(sahne, [(video, dosya), ...]), ...] -> her sahne için seçilen aday indeksi (0 tabanlı) ya da None (hiçbiri uymuyor).
-    Yapay zekâ karelere bakıp seçer (8 Ara: ilk sonuç çoğu zaman anlatıyı göstermiyordu); bakamazsa ilk aday."""
+    Yapay zekâ karelere bakıp seçer (8 Ara: ilk sonuç çoğu zaman anlatıyı göstermiyordu); bakamazsa ilk aday.
+    Elle seçilmiş ('pexels:<id>') sahneler seçiciye gitmez."""
     first = [0 if c else None for _, c in items]
+    fixed = [str(sc.get("stock", "")).startswith("pexels:") for sc, _ in items]
+    if any(fixed):
+        rest = [(i, it) for i, it in enumerate(items) if not fixed[i]]
+        sub_rescue = {} if rescue is not None else None
+        got = choose([it for _, it in rest], ask, sub_rescue) if rest else []
+        for (i, _), g in zip(rest, got):
+            first[i] = g
+        for k, v in (sub_rescue or {}).items():
+            rescue[rest[k][0]] = v
+        return first
     if not ask or not any(len(c) > 1 for _, c in items):
         return first
     try:
