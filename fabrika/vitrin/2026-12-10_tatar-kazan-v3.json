@@ -1,0 +1,92 @@
+{
+ "title": "Rusya'nın ortasında neden bir Tatar kalesi var?",
+ "series": "Tarihin Gizemleri",
+ "brand_id": "tema_belgesel",
+ "voice_style": "belgesel",
+ "muzik": "dogu",
+ "caption": "Kazan, Tatarların başkenti. Altın Orda dağıldıktan sonra burada Kazan Hanlığı kuruldu (1438-1552). 1552'de Korkunç İvan şehri aldı; hanlığın ana camisi yıkıldı, imam Kul Şerif kaleyi savunurken öğrencileriyle birlikte öldü. Yıkılan caminin yerine Kul Şerif Camii 2005'te yeniden açıldı; 16. yüzyıldan kalma Müjde Katedrali birkaç adım ötede. Kazan Kremlini 2000'den beri UNESCO Dünya Mirası listesinde.",
+ "hashtags": [
+  "#tatarlar",
+  "#kazan",
+  "#tarih",
+  "#belgesel",
+  "#türkdünyası"
+ ],
+ "claims": [
+  "Kazan Hanlığı 1438-1552 (Kazan Kremlin Müzesi, UNESCO)",
+  "Kazan 1552'de Korkunç İvan tarafından alındı (UNESCO)",
+  "Kul Şerif 1552 kuşatmasında öğrencileriyle şehri savunurken öldü; cami yıkıldı",
+  "Kul Şerif Camii 2005'te açıldı",
+  "Müjde Katedrali 1554-1562 yapımı, camiye birkaç adım uzakta (UNESCO)",
+  "Kazan Kremlini 2000'de UNESCO Dünya Mirası listesine alındı"
+ ],
+ "scenes": [
+  {
+   "type": "hook",
+   "dur": 3.4,
+   "lines": [
+    "Rusya'nın ortasında",
+    "*neden bir Tatar kalesi var?*"
+   ],
+   "motion": "zoom_in",
+   "stock": "pexels:12081733",
+   "prompt": "white fortress walls with towers and a mosque with blue domes and tall minarets beside a wide river at golden hour, cinematic aerial",
+   "say": "Rusya'nın ortasında neden bir Tatar kalesi var?"
+  },
+  {
+   "type": "illus",
+   "dur": 4.2,
+   "motion": "pan_right",
+   "caption": [
+    "Kazan"
+   ],
+   "stock": "pexels:12081636",
+   "prompt": "aerial view of a large historic city on a wide river with domes and minarets at sunset, cinematic",
+   "say": "Burası Kazan. Tatarların başkenti, Türkçenin akrabası bir dilin şehri."
+  },
+  {
+   "type": "illus",
+   "dur": 4.0,
+   "motion": "zoom_out",
+   "caption": [
+    "1438: Kazan Hanlığı"
+   ],
+   "stock": "horses running steppe",
+   "gecmis": true,
+   "prompt": "herd of horses galloping across a vast golden steppe under a dramatic sky, cinematic wide shot",
+   "say": "Altın Orda dağılınca, 1438'de burada bir hanlık kuruldu."
+  },
+  {
+   "type": "illus",
+   "dur": 5.0,
+   "motion": "zoom_in",
+   "caption": [
+    "1552"
+   ],
+   "stock": "old fortress walls snow",
+   "gecmis": true,
+   "prompt": "old white stone fortress walls and a tower in falling snow at dusk, somber cinematic mood",
+   "say": "1552'de Korkunç İvan kaleyi aldı. İmam Kul Şerif camisini savunurken öldü."
+  },
+  {
+   "type": "illus",
+   "dur": 4.4,
+   "motion": "pan_left",
+   "caption": [
+    "2005: Kul Şerif"
+   ],
+   "stock": "pexels:36885091",
+   "prompt": "a grand mosque with turquoise domes and tall slender minarets against a clear blue sky, cinematic low angle",
+   "say": "2005'te Kul Şerif Camii yeniden yükseldi. Katedral birkaç adım ötede."
+  },
+  {
+   "type": "outro",
+   "dur": 3.4,
+   "text": "Bugün ikisi de *aynı surların* içinde.",
+   "motion": "zoom_out",
+   "stock": "pexels:36885061",
+   "prompt": "a grand white mosque with turquoise domes and tall minarets inside old white fortress walls, cinematic",
+   "say": "Bugün ikisi de aynı surların içinde."
+  }
+ ]
+}
