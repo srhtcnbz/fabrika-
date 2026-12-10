@@ -20,7 +20,7 @@ def _ask(prompt, image=None, web=False):
             cmd += ["--model", os.environ["FABRIKA_MODEL"]]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600 if web else 300)
         if r.returncode != 0:
-            raise RuntimeError(f"claude CLI hata: {r.stderr[:500]}")
+            raise RuntimeError(f"claude CLI hata ({r.returncode}): {(r.stderr or r.stdout or '')[:500]}")   # 10 Ara: hata metni stdout'taydı, günlük boş kalıyordu
         return r.stdout
     import anthropic
     r = anthropic.Anthropic().messages.create(
@@ -209,6 +209,7 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
   antik kalıntı, laboratuvar, teleskop). Her "stock" o sahnede söyleneni göstersin.
 - Yalnız hook, illus ve outro kullan: s3d, diagram, compare, steps, fact KULLANMA. 5-7 sahne, sahneler 4-7 sn (gerçek çekim uzun plan taşır).
 - Seslendirme bir belgesel anlatıcısı gibi: sakin, akıcı, her sahnede tek fikir, kısa cümleler; espri ve ünlem yok. Kanca yine soru kalıbında.
+- TOPLAM 45-52 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); 66 kelimelik Tatar videosu 42,6 sn sürdü, Shorts için uzun (hedef 30-35 sn).
 - caption'lar kısa bölüm başlığı gibi (2-4 kelime); sahnede bir rakam söyleniyorsa caption o rakam olsun (ör. "180 ton", "Yılda 3,8 cm"):
   stok çekim rakamı gösteremez, ekrandaki başlık gösterir. "ritim": "sakin".
 """
