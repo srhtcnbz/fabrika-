@@ -13,7 +13,7 @@ sources:
   - code: fabrika/ideas.py
   - code: tests/test_stock.py
   - code: tests/test_sinema.py
-verified_at: f9b1f9f
+verified_at: b5d969c
 ---
 
 # Sinematik belgesel modu
@@ -27,7 +27,7 @@ Serhat'ın isteği (8-9 Ara): "daha sinematik, daha belgesel film gibi". Belgese
    Belgesel videoda `FABRIKA_THEME=tema_belgesel`, `ideas.CINEMA[0]=True` (senaryoya `_cinema_note`), `spec.voice_style="belgesel"` (Charon, yavaş anlatıcı; [[seslendirme]]).
 2. Senarist her hook/illus/outro sahnesine `"stock": "2-4 İngilizce kelime"` yazar; `prompt` yine verilir (yedek).
 3. `stock.resolve(spec, ideas._ask)`: sahne başına Pexels'ten 4 dikey aday → numaralı ızgara (`_stok_aday.jpg`) → yapay zekâ anlatıyı gösteren adayı seçer
-   (0 = hiçbiri; sahne görsele döner). Seçilen klipten 720x1280, 30 fps kareler çıkarılır (`_photos/v_<hash>/`), açıklamaya Pexels kaynak satırı eklenir.
+   (0 = hiçbiri). Hiçbiri uymazsa seçici daha genel bir arama önerir (`yeni`), bir kez daha aranır; yine uymazsa sahne görsele döner. Seçilen klipten 720x1280, 30 fps kareler çıkarılır (`_photos/v_<hash>/`), açıklamaya Pexels kaynak satırı eklenir.
 4. Motor kareleri `window.prep(t)` ile çizimden hemen önce tek tek yükler (en fazla 8 bellekte).
 5. Kalite kapısı sinema modunda hareket kurallarını yalnız uyarı sayar; sahne tavanı 8 sn ([[kalite-standartlari]]).
 

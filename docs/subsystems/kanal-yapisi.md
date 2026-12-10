@@ -10,7 +10,7 @@ sources:
   - code: fabrika/publish_yt.py
   - code: fabrika/analytics.py
   - code: fabrika/fragman.py
-verified_at: 0f556b4
+verified_at: b5d969c
 ---
 
 # Kanal yapısı
@@ -48,3 +48,5 @@ Her aday `min_age_h` (48) saat yayında kalınca Telegram raporunda puanla (izle
 > `validate` çağırıyorsan bu değere güvenme.
 > ⚠️ 7 gün sonra 300 izlenme altındaki videolar gizlenir; gizlenen fragman raporda "henüz yayında değil" görünür. Kazananı 7. günden önce oku.
 
+> ⚠️ Shorts'a özel kapak yükleme (`publish_yt.set_cover`, `thumbnails.set`) dağıtımı kesiyor: kapaklı 8 Ara videoları 2-5 izlenme,
+> kapak kapatıldıktan sonraki 9 Ara videoları 317-929 izlenme aldı. `COVER_ENABLED` kapalı kalmalı.
