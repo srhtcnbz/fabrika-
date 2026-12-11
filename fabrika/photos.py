@@ -234,7 +234,10 @@ TOPICS = [
     ("venus", "Venus planet Magellan radar"), ("mars", "Mars surface Curiosity rover"), ("jupiter", "Jupiter Juno spacecraft image"),
     ("saturn", "Saturn Cassini image rings"), ("neptun", "Neptune Voyager 2 image"),
     ("gunes", "Sun Solar Dynamics Observatory"),
-    ("dunya", "Blue Marble Earth Apollo 17"), ("earth", "Blue Marble Earth Apollo 17"),
+    # 11 Ara: tek başına "dünya" (= world) ve "earth" (earthquake de eşleşiyordu) Kazan, çöl, buzul gibi ilgisiz videolara
+    # Apollo 17 Dünya fotoğrafı ekliyordu; yalnız gezegen olarak Dünya kastedildiğinde eşleşsin.
+    ("dunya gezegen", "Blue Marble Earth Apollo 17"), ("gezegenimiz", "Blue Marble Earth Apollo 17"),
+    ("dunya uzaydan", "Blue Marble Earth Apollo 17"), ("planet earth", "Blue Marble Earth Apollo 17"),
     ("piramit", "Great Pyramid of Giza"), ("pyramid", "Great Pyramid of Giza"), ("antikythera", "Antikythera mechanism"),
     ("kopekbaligi", "great white shark"), ("shark", "great white shark"), ("balina", "humpback whale"), ("whale", "humpback whale"),
     ("ahtapot", "octopus underwater"), ("octopus", "octopus underwater"), ("mariana", "Mariana Trench Challenger Deep NOAA"),

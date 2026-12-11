@@ -9,24 +9,43 @@ from .timing import phase
 EXAMPLE = Path(__file__).with_name("ornek_senaryo.json")   # öz denetimden 7/10 alan senaryo (Satürn halkaları, 27 Kas); eski example_spec.json testlerde
 
 
+CLAUDE_DEAD = [False]   # 11 Ara: oturum hatası alınırsa bu çalışmada Claude bir daha denenmez, doğrudan Gemini
+
+
+def _claude_cli(prompt, image=None, web=False):
+    cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "20" if web else "4" if image else "1"]
+    if image:
+        cmd += ["--allowedTools", "Read"]
+    if web:
+        cmd += ["--allowedTools", "WebSearch,WebFetch"]
+    if os.environ.get("FABRIKA_MODEL"):
+        cmd += ["--model", os.environ["FABRIKA_MODEL"]]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600 if web else 300)
+    if r.returncode != 0:
+        raise RuntimeError(f"claude CLI hata ({r.returncode}): {(r.stderr or r.stdout or '')[:500]}")   # 10 Ara: hata metni stdout'taydı, günlük boş kalıyordu
+    return r.stdout
+
+
 def _ask(prompt, image=None, web=False):
-    if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or image or web:
-        cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "20" if web else "4" if image else "1"]
-        if image:
-            cmd += ["--allowedTools", "Read"]
-        if web:
-            cmd += ["--allowedTools", "WebSearch,WebFetch"]
-        if os.environ.get("FABRIKA_MODEL"):
-            cmd += ["--model", os.environ["FABRIKA_MODEL"]]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600 if web else 300)
-        if r.returncode != 0:
-            raise RuntimeError(f"claude CLI hata ({r.returncode}): {(r.stderr or r.stdout or '')[:500]}")   # 10 Ara: hata metni stdout'taydı, günlük boş kalıyordu
-        return r.stdout
-    import anthropic
-    r = anthropic.Anthropic().messages.create(
-        model=os.environ.get("FABRIKA_MODEL", "claude-sonnet-5-5"), max_tokens=6000,
-        messages=[{"role": "user", "content": prompt}])
-    return r.content[0].text
+    """Claude (abonelik CLI ya da SDK); Claude başarısız olursa Gemini metin modeli (llm_gemini, FABRIKA_LLM_GEMINI=0 kapatır)."""
+    from . import llm_gemini
+    if CLAUDE_DEAD[0] and llm_gemini.available():
+        return llm_gemini.ask(prompt, image=image, web=web)
+    try:
+        if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or image or web:
+            return _claude_cli(prompt, image, web)
+        import anthropic
+        r = anthropic.Anthropic().messages.create(
+            model=os.environ.get("FABRIKA_MODEL", "claude-sonnet-5-5"), max_tokens=6000,
+            messages=[{"role": "user", "content": prompt}])
+        return r.content[0].text
+    except Exception as e:
+        if not llm_gemini.available():
+            raise
+        if llm_gemini.is_auth_error(e):
+            CLAUDE_DEAD[0] = True
+        print(f"LLM: Claude olmadı ({str(e)[:120]}), Gemini deneniyor")
+        return llm_gemini.ask(prompt, image=image, web=web)
 
 
 def _json(text):

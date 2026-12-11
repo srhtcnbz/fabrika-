@@ -417,3 +417,18 @@ Kaynak kod: `fabrika/tts.py` (`_cuts_from_silence`, `proportional_cut`, `cut_fal
 - Claude Code v2.1.336 (üçüncü taraf izleyici, resmi kaynakta doğrulanmadı): eylem yok; sürüm sabitliyse deneme koşusunda sınanabilir.
 - YouTube özgünlük / GitHub Actions (`pull_request_target`, ARM32 bitişi): yeni eylem yok, Fabrika x64 kullanıyor.
 - Hâlâ bekleyenler: Cloudflare ücretli plan / ikinci ücretsiz hesap ve Node 20 → 24 workflow uyarısı **[Serhat onayı gerekir]**.
+
+## 2026-12-11 — "Görüntüler kötü": kök neden Claude oturumunun düşmesi (dal `fix/gorsel-claude-yedek`)
+
+### Bulgu (Actions kayıtları)
+- 10 Ara 17:21'den beri her `claude -p` çağrısı `Failed to authenticate: OAuth token revoked` ile düşüyor.
+- 10 Ara akşamı: `stok seçimi yapılamadı, ilk adaylar kullanılıyor` → yapay zekâ seçimi yerine Pexels'in ilk sonucu (konuyla ilgisiz çekim; bkz. [[sinema-belgesel]] uyarısı).
+- 11 Ara 10:00-12:00 (5 üretim): fikir üretimi iki denemede de düştü → yedek şablon "Rayların altındaki mühendislik": 10,4 sn, yalnız yazı, ort. hareket 0,8 (pratikte durağan). Kalite kontrol 4-5 zorunlu başarısızlık.
+- Ayrıca Kazan, çöl/buzul gibi videolara `otomatik fotoğraf önerisi: Blue Marble Earth Apollo 17` eklenmişti: "Dünyanın en ..." başlığındaki "dünya" (= world) eşleşiyordu.
+
+### Değişiklik
+- `ideas._ask`: Claude (CLI ya da SDK) hata verirse aynı istek `llm_gemini.ask`'e gider (GEMINI_API_KEY, seslendirmedeki anahtar). Görsel (kontak sayfası, stok aday ızgarası) satır içi eklenir, web doğrulaması `google_search` aracıyla. Oturum hatasında `CLAUDE_DEAD` ile o çalışmada Claude bir daha denenmez. Modeller: `FABRIKA_GEMINI_TEXT_MODEL` (öne eklenir) + `gemini-flash-latest`, `gemini-2.5-flash`. **Eski yol: `FABRIKA_LLM_GEMINI=0`.**
+- `photos.TOPICS`: "dunya"/"earth" yerine "dünya gezegeni", "gezegenimiz", "dünya uzaydan", "planet earth".
+- Test: `tests/test_llm_gemini.py`; tüm takım 212 geçti.
+
+> ⚠️ Kalıcı çözüm yine Claude token'ının yenilenmesi (Serhat bilgisayarında `claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN` secret). Gemini yedeği o zamana kadar üretimi ayakta tutar.

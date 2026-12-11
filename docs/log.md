@@ -51,3 +51,4 @@ Append-only. Newest entries at the bottom.
 - 2026-12-07: gelisim-gunlugu'na ses düzeltme (FABRIKA_SES_FIX_LIMIT) ve Actions bulguları eklendi.
 - [2026-12-08] Çalışma kayıtları ve araştırma incelendi (hepsi başarılı, hareket denetimi sürüyor, kod değişmedi). Sayfa: `history/gelisim-gunlugu`.
 - 2026-12-09: [[sinema-belgesel]] sayfası eklendi (Pexels stok video, sinema görünümü, günde 2 belgesel).
+- [2026-12-11] Görüntü kalitesi: 10 Ara öğleden sonra `CLAUDE_CODE_OAUTH_TOKEN` iptal edildi; stok seçimi ilk Pexels adayına düştü (ilgisiz çekim), 11 Ara'da fikir üretimi hep başarısız olup 10 sn'lik görselsiz yedek şablon çıktı. Claude başarısız olunca aynı istek (görselli/web dahil) Gemini metin modeline gider (`fabrika/llm_gemini.py`, `FABRIKA_LLM_GEMINI=0` eski yol). Otomatik fotoğraf önerisinde tek başına "dünya"/"earth" artık Apollo 17 Dünya fotoğrafı eklemiyor. Sayfa: `history/gelisim-gunlugu`.
