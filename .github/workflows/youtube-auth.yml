@@ -12,7 +12,7 @@ env:
 jobs:
   auth:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 32
     env:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}

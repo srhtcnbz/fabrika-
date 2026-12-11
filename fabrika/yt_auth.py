@@ -80,7 +80,7 @@ def _link_flow(account, cid, why):
     notify.info(f"🔑 YouTube yetkisi ({account})\n1) Aşağıdaki bağlantıyı aç, kanalın sahibi Google hesabını seç.\n"
                 "2) 'Google bu uygulamayı doğrulamadı' çıkarsa Gelişmiş → Fabrika'ya git de ve TÜM izinleri işaretleyip Devam et.\n"
                 "3) Sonunda 'Bu siteye ulaşılamıyor' (127.0.0.1) sayfası açılacak: BU NORMAL. Adres çubuğundaki adresin TAMAMINI kopyala "
-                "ve buraya, bana gönder. 9 dakika boyunca bekliyorum; kod birkaç dakikada geçersiz olur, o yüzden hemen gönder.\n"
+                "ve buraya, bana gönder. 25 dakika boyunca bekliyorum; Google kodu birkaç dakikada geçersiz olur, o yüzden izin verir vermez gönder.\n"
                 "İpucu: bağlantıya basılı tutup Chrome'da YENİ sekmede aç; eski 127.0.0.1 sekmesinin adresini kopyalama.")
     notify.info(url)
     print("bağlantı akışı başlatıldı (", why, ")")
@@ -89,7 +89,7 @@ def _link_flow(account, cid, why):
         exchange(account, code)
 
 
-def wait_code(since, minutes=9, sleep=5):
+def wait_code(since, minutes=25, sleep=5):   # 11 Ara: 9 dk yetmedi (bağlantı 20:31, adres ~20:45 geldi, bot 30 dk turu bekledi)
     """Bağlantıdan sonra bota yapıştırılan adresi BEKLE ve hemen işle. 3 Ara: bot mesajları yarım saatte bir işlediği için Google'ın
     birkaç dakikalık kodu hep geçersiz oluyordu. Webhook canlıysa getUpdates çalışmaz (409): o zaman beklemeden çık, review() yakalar.
     Offset ilerletilmez (diğer mesajlar review'a kalsın); kullanılan kod meta'ya yazılır ki review() ikinci kez denemesin."""
