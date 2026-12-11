@@ -30,11 +30,10 @@ subprocess.run(["gh", "release", "upload", "logs", "diag.txt", "-R", repo, "--cl
 
 # YouTube: hangi kanala bağlı? (yükleme yapmaz)
 try:
-    if os.environ.get("YT_REFRESH_DEMIRYOLU_YT"):
-        from google.oauth2.credentials import Credentials
+    from . import yt_creds                     # 11 Ara: yükleme gibi önce şifreli depodaki (/youtube ile yenilenen) token; eski secret'ı okuyup yanlış alarm veriyordu
+    if yt_creds.token("demiryolu_yt"):
         from googleapiclient.discovery import build
-        cr = Credentials(None, refresh_token=os.environ["YT_REFRESH_DEMIRYOLU_YT"], client_id=os.environ["YT_CLIENT_ID"],
-                         client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token")
+        cr = yt_creds.creds("demiryolu_yt")
         ch = build("youtube", "v3", credentials=cr, cache_discovery=False).channels().list(part="snippet,statistics", mine=True).execute()
         names = [f"{c['snippet']['title']} ({c['statistics'].get('subscriberCount', '?')} abone)" for c in ch.get("items", [])]
         msg = "✅ YouTube bağlantısı çalışıyor. Kanal: " + (", ".join(names) or "bu hesapta kanal yok!")
