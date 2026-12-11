@@ -1,4 +1,4 @@
-"""Gerçek fotoğraflar (yalnızca Wikimedia Commons, ücretsiz, anahtarsız).
+"""Gerçek fotoğraflar (Wikimedia Commons; bulunamazsa NASA Görüntü ve Video Kütüphanesi; ikisi de ücretsiz, anahtarsız).
 Sahne spec'indeki {"k":"photo","search":"..."} (s3d nesnesi / diagram elemanı) ve sahne "bg_photo" alanı için
 Commons'ta arama yapar, uygun lisanslıyı fabrika/_photos/ altına önbelleğe indirir.
 Kabul: Public domain / PD / CC0 / CC BY. CC BY-SA, NC, ND ve diğerleri alınmaz.
@@ -133,16 +133,88 @@ def find(query):
     return None
 
 
-def fetch(query):
-    """Ara + indir + doğrula + önbelleğe yaz. Başarıda meta, aksi halde None. Asla fırlatmaz."""
+# ---------------------------------------------------------------- NASA (ikinci kaynak, 11 Ara)
+NASA_API = "https://images-api.nasa.gov"
+NASA_ON = os.environ.get("FABRIKA_NASA", "1").strip().lower() not in ("0", "false", "no", "off")
+# NASA kendi görüntüleri kamu malı; ama başkasının telif hakkı olan görselleri, tanınabilir kişiler ve logolar istisna (NASA görsel kullanım rehberi).
+NASA_SKIP = re.compile(r"(©|copyright|courtesy|all rights reserved|getty|reuters|associated press|\bap photo|"
+                       r"astronaut|portrait|crew|administrator|employee|ceremony|press conference|students?|visitors?|"
+                       r"\blogo\b|insignia|meatball|patch)", re.I)
+NASA_SIZES = ("~large.jpg", "~medium.jpg", "~orig.jpg")
+# Yalnız uzay/gökyüzü aramaları NASA'ya gider: başka konularda NASA araması ilgisiz sonuç (ör. "shark" adlı uydu görüntüsü) getirebilir.
+SPACE = re.compile(r"\b(space|planet\w*|mercury|venus|earth from|mars|martian|jupiter|saturn|uranus|neptune|pluto|moon|lunar|sun\b|solar|"
+                   r"star\w*|galax\w*|nebula|black hole|comet|asteroid|meteor\w*|aurora|eclipse|orbit\w*|rocket|launch|spacecraft|"
+                   r"satellite|rover|telescope|hubble|webb|jwst|cassini|voyager|juno|apollo|artemis|iss\b|space station|cosmos|universe|"
+                   r"supernova|exoplanet|milky way|titan|europa|io\b|ganymede)", re.I)
+
+
+def nasa_topic(query):
+    return bool(SPACE.search(str(query or "")))
+
+
+def nasa_ok(d):
+    """NASA kaydı kullanılabilir mi: görsel, bir NASA merkezi kaynaklı, telif/kişi/logo işareti yok."""
+    if d.get("media_type") != "image" or not d.get("nasa_id") or not d.get("center"):
+        return False
+    text = " ".join([str(d.get("title", "")), str(d.get("description", ""))[:1500], " ".join(map(str, d.get("keywords") or [])),
+                     str(d.get("photographer", "")), str(d.get("secondary_creator", ""))])
+    return not NASA_SKIP.search(text)
+
+
+def nasa_find(query):
+    """İlk uygun NASA görseli {url, license, author, page} ya da None (HTTP hataları fırlatır)."""
+    r = requests.get(f"{NASA_API}/search", headers=UA, timeout=TIMEOUT, params={"q": query, "media_type": "image", "page_size": 20})
+    r.raise_for_status()
+    for it in ((r.json().get("collection") or {}).get("items") or [])[:20]:
+        d = (it.get("data") or [{}])[0]
+        if not nasa_ok(d):
+            continue
+        a = requests.get(f"{NASA_API}/asset/{d['nasa_id']}", headers=UA, timeout=TIMEOUT)
+        a.raise_for_status()
+        hrefs = [x.get("href", "") for x in ((a.json().get("collection") or {}).get("items") or [])]
+        url = next((h for suf in NASA_SIZES for h in hrefs if h.lower().endswith(suf)), None)
+        if url:
+            return {"url": url.replace("http://", "https://", 1), "license": "Public domain (NASA)",
+                    "author": f"NASA/{d['center']}", "page": f"https://images.nasa.gov/details/{d['nasa_id']}"}
+    return None
+
+
+def fetch_nasa(query):
+    """Yalnız NASA'da ara + indir (test ve yedek için). Başarıda meta, aksi halde None. Asla fırlatmaz."""
+    return fetch(query, sources=("nasa",))
+
+
+def _find_any(query, sources):
+    for src in sources:
+        if src == "commons":
+            hit = find(query)
+            w = str(query).split()
+            for n in (3, 2):                                      # 7 Ara: 5 kelimelik sorgular ("tall giraffe standing alert African") sonuç vermedi, sahneler boş kaldı
+                if not hit and len(w) > n:
+                    hit = find(" ".join(w[:n]))
+                    if hit:
+                        print(f"fotoğraf kısaltılmış sorguyla bulundu: {' '.join(w[:n])}")
+        elif src == "nasa" and NASA_ON and nasa_topic(query):
+            try:
+                hit = nasa_find(query)
+                if not hit and len(str(query).split()) > 3:
+                    hit = nasa_find(" ".join(str(query).split()[:3]))
+            except Exception as e:                                # NASA hatası Commons sonucunu ya da akışı bozmasın
+                print(f"NASA arşivi yanıt vermedi ({query}): {type(e).__name__}")
+                hit = None
+            if hit:
+                print(f"fotoğraf NASA arşivinden: {query}")
+        else:
+            hit = None
+        if hit:
+            return hit
+    return None
+
+
+def fetch(query, sources=("commons", "nasa")):
+    """Ara (Commons, yoksa NASA) + indir + doğrula + önbelleğe yaz. Başarıda meta, aksi halde None. Asla fırlatmaz."""
     try:
-        hit = find(query)
-        w = str(query).split()
-        for n in (3, 2):                                      # 7 Ara: 5 kelimelik sorgular ("tall giraffe standing alert African") sonuç vermedi, sahneler boş kaldı
-            if not hit and len(w) > n:
-                hit = find(" ".join(w[:n]))
-                if hit:
-                    print(f"fotoğraf kısaltılmış sorguyla bulundu: {' '.join(w[:n])}")
+        hit = _find_any(query, sources)
         if not hit:
             print(f"fotoğraf bulunamadı (lisans/boyut uygun sonuç yok): {query}")
             return None
@@ -212,10 +284,13 @@ def credit_lines(spec):
 def credits_block(lines, lang="tr"):
     if not lines:
         return ""
-    return ("Images (Wikimedia Commons):" if lang == "en" else "Görseller (Wikimedia Commons):") + "".join(f"\n• {l}" for l in lines)
+    src = "Wikimedia Commons, NASA" if any("images.nasa.gov" in l for l in lines) else "Wikimedia Commons"
+    if all("images.nasa.gov" in l for l in lines):
+        src = "NASA"
+    return (f"Images ({src}):" if lang == "en" else f"Görseller ({src}):") + "".join(f"\n• {l}" for l in lines)
 
 
-_BLOCK = re.compile(r"\n*(Görseller|Images) \(Wikimedia Commons\):.*\Z", re.S)
+_BLOCK = re.compile(r"\n*(Görseller|Images) \((Wikimedia Commons|NASA)[^)]*\):.*\Z", re.S)
 
 
 def apply_credits(idea, lines, lang="tr"):

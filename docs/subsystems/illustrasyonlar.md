@@ -20,7 +20,7 @@ verified_at: 76c3cdf
 # Yapay zekâ illüstrasyonları ve kalite kapıları
 
 Gerçek dünyadan bir şey (kitap, insan, hayvan, bina, tarihî an) anlatılırken kutu/küreyle taklit yerine `illus` sahnesi kullanılır:
-senarist İngilizce, somut bir `prompt` yazar; `fabrika/illus.py` görseli **Cloudflare Workers AI FLUX.1 schnell** ile üretir
+senarist İngilizce, somut bir `prompt` yazar; `fabrika/illus.py` görseli **Cloudflare Workers AI FLUX.2 klein 4B** ile üretir (11 Ara'ya kadar FLUX.1 schnell)
 (ücretsiz günlük kota, kart yok; secrets `CF_ACCOUNT_ID`, `CF_API_TOKEN`). Görsel `fabrika/_photos/i_<md5>.jpg`'ye iner,
 motor `sIllus` ile tam ekran + yavaş kamera (zoom_in/zoom_out/pan_*) + ışık tozu çizer. Fotoğraflar için [[gorseller]].
 
@@ -34,7 +34,11 @@ motor `sIllus` ile tam ekran + yavaş kamera (zoom_in/zoom_out/pan_*) + ışık 
 2. **Kalite tabanı**: öz denetim puanı `max(son 5'in en iyisi − 1, channels.yaml min_score)` altındaysa `LowScore` → bir kez yeni fikir.
 3. **min_score: 7**: yeniden denemeden sonra da altındaysa video kendiliğinden yayınlanmaz, `pending` kalır; bota iletmek yayınlar.
 
-> ⚠️ Cloudflare FLUX isteğine `seed` alanı eklenirse HTTP 400 döner.
+> ⚠️ Cloudflare FLUX.1 isteğine `seed` alanı eklenirse HTTP 400 döner.
+
+> ⚠️ FLUX.1 schnell en-boy almaz, hep 1024x1024 kare verir: dikey videoda ortası kırpılıp ~576x1024 büyütülüyordu (bulanık). FLUX.2 klein
+> `multipart/form-data` ister (JSON değil), adım sayısı sabit (4); 864x1536 (2x3 karo, ~156 nöron/görsel, günlük 10.000 ücretsiz nöronla ~60 görsel).
+> FLUX.2 kota dışı bir hata verirse aynı çağrıda FLUX.1'e döner; kota dolunca eskisi gibi Pollinations. Eski yol: `FABRIKA_CF_IMG_MODEL=@cf/black-forest-labs/flux-1-schnell`.
 
 > ⚠️ Gemini görsel modelleri ücretsiz anahtarla hep 429 / limit 0 verdi; yedek olarak eklenmedi.
 

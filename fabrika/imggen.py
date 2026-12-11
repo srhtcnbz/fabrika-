@@ -5,7 +5,11 @@ import os
 import requests
 
 CF_ACC, CF_TOK = os.environ.get("CF_ACCOUNT_ID", ""), os.environ.get("CF_API_TOKEN", "")
-CF_MODEL = os.environ.get("FABRIKA_CF_IMG_MODEL", "@cf/black-forest-labs/flux-1-schnell")
+# 11 Ara: FLUX.1 schnell kare (1024x1024) veriyordu; dikey videoda ortası kırpılıp ~576x1024 büyütülüyordu (bulanık).
+# FLUX.2 klein 4B aynı ücretsiz kotada gerçek 9:16 ve daha ayrıntılı görsel üretir. Eski yol: FABRIKA_CF_IMG_MODEL=@cf/black-forest-labs/flux-1-schnell
+CF_FLUX1 = "@cf/black-forest-labs/flux-1-schnell"
+CF_MODEL = os.environ.get("FABRIKA_CF_IMG_MODEL", "@cf/black-forest-labs/flux-2-klein-4b")
+CF_SIZE = (864, 1536)   # 2x3 karo (512 px) = 768x1344 ile aynı nöron maliyeti, daha keskin
 STYLE = ("cinematic photorealistic still, natural light, shallow depth of field, highly detailed, vertical 9:16 composition, "
          "the main subject clearly recognizable and centered in the upper two thirds, "
          "the whole subject fully inside the frame with clear margin on every side, never cut off by the frame edge")   # 1-2 Ara öz denetim: koşucu/kuş kadraj kenarında kesiliyordu
@@ -65,7 +69,7 @@ def generate(prompt, path, style=STYLE, size=(768, 1344)):
     errs = []
     if available() and not CF_DEAD[0]:
         try:
-            return _cloudflare(prompt, path, style)
+            return _cloudflare(prompt, path, style, size)
         except Exception as e:
             errs.append(str(e)[:200])
             print("görsel: Cloudflare olmadı ->", str(e)[:120])
@@ -81,25 +85,79 @@ def generate(prompt, path, style=STYLE, size=(768, 1344)):
     raise RuntimeError(" | ".join(errs) or "görsel sağlayıcı yok")
 
 
-def _cloudflare(prompt, path, style):
-    body = {"prompt": f"Textless image, {NEG}. {prompt}. {style}, {NEG}"[:2000], "steps": 8}   # not: Cloudflare 'seed' alanını kabul etmiyor (HTTP 400)
-    r = requests.post(f"https://api.cloudflare.com/client/v4/accounts/{CF_ACC}/ai/run/{CF_MODEL}",
-                      headers={"Authorization": f"Bearer {CF_TOK}"}, json=body, timeout=180)
+def cf_size(size):
+    """İstenen en-boy oranını koruyup FLUX.2'nin sınırına (256-1920, 16'nın katı) ve 2x3 karoluk bütçeye sığdırır."""
+    w, h = size or (768, 1344)
+    if w <= h:
+        w2, h2 = CF_SIZE[0], CF_SIZE[1]
+        w2 = min(w2, int(round(h2 * w / h / 16)) * 16)
+    else:
+        w2, h2 = CF_SIZE[1], CF_SIZE[0]
+        h2 = min(h2, int(round(w2 * h / w / 16)) * 16)
+    return max(256, min(1920, w2)), max(256, min(1920, h2))
+
+
+def _write_cf(r, path):
+    """Cloudflare yanıtı: JSON {"result": {"image": base64}} ya da doğrudan görüntü baytları."""
+    if r.headers.get("content-type", "").startswith("image/"):
+        data = r.content
+    else:
+        js = r.json()
+        res = js.get("result") or {}
+        img = res.get("image") if isinstance(res, dict) else None
+        if not img:
+            raise RuntimeError(f"Cloudflare görsel yok: {str(js)[:160]}")
+        data = base64.b64decode(img)
+    if len(data) < 5000:
+        raise RuntimeError(f"Cloudflare görsel çok küçük ({len(data)} bayt)")
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def _cloudflare(prompt, path, style, size=(768, 1344)):
+    text = f"Textless image, {NEG}. {prompt}. {style}, {NEG}"[:2000]
+    url = f"https://api.cloudflare.com/client/v4/accounts/{CF_ACC}/ai/run/"
+    head = {"Authorization": f"Bearer {CF_TOK}"}
+    if "flux-2" in CF_MODEL:
+        w, h = cf_size(size)
+        form = {"prompt": (None, text), "width": (None, str(w)), "height": (None, str(h))}   # FLUX.2: multipart zorunlu, adım sabit
+        r = requests.post(url + CF_MODEL, headers=head, files=form, timeout=180)
+        if r.status_code == 200:
+            _write_cf(r, path)
+            return CF_MODEL
+        if r.status_code == 429 or "daily free allocation" in r.text:
+            raise RuntimeError(f"Cloudflare HTTP {r.status_code} {r.text[:200]}")
+        print(f"görsel: {CF_MODEL} olmadı (HTTP {r.status_code} {r.text[:120]}), FLUX.1'e dönülüyor")
+    body = {"prompt": text, "steps": 8}   # not: Cloudflare 'seed' alanını kabul etmiyor (HTTP 400)
+    r = requests.post(url + CF_FLUX1, headers=head, json=body, timeout=180)
     if r.status_code != 200:
         raise RuntimeError(f"Cloudflare HTTP {r.status_code} {r.text[:200]}")
-    with open(path, "wb") as f:
-        f.write(base64.b64decode(r.json()["result"]["image"]))
-    return CF_MODEL
+    _write_cf(r, path)
+    return CF_FLUX1
 
 
 if __name__ == "__main__":
-    from . import notify
+    from . import notify, photos
+
+    def _send(path, caption):
+        with open(path, "rb") as f:
+            requests.post(f"{notify.API}/sendPhoto", data={"chat_id": notify.chat(), "caption": caption},
+                          files={"photo": f}, timeout=120)
+
     p = "/tmp/test_img.jpg"
     try:
-        m = generate("Charles Darwin's 1859 book On the Origin of Species lying open on an old wooden desk in a Victorian study, "
-                     "candle light, a quill and a globe nearby", p)
-        with open(p, "rb") as f:
-            requests.post(f"{notify.API}/sendPhoto", data={"chat_id": notify.chat(), "caption": f"🎨 Görsel üretim testi ({m})"},
-                          files={"photo": f}, timeout=120)
+        m = generate("a lone robotic rover on the red dusty surface of Mars at golden hour, towering canyon walls, "
+                     "fine dust drifting in the low sun, epic scale", p)
+        from PIL import Image
+        w, h = Image.open(p).size
+        _send(p, f"🎨 Görsel üretim testi: {m} ({w}x{h})")
     except Exception as e:
         notify.info(f"⚠️ Görsel üretim testi olmadı: {str(e)[:300]}")
+    try:
+        meta = photos.fetch_nasa("Saturn rings Cassini")
+        if meta:
+            _send(os.path.join(photos.DIR, meta["file"]), f"🛰️ NASA arşivi testi: {meta['w']}x{meta['h']} • {photos.credit_line(meta)}"[:1000])
+        else:
+            notify.info("⚠️ NASA arşivi testi: uygun görsel bulunamadı")
+    except Exception as e:
+        notify.info(f"⚠️ NASA arşivi testi olmadı: {str(e)[:300]}")

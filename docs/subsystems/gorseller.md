@@ -21,7 +21,7 @@ verified_at: 76c3cdf
 
 # Gerçek fotoğraflar ve altyazı bandı
 
-Sahneler konuyla ilgili gerçek fotoğrafları yalnızca **Wikimedia Commons**'tan alabilir. Ücretli/anahtarlı görsel üretici yok
+Sahneler konuyla ilgili gerçek fotoğrafları **Wikimedia Commons**'tan alır; uzay/gökyüzü aramasında Commons'ta uygun sonuç yoksa **NASA Görüntü ve Video Kütüphanesi** (images-api.nasa.gov, anahtarsız) denenir (11 Ara). Ücretli/anahtarlı görsel üretici yok
 (Gemini görsel modelleri ücretsiz katmanda 429 / limit 0 verdi; eklenmedi). Görünüm anahtarı için [[gorsel-temalar]], 3D kartlar için [[3d-motor]].
 
 ## Nasıl çalışır
@@ -39,6 +39,13 @@ Sahneler konuyla ilgili gerçek fotoğrafları yalnızca **Wikimedia Commons**'t
 - Kabul: Public domain / PD / CC0 / CC BY. Ret: CC BY-SA, NC, ND, GFDL, lisans alanı boş/bilinmeyen (`photos.license_ok`, sıkı regex + `sa|nc|nd` işareti).
 - Boyut: orijinal en az 500x400; indirilen görüntü JPEG/PNG/WebP başlığı okunabilmeli ve aynı sınırı geçmeli (Pillow gerekmez, `photos.image_info`).
 - Kayıt: yazar (ilk `;`/` - ` parçası, 45 karaktere kısaltılır) + lisans + Commons sayfa URL'si. Video başına en çok 4 farklı arama.
+
+## NASA (ikinci kaynak)
+- Yalnız `photos.nasa_topic` (gezegen, ay, güneş, galaksi, roket, teleskop, Cassini, Apollo...) eşleşen aramalar gider; diğer konularda NASA araması ilgisiz sonuç getirebilir.
+- `photos.nasa_ok`: görsel + NASA merkezi (`center`) dolu + başlık/açıklama/anahtar kelimede telif (©, courtesy, Getty...), kişi (astronot, portre, ekip) ya da logo/arma işareti yok
+  (NASA görsel kullanım rehberi: üçüncü taraf telifi, tanınabilir kişi ve logolar istisna). Dosya: `~large.jpg`, yoksa `~medium`, `~orig`.
+- Kayıt: `NASA/<merkez> (Public domain (NASA)) https://images.nasa.gov/details/<id>`; açıklama başlığı kaynağa göre "Görseller (NASA)" ya da "(Wikimedia Commons, NASA)".
+- Fail-open: NASA hatası sessizce atlanır. Kapatma: `FABRIKA_NASA=0`. Test: `step=imgtest` Telegram'a bir NASA örneği de atar.
 
 ## Önbellek
 `fabrika/_photos/<arama-slug>-<sha1[:8]>.jpg|png|webp` + yanındaki `.json` (lisans, yazar, sayfa). Dosya adı aramadan türer, aynı arama yeniden indirilmez.
