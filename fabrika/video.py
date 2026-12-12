@@ -38,7 +38,7 @@ def _photos_step(ch, idea, spec):
     try:
         from . import photos
         lines = photos.resolve(spec, title=idea.get("title", ""), claims=idea.get("claims", []),
-                               suggest=not idea.get("fallback"), ch=ch)
+                               suggest=not idea.get("fallback") and not spec.get("story_locked"), ch=ch)
         photos.apply_credits(idea, lines, ch.get("language", "tr"))
         if lines:
             print(f"fotoğraf kaynakları: {len(lines)}")
@@ -66,14 +66,14 @@ def ai_clip_fallback(spec):
     if limit <= 0:
         return 0
     import hashlib
-    from . import stock
+    from . import stock, belgesel
     done = 0
     for sc in spec.get("scenes", []):
         if done >= limit:
             break
         if sc.get("type") != "illus" or sc.get("frames") or sc.get("src") or not sc.get("stock") or not sc.get("prompt"):
             continue
-        prompt = str(sc["prompt"]).strip()
+        prompt = belgesel.visual_prompt(spec, sc).strip()
         need = float(sc.get("dur", 5))
         key = "ai_" + hashlib.md5(f"{prompt}|{round(need, 1)}".encode()).hexdigest()[:10]
         try:
@@ -91,7 +91,8 @@ def ai_clip_fallback(spec):
 
 def _illus_step(idea, spec, exclude_stock=None):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
-    from . import stock, ideas
+    from . import stock, ideas, belgesel
+    belgesel.prepare_visuals(spec)
     credits = stock.resolve(spec, ideas._ask, exclude=exclude_stock)
     if credits:
         idea["stock_credits"] = credits

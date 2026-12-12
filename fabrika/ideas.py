@@ -503,7 +503,9 @@ def critique(spec, sheet_path, notes=None):
         view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f", "_stock_id")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
         prompt = CRITIC_CINE if standartlar.sinema(spec) else CRITIC
         if spec.get("story_locked") and belgesel.enabled():
-            nt += "\nYalnız görselleri düzelt. Sahne sırasını, süreleri ve doğrulanmış anlatımı değiştirme."
+            nt += ("\nYalnız görselleri düzelt. Sahne sırasını, süreleri ve doğrulanmış anlatımı değiştirme."
+                   "\nYan yana karelerde dönem, coğrafya, malzeme, kıyafet, ışık ve renk uyumunu kontrol et."
+                   " Uyumsuz stok yerine ortak tarife uygun prompt ver. Devamlılık: " + spec.get("visual_anchor", ""))
         raw = _ask(prompt.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
         global LAST_SCORE
@@ -522,6 +524,8 @@ def critique(spec, sheet_path, notes=None):
                 for field in ("say", "dur", "lines", "text"):
                     if field in old_scene:
                         new[field] = old_scene[field]
+                if old_scene.get("gecmis"):
+                    new["gecmis"] = True
         fixed["lang"] = spec.get("lang", "tr")
         for k, v in spec.items():                       # voice_style vb. üst alanlar düzeltmede kaybolmasın (belgesel sesi gidiyordu)
             if k != "scenes" and k not in fixed:
@@ -590,6 +594,9 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
                     err = issue
                     continue
                 idea["spec"].update(voice_style="belgesel", story_locked=True)
+                anchor = idea.get("visual_anchor")
+                if isinstance(anchor, str):
+                    idea["spec"]["visual_anchor"] = " ".join(anchor.split())[:180]
             idea.pop("scenes", None)
             idea["fallback"] = False
             return _finish(idea)

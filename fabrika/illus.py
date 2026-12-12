@@ -3,7 +3,7 @@ Bir videodaki tüm görseller aynı stil tarifiyle üretilir. Görseller fotoğr
 motor './_photos/<ad>' yolundan okur. Üretilemeyen sahnede src boş kalır; video.py bunu kalite kapısında yakalar."""
 import hashlib
 import os
-from . import imggen
+from . import imggen, belgesel
 from .photos import DIR
 
 _CACHE = {}
@@ -26,14 +26,15 @@ def resolve(spec, style, tries=3):
         bgk = sc.get("type") in ("hook", "outro") and sc.get("prompt")     # kanca/kapanış arka plan görseli (bg_src)
         if sc.get("type") != "illus" and not bgk:
             continue
-        key = hashlib.md5((sc.get("prompt", "") + style).encode()).hexdigest()[:10]
+        prompt = belgesel.visual_prompt(spec, sc)
+        key = hashlib.md5((prompt + style).encode()).hexdigest()[:10]
         name = f"i_{key}.jpg"
         if os.path.isfile(os.path.join(DIR, name)):
             _CACHE[key] = f"./_photos/{name}"
         if not _CACHE.get(key) and not QUOTA[0]:
             for attempt in range(tries):                     # geçici hatalara karşı tekrar dene
                 try:
-                    imggen.generate(sc["prompt"], os.path.join(DIR, name), style=style)
+                    imggen.generate(prompt, os.path.join(DIR, name), style=style)
                     print(f"illüstrasyon üretildi (sahne {i + 1}): {sc['prompt'][:70]}")
                     _CACHE[key] = f"./_photos/{name}"
                     made += 1
