@@ -73,11 +73,15 @@ def _file(v):
     return best
 
 
-def candidates(videos, need, n=None):
+def candidates(videos, need, n=None, exclude=None):
     """Sahne süresine yeten, dikey dosyası olan ilk n video: [(video, dosya), ...] (alaka sırası korunur)."""
     n = _cands_n() if n is None else n
+    ban = {str(x) for x in (exclude or ()) if x}
     out = []
     for v in videos or []:
+        vid = str(v.get("id") or "")
+        if vid and vid in ban:
+            continue
         f = _file(v) if float(v.get("duration") or 0) >= need else None
         if f:
             out.append((v, f))
@@ -139,14 +143,14 @@ def by_id(vid, need, src="pexels"):
     return candidates([r.json()], 0, 1)
 
 
-def _search_pexels(query, need, n):
+def _search_pexels(query, need, n, exclude=None):
     r = requests.get(API, headers={"Authorization": KEY}, timeout=60,
                      params={"query": query, "orientation": "portrait", "size": "medium", "per_page": 20})
     r.raise_for_status()
-    return candidates(r.json().get("videos"), need, n)
+    return candidates(r.json().get("videos"), need, n, exclude=exclude)
 
 
-def search_pixabay(query, need, n=None):
+def search_pixabay(query, need, n=None, exclude=None):
     """Pixabay Video API araması (PIXABAY_KEY gerekir)."""
     if not PIXABAY_KEY:
         return []
@@ -155,27 +159,28 @@ def search_pixabay(query, need, n=None):
                      params={"key": PIXABAY_KEY, "q": query, "safesearch": "true", "per_page": 20})
     r.raise_for_status()
     hits = [_pixabay_norm(h) for h in (r.json().get("hits") or [])]
-    return candidates(hits, need, n)
+    return candidates(hits, need, n, exclude=exclude)
 
 
-def search(query, need, n=None):
+def search(query, need, n=None, exclude=None):
     n = _cands_n() if n is None else n
+    kw = {"exclude": exclude} if exclude else {}
     if query.startswith("pexels:"):
         return by_id(query.split(":", 1)[1].strip(), need, "pexels")
     if query.startswith("pixabay:"):
         return by_id(query.split(":", 1)[1].strip(), need, "pixabay")
     if KEY and not PIXABAY_KEY:
-        return _search_pexels(query, need, n)
+        return _search_pexels(query, need, n, **kw)
     if PIXABAY_KEY and not KEY:
-        return search_pixabay(query, need, n)
+        return search_pixabay(query, need, n, **kw)
     px, pb = [], []
     err = None
     try:
-        px = _search_pexels(query, need, n)
+        px = _search_pexels(query, need, n, **kw)
     except Exception as e:
         err = e
     try:
-        pb = search_pixabay(query, need, n)
+        pb = search_pixabay(query, need, n, **kw)
     except Exception as e:
         if err is not None:
             raise err
@@ -340,20 +345,24 @@ def frames_for(query, need, hit=None):
     return frames, credit
 
 
-def resolve(spec, ask=None):
+def resolve(spec, ask=None, exclude=None):
     """Sahnelerdeki "stock" sorgularını gerçek videoyla doldur. ask verilirse adaylar arasından yapay zekâ seçer.
+    exclude: daha önce öz denetimde reddedilen video kimlikleri (aynı klip tekrar seçilmez).
     Dönen: kaynak satırları (açıklamaya eklenir)."""
     if not available():
         if any(sc.get("stock") for sc in spec.get("scenes", [])):
             print("stok video atlandı: PEXELS_KEY/PIXABAY_KEY yok (sahneler görselle üretilecek)")
         return []
+    ban = {str(x) for x in (exclude or ()) if x}
+    ban.update(str(sc.get("_stock_id")) for sc in spec.get("scenes", []) if sc.get("_stock_id") and sc.get("frames"))
     todo = []
     for sc in spec.get("scenes", []):
         q = str(sc.get("stock") or "").strip()
         if not q or sc.get("frames") or sc.get("type") not in ("illus", "hook", "outro"):
             continue
         try:
-            todo.append((sc, search(q, float(sc.get("dur", 4)))))
+            cands = search(q, float(sc.get("dur", 4)), exclude=ban) if ban else search(q, float(sc.get("dur", 4)))
+            todo.append((sc, cands))
         except Exception as e:
             print(f"stok video aranamadı ({q}): {type(e).__name__}: {str(e)[:120]}")
     rescue = {}
@@ -365,7 +374,8 @@ def resolve(spec, ask=None):
         for i in redo:
             sc = todo[i][0]
             try:
-                again.append((sc, search(rescue[i], float(sc.get("dur", 4)))))
+                cands = search(rescue[i], float(sc.get("dur", 4)), exclude=ban) if ban else search(rescue[i], float(sc.get("dur", 4)))
+                again.append((sc, cands))
             except Exception as e:
                 print(f"stok video aranamadı ({rescue[i]}): {type(e).__name__}")
                 again.append((sc, []))
@@ -389,6 +399,10 @@ def resolve(spec, ask=None):
         if not got:
             continue
         sc["frames"], sc["fps_v"] = got[0], FPS
+        vid = str(cands[k][0].get("id") or "")
+        if vid:
+            sc["_stock_id"] = vid
+            ban.add(vid)
         if sc["type"] == "illus":
             sc["src"] = got[0][0]
         else:

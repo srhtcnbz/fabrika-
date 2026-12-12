@@ -234,7 +234,7 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
   "dogu" (Türk, Tatar, Osmanlı, Orta Asya, Orta Doğu), "antik" (Yunan, Roma, Mısır, Mezopotamya), "bati" (Orta Çağ Avrupa),
   "doga" (doğa, hayvan, okyanus, uzay), "modern" (bilim, teknoloji, günümüz). Geçmişte olan bir şeyi anlatan sahnelere "gecmis": true
   ekle (eski film görünümüyle oynatılır); bugünü anlatan sahnelere ekleme. "stock" sorgusunu da döneme uygun seç (kale, at, kervan, el yazması).
-- TOPLAM 45-52 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); 66 kelimelik Tatar videosu 42,6 sn sürdü, Shorts için uzun (hedef 30-35 sn).
+- TOPLAM 42-48 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); hedef 28-32 sn (32 sn'yi aşma).
 - caption'lar kısa bölüm başlığı gibi (2-4 kelime); "ritim": "sakin".
 - BİLGİ KARTI ("bilgi"): 2-3 kritik sahneye "bilgi" alanı ekle (en fazla 40 karakter; rakam, yıl ya da yer adı, ör. "65.000 km · Atlas Okyanusu", "MS 1552 · Kazan"). Ekranda belgesel tarzı ince bilgi şeridi olarak görünür. Aynı sahnede "caption" ve "bilgi" AYNI metni tekrar etmesin ("bilgi" varsa "caption" ya hiç olmasın ya da sadece kısa yer/bölüm adı olsun).
 - ORTA-VİDEO KANCASI (RE-HOOK): 3. veya 4. sahnede (videonun ortasında, ~15-20. saniyede) mutlaka ikinci bir merak kırılması veya çarpıcı soru ekle (ör. "Ama asıl şaşırtıcı olan...", "Peki bunu ne tetikledi?"): izleyici videonun ortasında kopmasın.
@@ -480,7 +480,7 @@ def critique(spec, sheet_path, notes=None):
     """Kareleri Claude'a gösterir; düzeltilmiş spec (ya da None) ve düzeltme listesini döndürür."""
     try:
         nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
-        view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
+        view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f", "_stock_id")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
         prompt = CRITIC_CINE if standartlar.sinema(spec) else CRITIC
         raw = _ask(prompt.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
@@ -502,6 +502,8 @@ def critique(spec, sheet_path, notes=None):
             o = old.get(sc.get("stock"))
             if o and sc.get("type") == o.get("type"):
                 sc["frames"], sc["fps_v"] = o["frames"], o.get("fps_v", 30)
+                if o.get("_stock_id"):
+                    sc["_stock_id"] = o["_stock_id"]
                 sc["src" if sc["type"] == "illus" else "bg_src"] = o["frames"][0]
         return fixed, [str(f)[:120] for f in res.get("fixes", [])][:6]
     except Exception as e:

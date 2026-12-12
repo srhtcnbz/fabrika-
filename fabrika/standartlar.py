@@ -249,7 +249,7 @@ def kontrol_spec(spec):
         sinyal = re.compile(r"(\?|\d|\bama\b|\bpeki\b|\basıl\b|\bhalbuki\b|\bşaşırtıcı\b|\bşaşkın\b)", re.I)
         t, son = 0.0, 0.0
         for s, d in zip(sc, durs):
-            if sinyal.search((s.get("say") or "") + " " + " ".join(s.get("caption") or [])):
+            if sinyal.search((s.get("say") or "") + " " + " ".join(s.get("caption") or []) + " " + str(s.get("bilgi") or "")):
                 son = t
             if t + d - son > RITIM["rehook_aralik_s"][1] + 4:
                 ihlal("merak_dongusu", f"{son:.0f}-{t + d:.0f} sn arası yeni soru/bilgi (re-hook) yok")

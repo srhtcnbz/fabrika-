@@ -155,7 +155,8 @@ def test_cinema_critic_no_mascot_and_top_scrim(monkeypatch):
     import pathlib
     eng = (pathlib.Path(__file__).resolve().parent.parent / "fabrika" / "engine.html").read_text(encoding="utf-8")
     assert "if (S.mascot === false || CINE()) return;" in eng
-    assert "ctx.createLinearGradient(0, 0, 0, H * .24)" in eng
+    assert "ctx.createLinearGradient(0, 0, 0, H * .28)" in eng
+    assert "ctx.strokeText(t, 540, BAR + 90, 940)" in eng
     assert "if (sc.caption && !dup) cineTag(" in eng
 
     seen = []
@@ -164,6 +165,29 @@ def test_cinema_critic_no_mascot_and_top_scrim(monkeypatch):
     ideas.critique(_spec("hat_atolyesi"), "x.jpg")
     assert "sinema belgeseli" in seen[0] and "3D yok" in seen[0]
     assert "mühendislik videosunun görsel denetçisisin" in seen[1]
+
+
+def test_stock_excludes_rejected_video_and_bilgi_counts_as_rehook(monkeypatch):
+    from fabrika import stock
+    vids = [
+        {"id": 111, "duration": 10, "video_files": [{"file_type": "video/mp4", "width": 1080, "height": 1920, "link": "https://x/1.mp4"}]},
+        {"id": 222, "duration": 10, "video_files": [{"file_type": "video/mp4", "width": 1080, "height": 1920, "link": "https://x/2.mp4"}]},
+    ]
+    c = stock.candidates(vids, 4, exclude={"111"})
+    assert [v["id"] for v, _ in c] == [222]
+
+    sp = SP.validate({"brand_id": "tema_belgesel", "scenes": [
+        {"type": "hook", "dur": 4, "lines": ["Bu ne?"], "say": "Bu ne?", "prompt": "ocean aerial view"},
+        {"type": "illus", "dur": 6, "say": "Suyun altında dev bir akıntı var.", "prompt": "underwater current"},
+        {"type": "illus", "dur": 5, "say": "Buzul suları dibe çöker.", "bilgi": "3.500 m · Danimarka Boğazı", "prompt": "arctic sea"},
+        {"type": "illus", "dur": 4, "say": "Böylece okyanuslar nefes alır.", "prompt": "deep ocean"},
+        {"type": "outro", "dur": 3, "text": "Son.", "say": "Son."},
+    ]})
+    bulgular = S.kontrol_spec(sp)
+    assert not any(b["id"] == "merak_dongusu" for b in bulgular)
+    sp["scenes"][2].pop("bilgi")
+    assert any(b["id"] == "merak_dongusu" for b in S.kontrol_spec(sp))
+
 
 
 
