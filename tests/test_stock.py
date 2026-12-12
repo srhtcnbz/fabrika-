@@ -138,3 +138,45 @@ def test_manual_pexels_id_skips_chooser(monkeypatch):
     monkeypatch.setattr("builtins.open", lambda *a, **k: __import__("io").BytesIO())
     assert stock.choose(items, ask) == [0, 1]
     assert len(seen) == 1 and "pexels:123" not in seen[0] and "YER:" in seen[0]
+
+
+def test_stock_1080p_and_env_rollback(monkeypatch):
+    monkeypatch.delenv("FABRIKA_STOCK_RES", raising=False)
+    monkeypatch.delenv("FABRIKA_STOCK_Q", raising=False)
+    monkeypatch.delenv("FABRIKA_STOCK_CANDS", raising=False)
+    assert stock._res() == (1080, 1920) and stock._quality() == 2 and stock._cands_n() == 6
+    monkeypatch.setenv("FABRIKA_STOCK_RES", "720x1280")
+    monkeypatch.setenv("FABRIKA_STOCK_Q", "4")
+    monkeypatch.setenv("FABRIKA_STOCK_CANDS", "4")
+    assert stock._res() == (720, 1280) and stock._quality() == 4 and stock._cands_n() == 4
+
+
+def test_thumb_url_prefers_middle_video_picture():
+    v = {"image": "http://x/first.jpg", "video_pictures": [
+        {"picture": "http://x/p0.jpg"}, {"picture": "http://x/p1.jpg"}, {"picture": "http://x/p2.jpg"}
+    ]}
+    assert stock._thumb_url(v) == "http://x/p1.jpg"
+    assert stock._thumb_url({"image": "http://x/first.jpg"}) == "http://x/first.jpg"
+
+
+def test_pixabay_search_merge_and_manual_id(monkeypatch):
+    monkeypatch.setattr(stock, "KEY", "")
+    monkeypatch.setattr(stock, "PIXABAY_KEY", "pb")
+    assert stock.available()
+
+    pb_hit = {
+        "id": 99, "duration": 12, "pageURL": "https://pixabay.com/videos/id-99/", "user": "Can",
+        "videos": {"large": {"url": "https://cdn/pb.mp4", "width": 1080, "height": 1920, "thumbnail": "https://cdn/pb.jpg"}}
+    }
+    norm = stock._pixabay_norm(pb_hit)
+    assert norm["id"] == "pixabay:99" and norm["source"] == "pixabay" and norm["image"] == "https://cdn/pb.jpg"
+    assert stock._file(norm)["link"] == "https://cdn/pb.mp4"
+
+    monkeypatch.setattr(stock, "KEY", "px")
+    monkeypatch.setattr(stock, "_search_pexels", lambda q, need, n: [({"id": 1}, {"link": "p1"}), ({"id": 2}, {"link": "p2"})])
+    monkeypatch.setattr(stock, "search_pixabay", lambda q, need, n: [(norm, {"link": "b1"}), (norm, {"link": "b2"})])
+    merged = stock.search("ocean", 4, n=4)
+    assert [f["link"] for _, f in merged] == ["p1", "b1", "p2", "b2"]
+
+    assert stock.choose([({"stock": "pixabay:99"}, [(norm, {"link": "b1"})])], lambda *a, **k: "patlamamali") == [0]
+

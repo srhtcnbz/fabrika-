@@ -95,6 +95,7 @@ jobs:
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       PEXELS_KEY: ${{ secrets.PEXELS_KEY }}
+      PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
       STOK_Q: ${{ inputs.arg }}
       OZET_ID: ${{ inputs.arg }}
       FABRIKA_GEMINI_VOICE: ${{ vars.FABRIKA_GEMINI_VOICE }}

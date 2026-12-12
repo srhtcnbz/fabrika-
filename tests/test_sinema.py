@@ -84,3 +84,30 @@ def test_cinema_music_has_no_transition_swoosh_and_keeps_mood():
     x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16) / 32767
     assert len(x) > 9 * 44100 and np.abs(x).max() > 0.3
     assert SP.validate({"brand_id": "tema_belgesel", "muzik": "rock", "scenes": sp["scenes"]}).get("muzik") is None
+
+
+def test_tema_belgesel_has_cinema_grade_and_engine_supports_it():
+    import json, pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    brand = json.loads((root / "brands" / "tema_belgesel.json").read_text(encoding="utf-8"))
+    assert brand["theme"]["post"]["grade"] == "cinema"
+    eng = (root / "fabrika" / "engine.html").read_text(encoding="utf-8")
+    assert "p.grade === 'cinema'" in eng
+    assert "(TH().post || {}).grade === 'cinema'" in eng
+    assert "p.grade === 'silver' && (f * 7919) % 23 === 0" in eng
+
+
+def test_real_cinema_music_assets_loop_and_fallback(monkeypatch):
+    import os, numpy as np
+    from fabrika import music
+    for mood in music.DIZILER:
+        assert music._music_asset(mood) is not None
+    assert os.path.isfile(os.path.join(music.ASSETS_MUSIC, "LISANS.txt"))
+    sp = {"brand_id": "tema_belgesel", "muzik": "antik", "scenes": [{"type": "illus", "dur": 70.0}]}
+    monkeypatch.delenv("FABRIKA_REAL_MUSIC", raising=False)
+    real = music.make_cinema(sp, "uzun-belgesel")
+    assert len(real) == int(70.5 * music.SR) and np.abs(real).max() > 0.5
+    monkeypatch.setenv("FABRIKA_REAL_MUSIC", "0")
+    synth = music.make_cinema({"brand_id": "tema_belgesel", "muzik": "antik", "scenes": [{"type": "illus", "dur": 5.0}]}, "sentez")
+    assert len(synth) == int(5.5 * music.SR) and np.abs(synth).max() > 0.5
+

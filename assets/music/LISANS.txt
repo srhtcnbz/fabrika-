@@ -1,0 +1,11 @@
+Bu klasördeki belgesel arka plan müzikleri FreePD (freepd.com) koleksiyonunun Internet Archive yansısından alınmıştır:
+https://archive.org/details/freepd
+
+Lisans: CC0 1.0 Universal (Public Domain Dedication) — ticari kullanım serbest, atıf zorunlu değil, değiştirilebilir ve dağıtılabilir.
+
+Dosyalar (60 sn mono 44.1 kHz OGG Vorbis kesitleri):
+- dogu.ogg   <- Page2/Ambient B Eastern Thought.mp3 (https://archive.org/download/freepd/Page2/Ambient%20B%20Eastern%20Thought.mp3)
+- antik.ogg  <- epic/Ancient Rite.mp3 (https://archive.org/download/freepd/epic/Ancient%20Rite.mp3)
+- bati.ogg   <- epic/Lonely Mountain.mp3 (https://archive.org/download/freepd/epic/Lonely%20Mountain.mp3)
+- doga.ogg   <- misc/Infinite Wonder.mp3 (https://archive.org/download/freepd/misc/Infinite%20Wonder.mp3)
+- modern.ogg <- Page2/Ambient C Motion.mp3 (https://archive.org/download/freepd/Page2/Ambient%20C%20Motion.mp3)
