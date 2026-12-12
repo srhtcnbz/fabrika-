@@ -5,7 +5,7 @@
 başarısız olunca aynı istek (görsel ve web araması dahil) Gemini'ye gider. Kapatmak: FABRIKA_LLM_GEMINI=0."""
 import base64, mimetypes, os, time
 
-DEFAULT_MODELS = ["gemini-flash-latest", "gemini-pro-latest", "gemini-flash-lite-latest"]   # 12 Ara: gemini-2.5-flash artık 404
+DEFAULT_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]   # 12 Ara: gemini-2.5-flash 404; pro ücretsiz katmanda kapalı (429)
 AUTH_MARKERS = ("failed to authenticate", "oauth token", "token revoked", "invalid api key", "not logged in",
                 "authentication_error", "invalid_grant", "401")
 

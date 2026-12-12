@@ -55,8 +55,7 @@ def test_ask_model_chain_and_transient_retry(monkeypatch):
         return Resp(429, text="quota") if len(calls) <= 2 else ok("tamam")
 
     assert llm_gemini.ask("p", post=post, sleep=lambda s: None) == "tamam"
-    assert calls == ["gemini-flash-latest", "gemini-pro-latest", "gemini-flash-lite-latest"]
-    assert calls[:2] == ["gemini-flash-latest", "gemini-pro-latest"]
+    assert calls == ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest"]
 
 
 def test_ask_permanent_error_raises(monkeypatch):
@@ -69,7 +68,7 @@ def test_ask_permanent_error_raises(monkeypatch):
 
 
 def test_models_env_first():
-    assert llm_gemini.models("x, gemini-pro-latest") == ["x", "gemini-pro-latest", "gemini-flash-latest", "gemini-flash-lite-latest"]
+    assert llm_gemini.models("x, gemini-flash-lite-latest") == ["x", "gemini-flash-lite-latest", "gemini-flash-latest"]
 
 
 def test_claude_auth_failure_falls_back_once(monkeypatch):
