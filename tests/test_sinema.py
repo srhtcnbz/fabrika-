@@ -111,3 +111,43 @@ def test_real_cinema_music_assets_loop_and_fallback(monkeypatch):
     synth = music.make_cinema({"brand_id": "tema_belgesel", "muzik": "antik", "scenes": [{"type": "illus", "dur": 5.0}]}, "sentez")
     assert len(synth) == int(5.5 * music.SR) and np.abs(synth).max() > 0.5
 
+
+def test_bilgi_lower_third_and_rehook_note():
+    import pathlib
+    sp = SP.validate({"brand_id": "tema_belgesel", "scenes": [
+        {"type": "hook", "dur": 3, "lines": ["Ay neden", "*uzaklaşıyor?*"], "prompt": "moon over ocean"},
+        {"type": "illus", "dur": 5, "prompt": "deep ocean ridge", "bilgi": "65.000 km · Atlas Okyanusu"},
+        {"type": "outro", "dur": 3, "text": "Son."}]})
+    assert sp["scenes"][1]["bilgi"] == "65.000 km · Atlas Okyanusu"
+    eng = (pathlib.Path(__file__).resolve().parent.parent / "fabrika" / "engine.html").read_text(encoding="utf-8")
+    assert "function cineFact(" in eng and "if (sc.bilgi) cineFact(" in eng
+    ideas.CINEMA[0] = True
+    try:
+        note = ideas._cinema_note()
+        assert "BİLGİ KARTI" in note and "RE-HOOK" in note
+    finally:
+        ideas.CINEMA[0] = False
+
+
+def test_ai_clip_fallback_budget_and_rollback(monkeypatch):
+    from fabrika import video, stock
+    monkeypatch.setattr(video, "FAL_KEY", "k")
+    monkeypatch.setattr(video, "FAL_MODEL", "fal-ai/test-video")
+    monkeypatch.delenv("FABRIKA_AI_CLIP", raising=False)
+    monkeypatch.delenv("FABRIKA_AI_CLIP_MAX", raising=False)
+    calls = []
+    monkeypatch.setattr(video, "_provider_generate", lambda prompt, sec, aspect, out: calls.append((prompt, sec, aspect)))
+    monkeypatch.setattr(stock, "extract_frames_from_file", lambda src, key, need, start=0.0, max_dur=None: [f"./_photos/v_{key}/0001.jpg"] * 60)
+    sp = {"scenes": [
+        {"type": "illus", "dur": 5, "stock": "already ok", "prompt": "skip me", "frames": ["./_photos/v_ok/0001.jpg"]},
+        {"type": "illus", "dur": 5, "stock": "ocean crust", "prompt": "molten basalt forming new ocean crust"},
+        {"type": "illus", "dur": 5, "stock": "tectonic plates", "prompt": "second unmatched scene"},
+    ]}
+    assert video.ai_clip_fallback(sp) == 1
+    assert len(calls) == 1 and sp["scenes"][1]["ai_clip"] is True and len(sp["scenes"][1]["frames"]) == 60
+    assert "frames" not in sp["scenes"][2]                    # bütçe sınırı (varsayılan 1) korundu
+
+    monkeypatch.setenv("FABRIKA_AI_CLIP", "0")
+    assert video.ai_clip_fallback(sp) == 0
+
+

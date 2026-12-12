@@ -416,6 +416,9 @@ def _stock(sc, out):
         out["t0f"] = float(sc["t0f"])
     if sc.get("gecmis"):                                   # anlatılan geçmiş: motor eski film görünümü verir (sepya, titreme)
         out["gecmis"] = True
+    bilgi = str(sc.get("bilgi") or "").strip()
+    if 2 <= len(bilgi) <= 48:                              # belgesel bilgi kartı (lower-third): kritik rakam/yıl/yer
+        out["bilgi"] = bilgi
 
 
 def validate(spec, require_diagram=True):

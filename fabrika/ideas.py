@@ -237,6 +237,8 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
 - TOPLAM 45-52 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); 66 kelimelik Tatar videosu 42,6 sn sürdü, Shorts için uzun (hedef 30-35 sn).
 - caption'lar kısa bölüm başlığı gibi (2-4 kelime); sahnede bir rakam söyleniyorsa caption o rakam olsun (ör. "180 ton", "Yılda 3,8 cm"):
   stok çekim rakamı gösteremez, ekrandaki başlık gösterir. "ritim": "sakin".
+- BİLGİ KARTI ("bilgi"): 2-3 kritik sahneye "bilgi" alanı ekle (en fazla 40 karakter; rakam, yıl ya da yer adı, ör. "65.000 km · Atlas Okyanusu", "MS 1552 · Kazan"). Ekranda belgesel tarzı ince bilgi şeridi olarak görünür.
+- ORTA-VİDEO KANCASI (RE-HOOK): 3. veya 4. sahnede (videonun ortasında, ~15-20. saniyede) mutlaka ikinci bir merak kırılması veya çarpıcı soru ekle (ör. "Ama asıl şaşırtıcı olan...", "Peki bunu ne tetikledi?"): izleyici videonun ortasında kopmasın.
 """
 
 

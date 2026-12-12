@@ -170,11 +170,19 @@ function postClassic(t, u) {
   const p = TH().post || {};
   if (p.grade === 'silver') { TMP = TMP || Object.assign(document.createElement('canvas'), { width: W, height: H }); const tg = TMP.getContext('2d'); tg.filter = 'none'; tg.drawImage(ctx.canvas, 0, 0);
     ctx.save(); ctx.filter = 'grayscale(1) sepia(.18) contrast(1.12) brightness(' + (1 + (p.flicker || 0) * Math.sin(t * 47.3) * Math.sin(t * 13.1)).toFixed(3) + ')'; ctx.drawImage(TMP, 0, 0); ctx.restore() }
-  if (p.grade === 'cinema') { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,212,158,.14)'); g.addColorStop(.52, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(55,105,165,.16)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore() }
-  if (p.grain) { if (!GRAIN) { GRAIN = document.createElement('canvas'); GRAIN.width = 540; GRAIN.height = 960; const g = GRAIN.getContext('2d'), im = g.createImageData(540, 960), R = rng(99); for (let k = 0; k < im.data.length; k += 4) { const v = R() * 255; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255 } g.putImageData(im, 0, 0) }
-    const f = Math.floor(t * 24), ox = (f * 137) % 540, oy = (f * 251) % 960; ctx.save(); ctx.globalAlpha = p.grain; ctx.globalCompositeOperation = 'overlay';
-    for (const [dx, dy] of [[-ox, -oy], [540 - ox, -oy], [-ox, 960 - oy], [540 - ox, 960 - oy]]) ctx.drawImage(GRAIN, dx * 2, dy * 2, 1080, 1920); ctx.restore();
-    if (p.grade === 'silver' && (f * 7919) % 23 === 0) { ctx.save(); ctx.strokeStyle = 'rgba(240,235,225,.35)'; ctx.lineWidth = 1.5; const x = (f * 331) % W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 8, H); ctx.stroke(); ctx.restore() } }
+  if (p.grade === 'cinema') { const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,212,158,.08)'); g.addColorStop(.52, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(55,105,165,.10)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
+  if (p.grain) {
+    const f = Math.floor(t * 24);
+    if (p.grade === 'cinema') {
+      if (!GR2) { GR2 = Object.assign(document.createElement('canvas'), { width: 540, height: 960 }); const g = GR2.getContext('2d'), im = g.createImageData(540, 960), R = rng(4242), d = im.data; for (let k = 0; k < d.length; k += 4) { const v = R() + R() - 1; d[k] = d[k + 1] = d[k + 2] = v > 0 ? 255 : 0; d[k + 3] = Math.abs(v) * 26 } g.putImageData(im, 0, 0) }
+      const ox = (f * 137) % 60, oy = (f * 251) % 60; ctx.drawImage(GR2, -ox, -oy, 1140, 2020);
+    } else {
+      if (!GRAIN) { GRAIN = document.createElement('canvas'); GRAIN.width = 540; GRAIN.height = 960; const g = GRAIN.getContext('2d'), im = g.createImageData(540, 960), R = rng(99); for (let k = 0; k < im.data.length; k += 4) { const v = R() * 255; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255 } g.putImageData(im, 0, 0) }
+      const ox = (f * 137) % 540, oy = (f * 251) % 960; ctx.save(); ctx.globalAlpha = p.grain; ctx.globalCompositeOperation = 'overlay';
+      for (const [dx, dy] of [[-ox, -oy], [540 - ox, -oy], [-ox, 960 - oy], [540 - ox, 960 - oy]]) ctx.drawImage(GRAIN, dx * 2, dy * 2, 1080, 1920); ctx.restore();
+      if (p.grade === 'silver' && (f * 7919) % 23 === 0) { ctx.save(); ctx.strokeStyle = 'rgba(240,235,225,.35)'; ctx.lineWidth = 1.5; const x = (f * 331) % W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 8, H); ctx.stroke(); ctx.restore() }
+    }
+  }
   if (p.scan) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2); const y0 = (t * 260) % (H + 400) - 200; const g = ctx.createLinearGradient(0, y0 - 120, 0, y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, P.cyan + '30'); ctx.fillStyle = g; ctx.fillRect(0, y0 - 120, W, 120); ctx.restore() }
   if (p.sweep && u < 1.2) { const y = H * eo(u / 1.2); ctx.save(); const g = ctx.createLinearGradient(0, y - 220, 0, y); g.addColorStop(0, 'rgba(179,219,255,0)'); g.addColorStop(1, 'rgba(179,219,255,.28)'); ctx.fillStyle = g; ctx.fillRect(0, y - 220, W, 220); ctx.fillStyle = '#fff'; ctx.globalAlpha = .8; ctx.fillRect(0, y - 2, W, 3); ctx.restore() }
   if (p.vignette) { const g = ctx.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${p.vignette})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
@@ -727,14 +735,26 @@ function sCine(sc, u, i) {
   if (xf < 1) cineShot(p, p.dur + u, 1);
   if (!cineShot(sc, u, xf)) { ctx.save(); ctx.globalAlpha = xf; bg(T[i] + u, i); ctx.restore() }
   const g = ctx.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, H * .6, W, H * .4);
-  if (sc.caption) cineTag(sc.caption, u);
+  if (sc.caption) cineTag(sc.caption, u, sc.dur);
+  if (sc.bilgi) cineFact(sc.bilgi, u, sc.dur);
   wordCaps(sc, u);
 }
-// bölüm başlığı: kutusuz, harf aralıklı küçük büyük harf, şeridin hemen altında
-function cineTag(lines, u) { const t = lines.map(plain).join(' ').toLocaleUpperCase('tr'); ctx.save(); ctx.globalAlpha = .9 * eo(seg(u, .3, 1.1)) * (1 - eo(seg(u, 3.2, 3.8)));
+// bölüm başlığı: kutusuz, harf aralıklı küçük büyük harf, şeridin hemen altında (sahne sonuna yakın kaybolur)
+function cineTag(lines, u, dur = 5) { const t = lines.map(plain).join(' ').toLocaleUpperCase('tr'), out0 = Math.max(2.6, dur - .55); ctx.save(); ctx.globalAlpha = .92 * eo(seg(u, .25, .95)) * (1 - eo(seg(u, out0, out0 + .45)));
   ctx.font = disp(34); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; try { ctx.letterSpacing = '6px' } catch (e) {}
   ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 18; ctx.fillStyle = P.white; ctx.fillText(t, 540, BAR + 90, 940);
   ctx.globalAlpha *= .7; ctx.fillStyle = P.amber; ctx.fillRect(540 - 28, BAR + 122, 56, 2); ctx.restore() }
+// belgesel bilgi kartı (lower-third): kritik rakam, yıl veya yer adı için sade şerit (altyazının üstünde)
+function cineFact(txt, u, dur = 5) {
+  const out0 = Math.max(2.4, dur - .55), a = eo(seg(u, .35, .95)) * (1 - eo(seg(u, out0, out0 + .45)));
+  if (a <= .01) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = mono(26);
+  const w = Math.min(760, ctx.measureText(txt).width + 52), h = 54, x = 72, y = H - BAR - 335;
+  ctx.fillStyle = 'rgba(10,9,8,.68)'; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = P.amber; ctx.fillRect(x, y, 5, h);
+  ctx.fillStyle = P.white; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, x + 22, y + h / 2 + 1, w - 36); ctx.restore();
+}
 // sinema altyazısı: plaka ve zıplama yok; serif, beyaz, söylenmemiş kelimeler soluk
 function cineCaps(sc, u, y) {
   sc._ch = sc._ch || chunks(sc.words); const ch = sc._ch.find(c => u >= c[0][0] - .08 && u < (c[c.length - 1][1] + .35)) || null; if (!ch) return true;
