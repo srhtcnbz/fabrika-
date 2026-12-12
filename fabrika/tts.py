@@ -6,6 +6,7 @@ sahne sınırlarından kesilir. Sahne görüntüsü konuşmadan uzunsa yalnızca
 import asyncio, os, re, subprocess, tempfile, time
 from .tts_models import model_chain, is_transient, retry_rounds
 from .tts_clean import normalize
+from . import belgesel
 import imageio_ffmpeg
 
 VOICE = os.environ.get("FABRIKA_VOICE", "tr-TR-AhmetNeural")
@@ -47,10 +48,11 @@ def _duration(path):
 
 async def _speak_timed(edge_tts, text, path, voice):
     """Tek parça seslendir; kelime zamanlarını [(başlangıç_sn, bitiş_sn, kelime)] olarak döndür."""
+    rate = (os.getenv("FABRIKA_VOICE_RATE") or "-3%") if MOOD[0] == "anlati" else RATE
     try:
-        com = edge_tts.Communicate(text, voice, rate=RATE, pitch=PITCH, boundary="WordBoundary")
+        com = edge_tts.Communicate(text, voice, rate=rate, pitch=PITCH, boundary="WordBoundary")
     except TypeError:                                   # eski edge-tts: boundary parametresi yok, kelime sınırı varsayılan
-        com = edge_tts.Communicate(text, voice, rate=RATE, pitch=PITCH)
+        com = edge_tts.Communicate(text, voice, rate=rate, pitch=PITCH)
     words = []
     with open(path, "wb") as f:
         async for ch in com.stream():
@@ -98,10 +100,16 @@ STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğ
 
 def _body(model, text, voice):
     """İstek gövdesi: 3.8+ modellerde stil ayrı alanda (speech_metadata) ve ses adı voiceConfig.voice; eskilerde talimat metnin başında."""
-    if model.startswith("gemini-3.8") or model.startswith("gemini-4"):
-        return {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": STYLE_DOC_38 if MOOD[0] == "belgesel" else STYLE_38}}]}],
+    modern = model.startswith(("gemini-3.8", "gemini-4"))
+    style = STYLE_38 if modern else STYLE
+    if MOOD[0] == "belgesel":
+        style = STYLE_DOC_38 if modern else STYLE_DOC
+    elif MOOD[0] == "anlati":
+        style = belgesel.DELIVERY + ("" if modern else " Yalnızca aşağıdaki metni oku.")
+    if modern:
+        return {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": style}}]}],
                 "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": voice}}}}
-    return {"contents": [{"role": "user", "parts": [{"text": f"{STYLE_DOC if MOOD[0] == 'belgesel' else STYLE}\n\n{text}"}]}],
+    return {"contents": [{"role": "user", "parts": [{"text": f"{style}\n\n{text}"}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
 
@@ -321,16 +329,18 @@ def _edge_full(texts, full, voice, out_words=None):
 def synth(spec, voice=None):
     """spec['scenes'][i]['say'] metinlerini seslendirir, sahne sürelerini konuşmaya göre uzatır (yerinde)
     ve birleşik ses dosyasının yolunu döndürür. Önce Gemini (GEMINI_API_KEY varsa), olmazsa edge-tts. Hiçbiri olmazsa None."""
+    LAST_MODEL[0] = LAST_VOICE[0] = None
+    MOOD[0] = "anlati" if belgesel.active(spec) else spec.get("voice_style")
     texts = [clean(sc["say"]) if sc.get("say") else "" for sc in spec["scenes"]]
     if not any(texts):
         return None
     d = tempfile.mkdtemp()
-    MOOD[0] = spec.get("voice_style")
     if GEMINI_KEY:
         try:
             full = f"{d}/gemini.wav"
-            text = " ".join(t for t in texts if t)
-            _gemini(text, full, "Charon" if MOOD[0] == "belgesel" else None)   # belgesel: en derin ses
+            sep = "\n\n" if MOOD[0] == "anlati" else " "
+            text = sep.join(t for t in texts if t)
+            _gemini(text, full, "Charon" if MOOD[0] in ("belgesel", "anlati") else None)
             total = _duration(full)
             _SIL[0] = _silences(full)
             words = text.split()
@@ -342,16 +352,20 @@ def synth(spec, voice=None):
             print(f"Gemini seslendirme olmadı ({type(e).__name__}: {str(e)[:200]}), edge-tts deneniyor")
     try:
         full, wt = f"{d}/edge.mp3", []
+        LAST_MODEL[0] = None
         LAST_VOICE[0] = voice or VOICE
+        print(f"seslendirme: Edge / {LAST_VOICE[0]}")
         cuts = _edge_full(texts, full, voice or VOICE, wt)
         return _assemble(spec, texts, full, cuts, d, wt)
     except Exception as e:
-        print(f"seslendirme başarısız ({type(e).__name__}: {str(e)[:160]}), video sessiz üretilecek")
+        LAST_VOICE[0] = None
+        print(f"seslendirme başarısız ({type(e).__name__})")
         return None
 
 
 def sample(text, voice=None):
     """Telegram'a dinletmek için tek bir örnek ses üretir. voice "gemini:Charon" biçimindeyse Gemini kullanılır."""
+    MOOD[0] = None
     d = tempfile.mkdtemp()
     if voice and voice.startswith("gemini"):              # "gemini:Charon" ya da "gemini@model:Charon"
         head, name = voice.split(":", 1)

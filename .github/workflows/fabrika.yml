@@ -99,6 +99,7 @@ jobs:
       STOK_Q: ${{ inputs.arg }}
       OZET_ID: ${{ inputs.arg }}
       FABRIKA_GEMINI_VOICE: ${{ vars.FABRIKA_GEMINI_VOICE }}
+      FABRIKA_BELGESEL_ANLATI: ${{ vars.FABRIKA_BELGESEL_ANLATI }}
       FAL_VIDEO_MODEL: ${{ vars.FAL_VIDEO_MODEL }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TG_TOKEN: ${{ secrets.TG_TOKEN }}

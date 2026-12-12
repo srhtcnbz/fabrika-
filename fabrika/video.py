@@ -115,9 +115,11 @@ def _illus_step(idea, spec, exclude_stock=None):
 
 def _render_blueprint(ch, idea):
     """Ücretsiz yerel çizim motoru: sahne spec'i -> mp4. Seslendirme isteğe bağlı (video.voice)."""
-    from . import render_scenes, tts, ideas, review_stall, imggen
+    from . import render_scenes, tts, ideas, review_stall, imggen, belgesel
     from .timing import phase
     spec = idea["spec"]
+    if belgesel.active(spec) and idea.get("fallback"):
+        raise BrokenVideo("Belgesel senaryosu doğrulanamadı; genel yedek metin yayınlanmayacak.")
     if "fps" not in spec and ch["video"].get("fps"):          # isteğe bağlı kare hızı (varsayılan 30)
         spec["fps"] = int(ch["video"]["fps"])
     _illus_step(idea, spec)                                   # yapay zekâ illüstrasyonları (öz denetim de görsün)
@@ -166,6 +168,8 @@ def _render_blueprint(ch, idea):
             print(f"öz denetim yapılamadı ({type(e).__name__})")
     with phase("tts"):
         audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
+        if not audio and ch["video"].get("voice") and belgesel.active(spec):
+            raise BrokenVideo("Belgesel seslendirilemedi; sessiz yayın engellendi.")
     try:                                                       # uzun sahneleri iki çekime böl (ses değişmez, kesim sıklığı artar)
         from . import shots
         shots.split_long(spec)
