@@ -170,10 +170,11 @@ function postClassic(t, u) {
   const p = TH().post || {};
   if (p.grade === 'silver') { TMP = TMP || Object.assign(document.createElement('canvas'), { width: W, height: H }); const tg = TMP.getContext('2d'); tg.filter = 'none'; tg.drawImage(ctx.canvas, 0, 0);
     ctx.save(); ctx.filter = 'grayscale(1) sepia(.18) contrast(1.12) brightness(' + (1 + (p.flicker || 0) * Math.sin(t * 47.3) * Math.sin(t * 13.1)).toFixed(3) + ')'; ctx.drawImage(TMP, 0, 0); ctx.restore() }
+  if (p.grade === 'cinema') { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,212,158,.14)'); g.addColorStop(.52, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(55,105,165,.16)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore() }
   if (p.grain) { if (!GRAIN) { GRAIN = document.createElement('canvas'); GRAIN.width = 540; GRAIN.height = 960; const g = GRAIN.getContext('2d'), im = g.createImageData(540, 960), R = rng(99); for (let k = 0; k < im.data.length; k += 4) { const v = R() * 255; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255 } g.putImageData(im, 0, 0) }
     const f = Math.floor(t * 24), ox = (f * 137) % 540, oy = (f * 251) % 960; ctx.save(); ctx.globalAlpha = p.grain; ctx.globalCompositeOperation = 'overlay';
     for (const [dx, dy] of [[-ox, -oy], [540 - ox, -oy], [-ox, 960 - oy], [540 - ox, 960 - oy]]) ctx.drawImage(GRAIN, dx * 2, dy * 2, 1080, 1920); ctx.restore();
-    if ((f * 7919) % 23 === 0) { ctx.save(); ctx.strokeStyle = 'rgba(240,235,225,.35)'; ctx.lineWidth = 1.5; const x = (f * 331) % W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 8, H); ctx.stroke(); ctx.restore() } }
+    if (p.grade === 'silver' && (f * 7919) % 23 === 0) { ctx.save(); ctx.strokeStyle = 'rgba(240,235,225,.35)'; ctx.lineWidth = 1.5; const x = (f * 331) % W; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 8, H); ctx.stroke(); ctx.restore() } }
   if (p.scan) { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 2); const y0 = (t * 260) % (H + 400) - 200; const g = ctx.createLinearGradient(0, y0 - 120, 0, y0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, P.cyan + '30'); ctx.fillStyle = g; ctx.fillRect(0, y0 - 120, W, 120); ctx.restore() }
   if (p.sweep && u < 1.2) { const y = H * eo(u / 1.2); ctx.save(); const g = ctx.createLinearGradient(0, y - 220, 0, y); g.addColorStop(0, 'rgba(179,219,255,0)'); g.addColorStop(1, 'rgba(179,219,255,.28)'); ctx.fillStyle = g; ctx.fillRect(0, y - 220, W, 220); ctx.fillStyle = '#fff'; ctx.globalAlpha = .8; ctx.fillRect(0, y - 2, W, 3); ctx.restore() }
   if (p.vignette) { const g = ctx.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${p.vignette})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
@@ -715,6 +716,8 @@ function cineShot(sc, u, alpha) {
     const fr = Math.floor((T[S.scenes.indexOf(sc)] + u) * 24), n = Math.sin(fr * 12.9898) * 43758.5453 % 1;
     ctx.filter = `sepia(.8) contrast(1.1) brightness(${(.9 + .06 * Math.abs(n)).toFixed(3)}) saturate(.8)`;
     ctx.translate(0, 2 * Math.sin(fr * 2.7));
+  } else if ((TH().post || {}).grade === 'cinema') {
+    ctx.filter = 'contrast(1.08) saturate(.88) brightness(.97)';
   }
   ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore(); return true;
 }

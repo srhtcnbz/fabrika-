@@ -23,8 +23,9 @@
     "bg": "black",
     "frame": false,
     "post": {
-      "vignette": 0.7,
-      "grain": 0.1
+      "grade": "cinema",
+      "vignette": 0.55,
+      "grain": 0.06
     },
     "d3": {
       "mat": "std",

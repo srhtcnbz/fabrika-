@@ -96,18 +96,95 @@ def _reverb(x, sec=1.4, wet=0.3):
     return (1 - wet) * x + wet * y
 
 
+ASSETS_MUSIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "music")
+
+
+def _use_real_music():
+    return os.environ.get("FABRIKA_REAL_MUSIC", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def _use_ambient():
+    return os.environ.get("FABRIKA_AMBIENT", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def _music_asset(mood):
+    for ext in (".ogg", ".mp3", ".wav"):
+        p = os.path.join(ASSETS_MUSIC, f"{mood}{ext}")
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def _ambient_bed(mood, n, seed=0):
+    """Belgesel arka planına çok hafif organik ortam yatağı (rüzgâr/salon havası); sesi asla bastırmaz."""
+    rng = np.random.default_rng(seed % 2**32)
+    noise = rng.standard_normal(n)
+    cutoff = {"doga": 0.04, "dogu": 0.025, "antik": 0.025, "bati": 0.03, "modern": 0.02}.get(mood, 0.03)
+    bed = _lowpass(noise, cutoff)
+    t = np.arange(n) / SR
+    swell = 0.75 + 0.25 * np.sin(2 * np.pi * 0.08 * t)
+    bed = bed * swell
+    return bed / (np.max(np.abs(bed)) + 1e-9) * 0.05
+
+
+def _load_real_cinema(path, n, seed=0, mood="doga"):
+    """CC0 gerçek enstrümanlı kaydı çözer, gerekirse çapraz geçişle süreye uzatır ve hafif ortam yatağı ekler."""
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    r = subprocess.run([ff, "-v", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "s16le", "pipe:1"],
+                       capture_output=True, check=True)
+    src = np.frombuffer(r.stdout, dtype=np.int16).astype(np.float64) / 32767.0
+    if len(src) < SR:
+        raise ValueError("müzik dosyası çok kısa")
+    # Aynı ruh halindeki farklı videolarda başlangıç noktası hafifçe değişsin (0, 6 veya 12 sn)
+    off = ((seed % 3) * 6) * SR
+    if len(src) > off + int(0.6 * len(src)) and off > 0:
+        src = np.concatenate([src[off:], src[:off]])
+    if len(src) >= n:
+        mix = src[:n].copy()
+    else:
+        xf = min(int(2.0 * SR), len(src) // 4)
+        step = len(src) - xf
+        mix = np.zeros(n, dtype=np.float64)
+        pos = 0
+        first = True
+        while pos < n:
+            take = min(len(src), n - pos)
+            seg = src[:take].copy()
+            if not first and xf > 0:
+                ov = min(xf, take)
+                w = np.linspace(0, np.pi / 2, ov)
+                mix[pos:pos + ov] *= np.cos(w)
+                seg[:ov] *= np.sin(w)
+            mix[pos:pos + take] += seg
+            pos += step
+            first = False
+    if _use_ambient():
+        mix = mix + _ambient_bed(mood, n, seed + 17)
+    ramp = min(int(0.03 * SR), n // 4)
+    mix[:ramp] *= np.linspace(0, 1, ramp)
+    mix[-ramp:] *= np.linspace(1, 0, ramp)
+    return mix / (np.max(np.abs(mix)) + 1e-9) * 0.6
+
+
 def make_cinema(spec, title=""):
-    """Belgesel müziği: spec["muzik"] (dogu/antik/bati/doga/modern) dizisinde ezgi + dem + (varsa) def. Geçiş sesi yok."""
+    """Belgesel müziği: önce assets/music/<muzik>.ogg gerçek enstrümanlı CC0 kaydı (geri alma: FABRIKA_REAL_MUSIC=0),
+    yoksa spec["muzik"] (dogu/antik/bati/doga/modern) dizisinde sentez ezgi + dem + def. Geçiş sesi yok."""
     durs = [float(s["dur"]) for s in spec["scenes"]]
     total = sum(durs) + 0.5
     mood = spec.get("muzik") if spec.get("muzik") in DIZILER else "doga"
-    scale, (calgi, defli) = DIZILER[mood], CALGI[mood]
     h = int(hashlib.md5(title.encode()).hexdigest(), 16)
+    n = int(total * SR)
+    asset = _music_asset(mood) if _use_real_music() else None
+    if asset:
+        try:
+            return _load_real_cinema(asset, n, seed=h, mood=mood)
+        except Exception as e:
+            print(f"gerçek belgesel müziği okunamadı ({type(e).__name__}: {e}), senteze dönülüyor")
+    scale, (calgi, defli) = DIZILER[mood], CALGI[mood]
     rng = np.random.default_rng(h % 2**32)
     root = (h >> 4) % 5 - 2                                   # A etrafında
     bpm = 62 + (h >> 8) % 10
     beat = 60 / bpm
-    n = int(total * SR)
     mix = _dem(_note(root, -2), n)
     deg = lambda d: root + scale[d % len(scale)] + 12 * (d // len(scale))
     # ezgi: 4-6 notalık cümleler, aralarında nefes; adımlı yürüyüş, cümle sonu durak (kök/beşli)
@@ -153,7 +230,9 @@ def make(spec, title=""):
             with wave.open(path, "wb") as w:
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
                 w.writeframes((mix * 32767).astype(np.int16).tobytes())
-            print(f"müzik: belgesel ({spec.get('muzik') or 'doga'})")
+            mood = spec.get("muzik") if spec.get("muzik") in DIZILER else "doga"
+            kind = "gerçek çalgı" if (_use_real_music() and _music_asset(mood)) else "sentez"
+            print(f"müzik: belgesel ({mood}, {kind})")
             return path
         except Exception as e:
             print(f"belgesel müziği üretilemedi ({type(e).__name__}: {e}), müziksiz devam")
