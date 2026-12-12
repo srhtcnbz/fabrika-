@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: "17 5 * * *"     # her gün ~08:17 TR (GitHub gecikebilir); yenilik yoksa Telegram'a yazmaz
   workflow_dispatch:
+    inputs:
+      dry: { description: "1 = Telegram'a yazma, yalnız günlüğe (deneme)", default: "" }
 concurrency: radar
 permissions:
   contents: write
@@ -14,6 +16,7 @@ jobs:
     timeout-minutes: 30
     env:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      FABRIKA_RADAR_DRY: ${{ inputs.dry }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # Claude düşerse radar Gemini + Google arama ile çalışır
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TG_TOKEN: ${{ secrets.TG_TOKEN }}

@@ -56,6 +56,17 @@ def _claude(prompt):
     return text, ""
 
 
+DRY = os.environ.get("FABRIKA_RADAR_DRY", "").strip() in ("1", "true", "yes")
+
+
+def _say(text):
+    """Deneme koşusunda (FABRIKA_RADAR_DRY=1) Telegram'a gitmez, depoya yazılmaz; yalnız günlük."""
+    if DRY:
+        print("[deneme] Telegram'a gidecekti:", text[:3000])
+    else:
+        notify.info(text)
+
+
 def run():
     today = dt.date.today().isoformat()
     try:
@@ -75,7 +86,7 @@ def run():
                 text, err = "", f"{err[:100]} | {str(e)[:100]}"
     if not text or err:
         print("radar hata:", err[:400])
-        notify.info(f"⚠️ Teknoloji radarı bugün çalışmadı ({err[:200]})")
+        _say(f"⚠️ Teknoloji radarı bugün çalışmadı ({err[:200]})")
         return
     import json, re
     gundem = []
@@ -86,6 +97,9 @@ def run():
         except Exception as e:
             print("gündem okunamadı:", type(e).__name__)
         text = text[:m.start()].strip()
+    if DRY:
+        _say(text)
+        return
     meta = storage.load_meta()
     meta["radar"] = {"date": today, "text": text[:6000]}
     meta["radar_son"] = ((meta.get("radar_son") or []) + [l.strip()[:160] for l in text.splitlines() if l.strip().startswith("•")])[-30:]
