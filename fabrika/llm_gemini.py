@@ -80,7 +80,9 @@ def ask(prompt, image=None, web=False, post=None, sleep=time.sleep):
                 r = post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
                          headers={"x-goog-api-key": key}, json=b, timeout=300 if web else 180)
                 if r.status_code != 200:
-                    errs.append(f"{m}: HTTP {r.status_code} {' '.join(r.text.split())[:160]}")
+                    import re as _re
+                    quota = ", ".join(sorted(set(_re.findall(r'"quotaId": "([^"]+)"', r.text) + _re.findall(r'"quotaValue": "([^"]+)"', r.text))))
+                    errs.append(f"{m}: HTTP {r.status_code} " + (f"kota: {quota}" if quota else ' '.join(r.text.split())[:160]))
                     transient = transient or r.status_code == 429 or 500 <= r.status_code < 600
                     continue
                 out = text_of(r.json())
