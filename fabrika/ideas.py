@@ -3,7 +3,7 @@ Token yoksa ANTHROPIC_API_KEY ile SDK'ya düşer.
 engine=blueprint: Claude sahne spec'i (JSON) yazar, spec.py doğrular, olmazsa bir kez düzelttirir, olmazsa yedek şablon."""
 import json, os, re, subprocess
 from pathlib import Path
-from . import spec as specmod
+from . import spec as specmod, standartlar
 from .timing import phase
 
 EXAMPLE = Path(__file__).with_name("ornek_senaryo.json")   # öz denetimden 7/10 alan senaryo (Satürn halkaları, 27 Kas); eski example_spec.json testlerde
@@ -223,11 +223,11 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
 - KONU SEÇİMİ: gerçek çekimi bol bulunan bir konu seç (okyanus ve dalgalar, fırtına ve şimşek, volkan, çöl, buzul, orman, gece göğü,
   şehir, insan eli ve yüz, mikroskop altı, hayvanların yaygın türleri). Stok arşivde bulunmayacak tek bir nadir tür, kişi, yer ya da olay
   üzerine kurulu konu SEÇME (9 Ara: "mavi balina" ve "Pando ormanı" hiç bulunamadı, sahneler yanlış balina ve sıradan ormanla doldu).
-- Sahneler GERÇEK stok video çekimleriyle oynatılır. Her hook, illus ve outro sahnesine "stock" alanı ekle: Pexels'te dikey (portrait) olarak
-  kolayca bulunabilecek GERÇEK bir çekimi anlatan 2-4 İngilizce kelime (ör. "humpback whale underwater", "lightning storm night sky",
+- Sahneler GERÇEK stok video çekimleriyle oynatılır. Gerçek çekimi stokta bulunan sahnelere "stock" alanı ekle: Pexels/Pixabay'de dikey
+  (portrait) olarak kolayca bulunabilecek GERÇEK bir çekimi anlatan 2-4 İngilizce kelime (ör. "humpback whale underwater", "lightning storm night sky",
   "ancient stone ruins aerial", "scientist microscope laboratory"). Yine de "prompt" da ver (çekim bulunamazsa yedek görsel).
-- Filme alınamayan şeyleri (dinozor, tarihî olay, atom, gezegenin içi) anlatırken onu çağrıştıran gerçek bir çekim seç (müze iskeleti, kazı alanı,
-  antik kalıntı, laboratuvar, teleskop). Her "stock" o sahnede söyleneni göstersin.
+- GERÇEKTEN ÇEKİLEMEYEN soyut, yeraltı, derin okyanus tabanı veya tarihî anlarda (levha ayrılması, yerin içi, antik savaş, dinozor) stokta
+  ilgisiz balık/manzara gelmemesi için "stock" KOYMA; bunun yerine sahneyi doğrudan sinematik bir "prompt" ile tarif et (yapay görsel/klip üretilir).
 - Yalnız hook, illus ve outro kullan: s3d, diagram, compare, steps, fact KULLANMA. 5-7 sahne, sahneler 4-7 sn (gerçek çekim uzun plan taşır).
 - Seslendirme bir belgesel anlatıcısı gibi: sakin, akıcı, her sahnede tek fikir, kısa cümleler; espri ve ünlem yok. Kanca yine soru kalıbında.
 - DÖNEME GÖTÜR (10 Ara, Serhat: "video beni o eski anlatılan zamana götürmeli"): spec'e üst düzey "muzik" alanı ekle:
@@ -235,9 +235,8 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
   "doga" (doğa, hayvan, okyanus, uzay), "modern" (bilim, teknoloji, günümüz). Geçmişte olan bir şeyi anlatan sahnelere "gecmis": true
   ekle (eski film görünümüyle oynatılır); bugünü anlatan sahnelere ekleme. "stock" sorgusunu da döneme uygun seç (kale, at, kervan, el yazması).
 - TOPLAM 45-52 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); 66 kelimelik Tatar videosu 42,6 sn sürdü, Shorts için uzun (hedef 30-35 sn).
-- caption'lar kısa bölüm başlığı gibi (2-4 kelime); sahnede bir rakam söyleniyorsa caption o rakam olsun (ör. "180 ton", "Yılda 3,8 cm"):
-  stok çekim rakamı gösteremez, ekrandaki başlık gösterir. "ritim": "sakin".
-- BİLGİ KARTI ("bilgi"): 2-3 kritik sahneye "bilgi" alanı ekle (en fazla 40 karakter; rakam, yıl ya da yer adı, ör. "65.000 km · Atlas Okyanusu", "MS 1552 · Kazan"). Ekranda belgesel tarzı ince bilgi şeridi olarak görünür.
+- caption'lar kısa bölüm başlığı gibi (2-4 kelime); "ritim": "sakin".
+- BİLGİ KARTI ("bilgi"): 2-3 kritik sahneye "bilgi" alanı ekle (en fazla 40 karakter; rakam, yıl ya da yer adı, ör. "65.000 km · Atlas Okyanusu", "MS 1552 · Kazan"). Ekranda belgesel tarzı ince bilgi şeridi olarak görünür. Aynı sahnede "caption" ve "bilgi" AYNI metni tekrar etmesin ("bilgi" varsa "caption" ya hiç olmasın ya da sadece kısa yer/bölüm adı olsun).
 - ORTA-VİDEO KANCASI (RE-HOOK): 3. veya 4. sahnede (videonun ortasında, ~15-20. saniyede) mutlaka ikinci bir merak kırılması veya çarpıcı soru ekle (ör. "Ama asıl şaşırtıcı olan...", "Peki bunu ne tetikledi?"): izleyici videonun ortasında kopmasın.
 """
 
@@ -451,6 +450,29 @@ Sahne JSON:
 {spec}"""
 
 
+CRITIC_CINE = """Sen bir sinema belgeseli (Shorts) görsel yönetmeni ve denetçisisin. {img} dosyasını Read aracıyla aç: her karede videonun bir sahnesi var
+(sol üstte sahne numarası 1'den başlar). Aşağıda bu sahnelerin JSON tarifi var.
+ÖNEMLİ: Bu bir 3D mühendislik diyagramı DEĞİL, sinematik belgeseldir. "stock" alanı olan sahneler 30 fps GERÇEK hareketli videolardır;
+kontakt sayfası tek kare gösterdiği için "hareket az" veya "3D yok" diye puan KIRMA.
+Kontrol et:
+1) KONU-GÖRÜNTÜ ÖRTÜŞMESİ: her kare o sahnede anlatılan şeyi GERÇEKTEN gösteriyor mu? Stok görüntü anlatılanla alakasızsa (ör. okyanus
+   sırtı denirken balık/denizanası, Himalaya denirken orman), ya "stock" sorgusunu daha somut 2-4 İngilizce kelimeyle değiştir YA DA o sahne
+   gerçek kamerayla çekilemiyorsa "stock" ve "src" alanlarını SİLİP güçlü bir sinematik "prompt" bırak (yapay görsel/klip üretilir).
+2) KADRAJ, IŞIK VE RENK: görseller sinematik, net, filigransız/yazısız ve birbiriyle uyumlu mu?
+3) TİPOGRAFİ VE TEKRAR: üst başlık (caption) ve alt bilgi şeridi (bilgi) rahat okunuyor mu, aynı bilgiyi gereksiz tekrar ediyor mu,
+   kesilen/taşan yazı var mı?
+4) ANLATI AKIŞI VE KANCA: ilk kare merak uyandırıyor mu, sahne sıralaması belgesel gibi akıyor mu?
+{notes}
+Videoyu 1-10 arası PUANLA (10 = BBC Earth / National Geographic Shorts kalitesi; her sahne anlatıyı net gösteriyor, kadraj güçlü,
+tipografi temiz ve tekrarsız, akış kusursuz ise 8-10 ver; alakasız stok veya okunmayan yazı varsa sert kır).
+"weak" = en zayıf 1-3 yön, kısa ve somut.
+Sorun YOKSA: {{"ok": true, "score": 9, "weak": []}}
+Sorun VARSA düzeltilmiş TAM sahne listesini döndür: {{"ok": false, "score": 7, "weak": ["..."], "fixes": ["kısa: ne düzeltildi"], "scenes": [...]}}
+(aynı JSON biçimi, aynı dil, aynı konu ve anlatım; illus sahnesini diyagrama/3D'ye çevirme).
+Sahne JSON:
+{spec}"""
+
+
 LAST_SCORE = None   # son öz denetimin puanı: {"score": 1-10, "weak": [...]}
 
 
@@ -459,7 +481,8 @@ def critique(spec, sheet_path, notes=None):
     try:
         nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
         view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
-        raw = _ask(CRITIC.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
+        prompt = CRITIC_CINE if standartlar.sinema(spec) else CRITIC
+        raw = _ask(prompt.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
         global LAST_SCORE
         try:

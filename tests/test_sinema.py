@@ -151,3 +151,19 @@ def test_ai_clip_fallback_budget_and_rollback(monkeypatch):
     assert video.ai_clip_fallback(sp) == 0
 
 
+def test_cinema_critic_no_mascot_and_top_scrim(monkeypatch):
+    import pathlib
+    eng = (pathlib.Path(__file__).resolve().parent.parent / "fabrika" / "engine.html").read_text(encoding="utf-8")
+    assert "if (S.mascot === false || CINE()) return;" in eng
+    assert "ctx.createLinearGradient(0, 0, 0, H * .24)" in eng
+    assert "if (sc.caption && !dup) cineTag(" in eng
+
+    seen = []
+    monkeypatch.setattr(ideas, "_ask", lambda prompt, image=None: seen.append(prompt) or '{"ok": true, "score": 9, "weak": []}')
+    ideas.critique(_spec("tema_belgesel"), "x.jpg")
+    ideas.critique(_spec("hat_atolyesi"), "x.jpg")
+    assert "sinema belgeseli" in seen[0] and "3D yok" in seen[0]
+    assert "mühendislik videosunun görsel denetçisisin" in seen[1]
+
+
+

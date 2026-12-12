@@ -135,7 +135,7 @@ def render_spec(spec, out_path, audio_path=None):
     """spec: {"scenes":[{type,dur,...}], "brand_id": "..."} -> out_path (mp4, 1080x1920, varsayılan 30 fps; spec["fps"] ile değişir)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
     full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"),
-            "mouth": spec.get("mouth"), "mascot": spec.get("mascot", True), "look": resolve_look(spec, brand), "photos": _photos(spec),
+            "mouth": spec.get("mouth"), "mascot": False if standartlar.sinema(spec) else spec.get("mascot", True), "look": resolve_look(spec, brand), "photos": _photos(spec),
             "kalite": standartlar.motor_ayarlari(spec), "loop": spec.get("loop")}
     fps = resolve_fps(spec)
     full["fps"] = fps                                    # engine.html ağız zarfını bu hızla okuyabilsin
@@ -193,7 +193,7 @@ def mouth_envelope(voice_path, fps=None):
 def contact_sheet(spec, out_path):
     """Her sahnenin oturmuş anından bir kare (sahne sonuna yakın) -> numaralı tek görsel (öz denetim için)."""
     brand = load_brand(spec.get("brand_id", "hat_atolyesi"))
-    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "look": resolve_look(spec, brand), "photos": _photos(spec),
+    full = {"scenes": spec["scenes"], "brand": brand, "fonts": _fonts(brand), "lang": spec.get("lang", "tr"), "mascot": not standartlar.sinema(spec), "look": resolve_look(spec, brand), "photos": _photos(spec),
             "kalite": standartlar.motor_ayarlari(spec), "loop": spec.get("loop")}
     d = tempfile.mkdtemp()
     t0, times = 0.0, []
