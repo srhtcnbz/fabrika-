@@ -5,7 +5,7 @@
 başarısız olunca aynı istek (görsel ve web araması dahil) Gemini'ye gider. Kapatmak: FABRIKA_LLM_GEMINI=0."""
 import base64, mimetypes, os, time
 
-DEFAULT_MODELS = ["gemini-flash-latest", "gemini-2.5-flash"]
+DEFAULT_MODELS = ["gemini-flash-latest", "gemini-pro-latest", "gemini-flash-lite-latest"]   # 12 Ara: gemini-2.5-flash artık 404
 AUTH_MARKERS = ("failed to authenticate", "oauth token", "token revoked", "invalid api key", "not logged in",
                 "authentication_error", "invalid_grant", "401")
 
@@ -72,7 +72,7 @@ def ask(prompt, image=None, web=False, post=None, sleep=time.sleep):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("Gemini: GEMINI_API_KEY yok")
-    b, last = body(prompt, image, web), None
+    b, errs = body(prompt, image, web), []
     for rnd in range(2):
         transient = False
         for m in models():
@@ -80,15 +80,16 @@ def ask(prompt, image=None, web=False, post=None, sleep=time.sleep):
                 r = post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
                          headers={"x-goog-api-key": key}, json=b, timeout=300 if web else 180)
                 if r.status_code != 200:
-                    last = f"{m}: HTTP {r.status_code} {r.text[:160]}"
+                    errs.append(f"{m}: HTTP {r.status_code} {' '.join(r.text.split())[:160]}")
                     transient = transient or r.status_code == 429 or 500 <= r.status_code < 600
                     continue
                 out = text_of(r.json())
                 print(f"LLM: Gemini {m}" + (" (görselli)" if image else "") + (" (web)" if web else ""))
                 return out
             except Exception as e:
-                last = f"{m}: {type(e).__name__} {str(e)[:160]}"
+                errs.append(f"{m}: {type(e).__name__} {str(e)[:160]}")
         if not transient or rnd == 1:
             break
         sleep(15)
-    raise RuntimeError(f"Gemini metin olmadı ({last})")
+    print("Gemini hataları:", " || ".join(errs)[:1500])
+    raise RuntimeError(f"Gemini metin olmadı ({errs[-1] if errs else '?'})")
