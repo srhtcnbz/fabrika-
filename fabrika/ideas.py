@@ -13,6 +13,8 @@ CLAUDE_DEAD = [False]   # 11 Ara: oturum hatası alınırsa bu çalışmada Clau
 
 
 def _claude_cli(prompt, image=None, web=False):
+    from . import claude_creds
+    claude_creds.apply_env()                                   # 12 Ara: telefondan yenilenen anahtar depoda
     cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "20" if web else "4" if image else "1"]
     if image:
         cmd += ["--allowedTools", "Read"]

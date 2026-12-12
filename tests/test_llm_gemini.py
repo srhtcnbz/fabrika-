@@ -2,7 +2,14 @@
 import json, subprocess
 from types import SimpleNamespace
 
-from fabrika import ideas, llm_gemini, photos
+from fabrika import claude_creds, ideas, llm_gemini, photos
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def no_store(monkeypatch):
+    monkeypatch.setattr(claude_creds, "_DONE", [True])   # depo okuması (gh) subprocess sayımını bozmasın
 
 
 class Resp:

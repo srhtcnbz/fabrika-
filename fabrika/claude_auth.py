@@ -82,10 +82,21 @@ def main():
                     "Claude'un cevabı:\n" + (tail or "(boş)"))
         print(tail)
         sys.exit(1)
+    token = re.sub(r"Store.*$", "", tok.group(0))        # ekrandaki "Store this token securely" yazısı yapışmasın
+    from . import claude_creds
+    try:
+        saved = claude_creds.save(token)
+    except Exception as e:
+        print("depoya yazılamadı:", type(e).__name__)
+        saved = False
+    if saved:                                                  # 12 Ara: GitHub ayarlarına elle yapıştırma gerekmesin
+        notify.info("✅ Claude bağlantısı yenilendi. Başka bir şey yapmana gerek yok; sıradaki videolar ve radar bunu kullanacak.")
+        print("anahtar şifreli depoya yazıldı")
+        return
     notify.info("✅ Anahtar hazır. GitHub → Settings → Secrets → Actions → New repository secret\n"
                 "Ad: CLAUDE_CODE_OAUTH_TOKEN\nDeğer: aşağıdaki mesajın tamamı. Yapıştırdıktan sonra o mesajı SİL.\n"
                 f"https://github.com/{os.environ.get('GITHUB_REPOSITORY', '')}/settings/secrets/actions/new")
-    notify.code(re.sub(r"Store.*$", "", tok.group(0)))        # ekrandaki "Store this token securely" yazısı yapışmasın
+    notify.code(token)
     print("anahtar Telegram'a gönderildi")
 
 

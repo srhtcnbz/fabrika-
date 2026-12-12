@@ -12,9 +12,9 @@ AMAÇ: Türkçe bilim/uzay/okyanus/tarih "bunu biliyor muydun?" kanalını büy�
 
 FABRİKA ŞU AN NE KULLANIYOR:
 - GitHub Actions (public repo: dakika sınırsız), günde 5 Shorts, 20-30 sn, video başına ~15-20 dk render.
-- Görsel: Cloudflare Workers AI FLUX.1 schnell (günlük ücretsiz kota ~10.000 neuron, bugün bitti) -> Pollinations (anahtarsız, 45 sn'de 1)
-  -> Wikimedia Commons fotoğrafı. 3D anlatıcı: CC0 RobotExpressive (GLTF). Öz denetim: Claude kareleri puanlar (şu an 5-6/10).
-- Senaryo: Claude (abonelik, claude CLI). Görüntü: Playwright Chromium içinde kendi motorumuz; three.js r170 (yazılımsal WebGL),
+- Görsel: belgesel modunda Pexels stok video; uymazsa Cloudflare Workers AI FLUX.2 klein (günlük ücretsiz kota ~10.000 neuron) -> Pollinations
+  (anahtarsız, 45 sn'de 1); gerçek fotoğraf Wikimedia Commons, uzayda NASA arşivi. 3D anlatıcı: CC0 RobotExpressive (GLTF). Öz denetim: Claude kareleri puanlar (şu an 5-6/10).
+- Senaryo: Claude (abonelik, claude CLI); Claude düşerse Gemini metin modeli. Görüntü: Playwright Chromium içinde kendi motorumuz; three.js r170 (yazılımsal WebGL),
   prosedürel + NASA dokulu gezegenler, HDRI ışık, 5 görsel tema, kelime kelime altyazı.
 - Ses: Gemini TTS (gemini-3.1-flash-tts-preview, ücretsiz katman, 5 ses dönüşümlü), yedek edge-tts; altyazı zamanlaması faster-whisper.
 - Analiz: YouTube Data + Analytics API, günlük Telegram raporu, en iyi/kötü videolar senaryo istemine giriyor.
@@ -39,20 +39,42 @@ yıl dönümleri, uzay görevleri, gündemdeki bilim haberleri) şu satırla mak
 GUNDEM_JSON: [{{"konu": "kısa konu", "tarih": "YYYY-AA-GG", "not": "doğrulanmış kısa bilgi + kaynak"}}]"""
 
 
+def _claude(prompt):
+    """claude CLI ile web araştırması: (metin, hata). Metin 200 karakterden kısaysa hata sayılır."""
+    from . import claude_creds
+    claude_creds.apply_env()
+    cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "40", "--allowedTools", "WebSearch,WebFetch"]
+    if os.environ.get("FABRIKA_MODEL"):
+        cmd += ["--model", os.environ["FABRIKA_MODEL"]]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
+    except Exception as e:
+        return "", f"{type(e).__name__}"
+    text = (r.stdout or "").strip()
+    if r.returncode != 0 or len(text) < 200:
+        return "", (r.stderr or text or f"çıkış kodu {r.returncode}").strip()
+    return text, ""
+
+
 def run():
     today = dt.date.today().isoformat()
     try:
         dun = "\n".join((storage.load_meta().get("radar_son") or [])[-12:]) or "(yok)"
     except Exception:
         dun = "(yok)"
-    cmd = ["claude", "-p", PROMPT.format(today=today, dun=dun), "--output-format", "text", "--max-turns", "40",
-           "--allowedTools", "WebSearch,WebFetch"]
-    if os.environ.get("FABRIKA_MODEL"):
-        cmd += ["--model", os.environ["FABRIKA_MODEL"]]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
-    text = (r.stdout or "").strip()
-    if r.returncode != 0 or len(text) < 200:
-        notify.info(f"⚠️ Teknoloji radarı bugün çalışmadı ({(r.stderr or text)[:200]})")
+    prompt = PROMPT.format(today=today, dun=dun)
+    text, err = _claude(prompt)
+    if not text:
+        from . import llm_gemini                               # 12 Ara: Claude anahtarı iptal edilince radar hiç çalışmadı
+        if llm_gemini.available():
+            print(f"radar: Claude olmadı ({err[:120]}), Gemini (Google arama) deneniyor")
+            try:
+                text = llm_gemini.ask(prompt, web=True).strip()
+                err = "" if len(text) >= 200 else f"Gemini kısa yanıt ({len(text)} karakter)"
+            except Exception as e:
+                text, err = "", f"{err[:100]} | {str(e)[:100]}"
+    if not text or err:
+        notify.info(f"⚠️ Teknoloji radarı bugün çalışmadı ({err[:200]})")
         return
     import json, re
     gundem = []
