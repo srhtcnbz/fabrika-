@@ -74,6 +74,7 @@ def run():
             except Exception as e:
                 text, err = "", f"{err[:100]} | {str(e)[:100]}"
     if not text or err:
+        print("radar hata:", err[:400])
         notify.info(f"⚠️ Teknoloji radarı bugün çalışmadı ({err[:200]})")
         return
     import json, re
