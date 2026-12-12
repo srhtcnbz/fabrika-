@@ -714,8 +714,29 @@ function sIllus(sc, u, i) {
 }
 // sinema sahnesi: önceki çekimden çapraz geçiş, yavaş itme (gerçek çekimde konu zaten hareketli), toz/punch-in/el kamerası yok
 // bir çekimi kendi kamera hareketiyle çiz; u > dur ise hareket son konumunda kalır, video akmaya devam eder (çapraz geçişte önceki çekim zıplamaz)
+// Merkezden sapma, geniş kaynaklarda bile ekranın güvenli payını geçmez.
+function cineCamera(sc, u, iw, ih) {
+  const t = clamp(u / sc.dur), e = .58 * t + .42 * esin(t);
+  const a = sc.frames ? .22 : clamp(sc.dur / 5, .65, 1.15);
+  const path = sc.cine_path;
+  let zoom = .025 + .145 * e, x = .018 * (1 - 2 * e), y = .018 * e;
+  if (path === 'reveal') { zoom = .17 - .145 * e; x = -.025 * (1 - e); y = 0 }
+  if (path === 'track' || path === 'drift') {
+    zoom = .115 + .035 * e; x = (path === 'track' ? 1 : -1) * .098 * (1 - 2 * e); y = .018 * Math.sin(Math.PI * e);
+  }
+  if (path === 'rise') { zoom = .125 + .025 * e; x = 0; y = .096 * (2 * e - 1) }
+  const s = Math.max(W / iw, H / ih) * (1.005 + a * zoom), w = iw * s, h = ih * s;
+  const dx = (w - W) / 2, dy = (h - H) / 2;
+  return [-dx + clamp(x * W * a / 2, -dx, dx), -dy + clamp(y * H * a / 2, -dy, dy), w, h];
+}
 function cineShot(sc, u, alpha) {
   const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src] || ILL[sc.bg_src]; if (!im) return false;
+  if (sc.cine_path) {
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.filter = sc.gecmis ? 'sepia(.26) contrast(1.06) saturate(.85) brightness(.97)' : 'contrast(1.06) saturate(.88) brightness(.97)';
+    ctx.drawImage(im, ...cineCamera(sc, u, im.width, im.height));
+    ctx.restore(); return true;
+  }
   const e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in', amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
   const s = Math.max(W / im.width, H / im.height) * (z + .02), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
   const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
@@ -727,11 +748,13 @@ function cineShot(sc, u, alpha) {
   } else if ((TH().post || {}).grade === 'cinema') {
     ctx.filter = 'contrast(1.08) saturate(.88) brightness(.97)';
   }
-  ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2, dw, dh); ctx.restore(); return true;
+  const oy = mv === 'pan_up' ? (dh - H) * .35 * (2 * e - 1) : 0;
+  ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2 + oy, dw, dh); ctx.restore(); return true;
 }
 function sCine(sc, u, i) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const p = S.scenes[i - 1], c = clamp(u / XF), xf = p && !sc.shot ? c * c * (3 - 2 * c) : 1;   // yumuşak başla-yumuşak bitir (ease-out ilk karede %14 sıçratıyordu)
+  const fade = sc.cine_path ? Math.min(.46, sc.dur * .12) : XF;
+  const p = S.scenes[i - 1], c = clamp(u / fade), xf = p && !sc.shot ? c * c * (3 - 2 * c) : 1;
   if (xf < 1) cineShot(p, p.dur + u, 1);
   if (!cineShot(sc, u, xf)) { ctx.save(); ctx.globalAlpha = xf; bg(T[i] + u, i); ctx.restore() }
   const gt = ctx.createLinearGradient(0, 0, 0, H * .28); gt.addColorStop(0, 'rgba(0,0,0,.72)'); gt.addColorStop(.52, 'rgba(0,0,0,.44)'); gt.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, H * .28);

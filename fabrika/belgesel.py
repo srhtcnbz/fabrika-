@@ -21,16 +21,39 @@ ikinci bir soru veya somut keşif olsun. Finalde ilk görüntüye dön, cevabı 
 İzleyici ilk kareyi artık farklı okumalı. Liste, dolgu, bağıran başlık, klişe ve takip çağrısı yok.
 Her sahnenin say alanında yalnızca seslendirilecek doğal Türkçe olsun; yönetmen notu, etiket ve ünlem yok.
 Toplam 42-48 kelime, 28-32 saniye. Her cümleyi sesli okur gibi kontrol et. Özel adları doğru yaz.
-Birbirini izleyen planlarda ölçeği değiştir; aynı nesnenin rengini, dönemini ve dokusunu tutarlı tarif et.
+visual_anchor alanına İngilizce tek bir devamlılık tarifi yaz (en fazla 180 karakter):
+dönem, coğrafya, ışık yönü, renkler, yinelenen eşya ve giysi ayrıntıları. Bu tarif bütün planlarda
+kullanılacak; kadraja her defasında aynı kişileri sokma. Her prompt'ta ana öğeyi merkezdeki %70'te tut.
+Detaydan mekâna açıl, insan ölçeğine dön, keşifte yakın plan kullan. Final ilk plandaki motifi genişten göstersin.
+Geçmişin canlandırmasında stock kullanma. Zamana özgü olmayan doğa çekiminde bile konum ve ışık uyuşmalı.
 Temsili görüntüyü arşiv kaydı gibi sunma. Tarih, sayı ve iddiaları uydurma, claims alanında ayrı ayrı belirt.
 Başlık cevabı ele vermesin. Sadece JSON döndür:
-{"title":"en fazla 55 karakter","series":"kanal serisi","caption":"kısa açıklama","hashtags":["#..."],
+{"title":"en fazla 55 karakter","visual_anchor":"English continuity notes","series":"kanal serisi","caption":"kısa açıklama","hashtags":["#..."],
 "muzik":"dogu veya antik veya bati veya doga veya modern","ritim":"sakin","points":["özet"],"claims":["iddia"],
 "scenes":[{"type":"hook","lines":["kısa soru"],"say":"...","dur":4,"prompt":"English cinematic shot description"},
 {"type":"illus","say":"...","dur":5,"prompt":"English cinematic shot description","caption":["kısa başlık"]},
 {"type":"outro","text":"cevap","say":"...","dur":4,"prompt":"English cinematic shot description"}]}
 Şemadaki illus sahnesini 3-5 ayrı plana genişlet. hook.lines: 1-4 satır, satır başına en fazla 18 karakter.
 Her planda İngilizce prompt zorunlu, stock yalnızca gerçekten uygun görüntü bulunabilirse eklenir."""
+
+
+def prepare_visuals(spec):
+    """Denetimden sonra da aynı kamera rotasını ve dönem kurallarını uygula."""
+    if not spec.get("story_locked"):
+        return
+    routes = ("push", "track", "rise", "push", "drift", "rise")
+    for i, scene in enumerate(spec["scenes"]):
+        scene["cine_path"] = "reveal" if scene["type"] == "outro" else routes[i % len(routes)]
+        if scene.get("gecmis") and not scene.get("frames"):
+            scene.pop("stock", None)
+
+
+def visual_prompt(spec, scene):
+    text = scene.get("prompt", "")
+    if not spec.get("story_locked"):
+        return text
+    anchor = spec.get("visual_anchor") or "natural low-key contrast, soft directional light, muted colors"
+    return f"{text}. Continuity where visible: {anchor}. Keep key detail inside central 70%."
 
 DELIVERY = ("Türkçe sinema belgeseli. Tek bir dinleyiciye anlatır gibi sıcak, derin ve doğal konuş. "
             "İlk soruyu içten bir merakla sor, ardından kısa bir nefes bırak. İpuçlarını akıcı anlat. "
