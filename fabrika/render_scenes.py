@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 from .fps import resolve_fps
 from .frame_split import resolve_workers, split_ranges
 from .look import resolve_look
-from .shot_mode import resolve_mode, cdp_params
+from .shot_mode import resolve_mode, cdp_params, use_canvas
 from . import standartlar
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,8 +79,17 @@ def _cdp(pg):
 
 
 def _shot(pg, frames, i, fps):
-    pg.evaluate(f"(async () => {{ if (window.prep) await window.prep({i / fps}); draw({i / fps}); }})()")
+    t = i / fps
     path = f"{frames}/f_{i:05d}.jpg"
+    if use_canvas():
+        try:
+            b64 = pg.evaluate(f"(async () => {{ if (window.prep) await window.prep({t}); draw({t}); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }})()")
+            if b64:
+                Path(path).write_bytes(base64.b64decode(b64))
+                return
+        except Exception as e:
+            print("canvas yakalama hatası, CDP'ye dönülüyor:", type(e).__name__, flush=True)
+    pg.evaluate(f"(async () => {{ if (window.prep) await window.prep({t}); draw({t}); }})()")
     s = _cdp(pg)
     if s is not None:
         try:
@@ -131,29 +140,24 @@ def render_spec(spec, out_path, audio_path=None):
     fps = resolve_fps(spec)
     full["fps"] = fps                                    # engine.html ağız zarfını bu hızla okuyabilsin
     frames = tempfile.mkdtemp()
-    with sync_playwright() as p:
-        b = _launch(p)
-        pg = _open(b)
-        total = pg.evaluate("spec => init(spec)", full)
-        n = int(total * fps)
-        workers = resolve_workers(n_frames=n)
-        print(f"kareler: {n} @ {fps} fps, işçi: {workers}", flush=True)
-        if workers > 1:                                  # draw(t) yalnız t'ye bağlı (durumsuz) -> aralıklara bölünebilir
-            b.close()
-            b = None
-            if _render_parallel(full, fps, n, frames, workers):
-                pg = None
-            else:                                        # herhangi bir hata: eksik kareleri tek işçiyle tamamla
-                print("paralel render başarısız; eksik kareler tek işçiyle çiziliyor", flush=True)
-                b = _launch(p)
+    total = sum(float(sc.get("dur", 0)) for sc in spec["scenes"])
+    n = int(total * fps)
+    workers = resolve_workers(n_frames=n)
+    print(f"kareler: {n} @ {fps} fps, işçi: {workers}", flush=True)
+    done = workers > 1 and _render_parallel(full, fps, n, frames, workers)
+    if not done:
+        if workers > 1:
+            print("paralel render başarısız; eksik kareler tek işçiyle çiziliyor", flush=True)
+        with sync_playwright() as p:
+            b = _launch(p)
+            try:
                 pg = _open(b)
                 pg.evaluate("spec => init(spec)", full)
-        if pg is not None:
-            for i in range(n):
-                if not os.path.exists(f"{frames}/f_{i:05d}.jpg"):
-                    _shot(pg, frames, i, fps)
-        if b is not None:
-            b.close()
+                for i in range(n):
+                    if not os.path.exists(f"{frames}/f_{i:05d}.jpg"):
+                        _shot(pg, frames, i, fps)
+            finally:
+                b.close()
     ff = imageio_ffmpeg.get_ffmpeg_exe()
     cmd = [ff, "-y", "-v", "error", "-framerate", str(fps), "-i", f"{frames}/f_%05d.jpg"]
     if audio_path:
@@ -163,7 +167,8 @@ def render_spec(spec, out_path, audio_path=None):
     # keskinlik: düşük crf + animasyon ayarı; üst sınır 7 Mbit/sn (40 sn ≈ 35 MB, Telegram 50 MB sınırının altında)
     # hazır AAC (m4a, music.mix/normalize çıktısı) yeniden kodlanmaz: ikinci AAC turu true-peak'i ~1 dB şişirir
     acodec = ["copy"] if (audio_path and str(audio_path).endswith(".m4a")) else ["aac", "-b:a", "160k"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-tune", "animation", "-crf", "17", "-maxrate", "7M", "-bufsize", "14M",
+    preset = os.environ.get("FABRIKA_X264_PRESET", "fast").strip() or "fast"
+    cmd += ["-c:v", "libx264", "-preset", preset, "-tune", "animation", "-crf", "17", "-maxrate", "7M", "-bufsize", "14M",
             "-profile:v", "high", "-pix_fmt", "yuv420p", "-c:a", *acodec, "-movflags", "+faststart", out_path]
     subprocess.run(cmd, check=True)
     return out_path

@@ -46,6 +46,49 @@ def _photos_step(ch, idea, spec):
         print(f"fotoğraf adımı atlandı ({type(e).__name__})")
 
 
+def _ai_clip_enabled():
+    if os.environ.get("FABRIKA_AI_CLIP", "1").strip().lower() in ("0", "false", "no", "off"):
+        return False
+    return bool((FAL_KEY or os.environ.get("FAL_KEY")) and (FAL_MODEL or os.environ.get("FAL_VIDEO_MODEL")))
+
+
+def _ai_clip_max():
+    try:
+        return max(0, min(2, int(os.environ.get("FABRIKA_AI_CLIP_MAX", "1"))))
+    except ValueError:
+        return 1
+
+
+def ai_clip_fallback(spec):
+    """Stok videoda eşleşmeyen illus sahnelerine (en fazla FABRIKA_AI_CLIP_MAX adet) fal.ai üzerinden 5 sn hareketli klip üretir.
+    Fail-open: hata olursa sessizce statik görsel adımına düşer."""
+    limit = _ai_clip_max() if _ai_clip_enabled() else 0
+    if limit <= 0:
+        return 0
+    import hashlib
+    from . import stock
+    done = 0
+    for sc in spec.get("scenes", []):
+        if done >= limit:
+            break
+        if sc.get("type") != "illus" or sc.get("frames") or sc.get("src") or not sc.get("stock") or not sc.get("prompt"):
+            continue
+        prompt = str(sc["prompt"]).strip()
+        need = float(sc.get("dur", 5))
+        key = "ai_" + hashlib.md5(f"{prompt}|{round(need, 1)}".encode()).hexdigest()[:10]
+        try:
+            tmp_mp4 = os.path.join(tempfile.mkdtemp(), "ai.mp4")
+            _provider_generate(prompt, 5, "9:16", tmp_mp4)
+            frames = stock.extract_frames_from_file(tmp_mp4, key, need, start=0.0, max_dur=6.0)
+            if frames:
+                sc["frames"], sc["fps_v"], sc["src"], sc["ai_clip"] = frames, stock.FPS, frames[0], True
+                done += 1
+                print(f"yapay zekâ hareketli klip: {sc['stock']} -> {len(frames)} kare")
+        except Exception as e:
+            print(f"yapay zekâ klip atlandı ({sc.get('stock')}): {type(e).__name__}: {str(e)[:120]}")
+    return done
+
+
 def _illus_step(idea, spec):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
     from . import stock, ideas
@@ -54,6 +97,8 @@ def _illus_step(idea, spec):
         idea["stock_credits"] = credits
         cap = str(idea.get("caption", ""))
         idea["caption"] = (cap + "\n\n" + " · ".join(credits)).strip() if credits[0] not in cap else cap
+    if ai_clip_fallback(spec):
+        idea["ai_clips"] = True
     if not any(sc.get("type") == "illus" for sc in spec.get("scenes", [])):
         return
     from . import illus, render_scenes

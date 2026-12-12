@@ -281,6 +281,26 @@ def choose(items, ask, rescue=None):
         return first
 
 
+def extract_frames_from_file(src_path, key, need, start=0.0, max_dur=None):
+    """Yerel mp4 dosyasından 1080x1920 (FABRIKA_STOCK_RES) 30 fps JPEG kareleri çıkarır; ./_photos/v_<key>/... listesi döner."""
+    w, h = _res()
+    q = _quality()
+    out = os.path.join(DIR, f"v_{key}")
+    os.makedirs(out, exist_ok=True)
+    dur = min(MAX_SEC, max(need + 1.5, 4.0), float(max_dur or MAX_SEC))
+    cmd = [_ffmpeg(), "-y", "-v", "error"]
+    if start > 0:
+        cmd += ["-ss", f"{start:.2f}"]
+    cmd += ["-t", f"{dur:.2f}", "-i", src_path,
+            "-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS}", "-q:v", str(q),
+            os.path.join(out, "%04d.jpg")]
+    subprocess.run(cmd, check=True)
+    names = sorted(n for n in os.listdir(out) if n.endswith(".jpg"))
+    if len(names) < FPS:
+        return None
+    return [f"./_photos/v_{key}/{n}" for n in names]
+
+
 def frames_for(query, need, hit=None):
     """query -> (kare yolları listesi, kaynak satırı) ya da None. Kareler önbellekte varsa yeniden indirilmez."""
     w, h = _res()
@@ -308,15 +328,11 @@ def frames_for(query, need, hit=None):
                 fh.write(chunk)
     dur = min(MAX_SEC, max(need + 1.5, 4.0), float(v.get("duration") or MAX_SEC))
     start = max(0.0, min(1.0, float(v.get("duration") or 0) - dur))     # ilk saniye çoğu klipte durgun/kararma: varsa atla
-    subprocess.run([_ffmpeg(), "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{dur:.2f}", "-i", src,
-                    "-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={FPS}", "-q:v", str(q),
-                    os.path.join(out, "%04d.jpg")], check=True)
+    frames = extract_frames_from_file(src, key, need, start=start, max_dur=v.get("duration") or MAX_SEC)
     os.remove(src)
-    names = sorted(n for n in os.listdir(out) if n.endswith(".jpg"))
-    if len(names) < FPS:
+    if not frames:
         print(f"stok video çok kısa çıktı: {query}")
         return None
-    frames = [f"./_photos/v_{key}/{n}" for n in names]
     src_name = "Pixabay" if (v.get("source") == "pixabay" or str(v.get("id", "")).startswith("pixabay:")) else "Pexels"
     credit = f"Video: {(v.get('user') or {}).get('name', src_name)} / {src_name}"
     json.dump({"frames": frames, "credit": credit, "query": query, "page": v.get("url")}, open(meta, "w", encoding="utf-8"), ensure_ascii=False)
