@@ -734,7 +734,7 @@ function sCine(sc, u, i) {
   const p = S.scenes[i - 1], c = clamp(u / XF), xf = p && !sc.shot ? c * c * (3 - 2 * c) : 1;   // yumuşak başla-yumuşak bitir (ease-out ilk karede %14 sıçratıyordu)
   if (xf < 1) cineShot(p, p.dur + u, 1);
   if (!cineShot(sc, u, xf)) { ctx.save(); ctx.globalAlpha = xf; bg(T[i] + u, i); ctx.restore() }
-  const gt = ctx.createLinearGradient(0, 0, 0, H * .24); gt.addColorStop(0, 'rgba(0,0,0,.58)'); gt.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, H * .24);
+  const gt = ctx.createLinearGradient(0, 0, 0, H * .28); gt.addColorStop(0, 'rgba(0,0,0,.72)'); gt.addColorStop(.52, 'rgba(0,0,0,.44)'); gt.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gt; ctx.fillRect(0, 0, W, H * .28);
   const g = ctx.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, H * .6, W, H * .4);
   const dup = sc.bilgi && sc.caption && sc.caption.map(plain).join(' ').trim().toLocaleLowerCase('tr') === String(sc.bilgi).trim().toLocaleLowerCase('tr');
   if (sc.caption && !dup) cineTag(sc.caption, u, sc.dur);
@@ -742,10 +742,10 @@ function sCine(sc, u, i) {
   wordCaps(sc, u);
 }
 // bölüm başlığı: kutusuz, harf aralıklı küçük büyük harf, şeridin hemen altında (sahne sonuna yakın kaybolur)
-function cineTag(lines, u, dur = 5) { const t = lines.map(plain).join(' ').toLocaleUpperCase('tr'), out0 = Math.max(2.6, dur - .55); ctx.save(); ctx.globalAlpha = .92 * eo(seg(u, .25, .95)) * (1 - eo(seg(u, out0, out0 + .45)));
+function cineTag(lines, u, dur = 5) { const t = lines.map(plain).join(' ').toLocaleUpperCase('tr'), out0 = Math.max(2.6, dur - .55); ctx.save(); ctx.globalAlpha = .96 * eo(seg(u, .25, .95)) * (1 - eo(seg(u, out0, out0 + .45)));
   ctx.font = disp(34); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; try { ctx.letterSpacing = '6px' } catch (e) {}
-  ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 18; ctx.fillStyle = P.white; ctx.fillText(t, 540, BAR + 90, 940);
-  ctx.globalAlpha *= .7; ctx.fillStyle = P.amber; ctx.fillRect(540 - 28, BAR + 122, 56, 2); ctx.restore() }
+  ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 20; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(t, 540, BAR + 90, 940); ctx.fillStyle = P.white; ctx.fillText(t, 540, BAR + 90, 940);
+  ctx.globalAlpha *= .78; ctx.fillStyle = P.amber; ctx.fillRect(540 - 28, BAR + 122, 56, 2); ctx.restore() }
 // belgesel bilgi kartı (lower-third): kritik rakam, yıl veya yer adı için sade şerit (altyazının üstünde)
 function cineFact(txt, u, dur = 5) {
   const out0 = Math.max(2.4, dur - .55), a = eo(seg(u, .35, .95)) * (1 - eo(seg(u, out0, out0 + .45)));

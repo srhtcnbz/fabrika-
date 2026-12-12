@@ -89,10 +89,10 @@ def ai_clip_fallback(spec):
     return done
 
 
-def _illus_step(idea, spec):
+def _illus_step(idea, spec, exclude_stock=None):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
     from . import stock, ideas
-    credits = stock.resolve(spec, ideas._ask)
+    credits = stock.resolve(spec, ideas._ask, exclude=exclude_stock)
     if credits:
         idea["stock_credits"] = credits
         cap = str(idea.get("caption", ""))
@@ -125,6 +125,7 @@ def _render_blueprint(ch, idea):
     if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
         try:
             rounds = int(ch["video"].get("review_rounds", 3))     # düzelt -> yeniden bak -> yeniden puanla (puan DÜZELTİLMİŞ hâle verilsin)
+            rejected_stock = set()
             for tur in range(rounds):
                 sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
                 ideas.LAST_SCORE = None
@@ -138,9 +139,13 @@ def _render_blueprint(ch, idea):
                 if review_stall.slow_enabled() and review_stall.skip_fix(idea.get("score_turlar"), fixed, imggen.slow()):
                     print(f"öz denetim: puan yükselmedi, {review_stall.pending_images(fixed)} yeni görsel yavaş sağlayıcıda üretilecekti; düzeltme atlandı")
                     break
+                kept = {sc.get("_stock_id") for sc in fixed.get("scenes", []) if sc.get("_stock_id") and sc.get("frames")}
+                for sc in spec.get("scenes", []):
+                    if sc.get("_stock_id") and sc["_stock_id"] not in kept:
+                        rejected_stock.add(sc["_stock_id"])
                 spec = idea["spec"] = fixed
                 idea["fixes"] = (idea.get("fixes") or []) + fixes
-                _illus_step(idea, spec)                       # denetçi yeni illüstrasyon istediyse onu da üret
+                _illus_step(idea, spec, exclude_stock=rejected_stock)   # denetçi yeni illüstrasyon/stok istediyse reddedilenleri atlayarak üret
                 _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
                 print(f"öz denetim düzeltti (tur {tur + 1}):", fixes)
                 if tur == rounds - 1 and ideas.LAST_SCORE:    # son turun düzeltmesi puanlanmadı: son puan düzeltme öncesine ait
