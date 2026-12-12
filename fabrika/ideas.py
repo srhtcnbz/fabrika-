@@ -3,7 +3,7 @@ Token yoksa ANTHROPIC_API_KEY ile SDK'ya düşer.
 engine=blueprint: Claude sahne spec'i (JSON) yazar, spec.py doğrular, olmazsa bir kez düzelttirir, olmazsa yedek şablon."""
 import json, os, re, subprocess
 from pathlib import Path
-from . import spec as specmod, standartlar
+from . import spec as specmod, standartlar, belgesel
 from .timing import phase
 
 EXAMPLE = Path(__file__).with_name("ornek_senaryo.json")   # öz denetimden 7/10 alan senaryo (Satürn halkaları, 27 Kas); eski example_spec.json testlerde
@@ -218,12 +218,21 @@ def _series_note(ch):
 def _cinema_note():
     if not CINEMA[0]:
         return ""
+    return _stock_topics() + _cinema_rules()
+
+
+def _stock_topics():
     return """
 BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinematik, belgesel film gibi"):
 - KONU SEÇİMİ: gerçek çekimi bol bulunan bir konu seç (okyanus ve dalgalar, fırtına ve şimşek, volkan, çöl, buzul, orman, gece göğü,
   şehir, insan eli ve yüz, mikroskop altı, hayvanların yaygın türleri). Stok arşivde bulunmayacak tek bir nadir tür, kişi, yer ya da olay
   üzerine kurulu konu SEÇME (9 Ara: "mavi balina" ve "Pando ormanı" hiç bulunamadı, sahneler yanlış balina ve sıradan ormanla doldu).
-- Sahneler GERÇEK stok video çekimleriyle oynatılır. Gerçek çekimi stokta bulunan sahnelere "stock" alanı ekle: Pexels/Pixabay'de dikey
+"""
+
+
+def _cinema_rules():
+    return """
+- Gerçek çekimi stokta bulunan sahnelere "stock" alanı ekle: Pexels/Pixabay'de dikey
   (portrait) olarak kolayca bulunabilecek GERÇEK bir çekimi anlatan 2-4 İngilizce kelime (ör. "humpback whale underwater", "lightning storm night sky",
   "ancient stone ruins aerial", "scientist microscope laboratory"). Yine de "prompt" da ver (çekim bulunamazsa yedek görsel).
 - GERÇEKTEN ÇEKİLEMEYEN soyut, yeraltı, derin okyanus tabanı veya tarihî anlarda (levha ayrılması, yerin içi, antik savaş, dinozor) stokta
@@ -384,7 +393,18 @@ def _sure_note():
     return "Hedef süre: yaklaşık 36 sn (30-40 aralığı, tavan 40 sn; daha kısa olabilir), 4-6 sahne."
 
 
+def _story_mode(ch):
+    return (CINEMA[0] and not HABER[0] and not FRAGMAN[0]
+            and ch.get("language", "tr") == "tr" and belgesel.enabled())
+
+
 def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
+    if _story_mode(ch):
+        LAST_FORMAT[0] = "belgesel"
+        return "\n".join([f"Yalnız konu seçimi için kanal bilgisi (biçim talimatlarını yok say): {ch.get('niche', '')}", f"Tekrar etme: {history}",
+                          _series_note(ch), _gundem_note(history), _theme_note(ch), PERF[0],
+                          _extras(notes, best, scores), _cinema_rules(), belgesel.STORY,
+                          f"Önceki taslağı düzelt: {err}" if err else ""])
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.
 Videoda ve seslendirmede kanal adı, "abone ol", "takip et", "beğen" gibi çağrılar KULLANMA; outro konunun özetiyle bitsin.
@@ -482,6 +502,8 @@ def critique(spec, sheet_path, notes=None):
         nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
         view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f", "_stock_id")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
         prompt = CRITIC_CINE if standartlar.sinema(spec) else CRITIC
+        if spec.get("story_locked") and belgesel.enabled():
+            nt += "\nYalnız görselleri düzelt. Sahne sırasını, süreleri ve doğrulanmış anlatımı değiştirme."
         raw = _ask(prompt.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
         global LAST_SCORE
@@ -493,6 +515,13 @@ def critique(spec, sheet_path, notes=None):
         if res.get("ok") or not res.get("scenes"):
             return None, []
         fixed = specmod.validate({"scenes": res["scenes"], "brand_id": spec.get("brand_id", "hat_atolyesi")})
+        if spec.get("story_locked") and belgesel.enabled():
+            if [s["type"] for s in fixed["scenes"]] != [s["type"] for s in spec["scenes"]]:
+                return None, []
+            for new, old_scene in zip(fixed["scenes"], spec["scenes"]):
+                for field in ("say", "dur", "lines", "text"):
+                    if field in old_scene:
+                        new[field] = old_scene[field]
         fixed["lang"] = spec.get("lang", "tr")
         for k, v in spec.items():                       # voice_style vb. üst alanlar düzeltmede kaybolmasın (belgesel sesi gidiyordu)
             if k != "scenes" and k not in fixed:
@@ -540,14 +569,27 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             print("başlık kalıbı tekrarı:", idea.get("title"))
             continue
         try:
-            specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
+            draft = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
+            if _story_mode(ch):
+                issue = belgesel.issue(draft["scenes"], strict=attempt == 0)
+                if issue:
+                    err = issue + " Taslak: " + json.dumps(idea, ensure_ascii=False)[:6500]
+                    print("belgesel senaryo kontrolü:", issue)
+                    continue
             if ch.get("fact_check", True):
                 with phase("fact_check"):
                     idea, fx = fact_check(idea, ch)
                 if fx:
                     idea["fact_fixes"] = fx
-            idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
+            idea["spec"] = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch),
+                                             "muzik": idea.get("muzik")})
             idea["spec"]["lang"] = ch.get("language", "tr")
+            if _story_mode(ch):
+                issue = belgesel.issue(idea["spec"]["scenes"], strict=False)
+                if issue:
+                    err = issue
+                    continue
+                idea["spec"].update(voice_style="belgesel", story_locked=True)
             idea.pop("scenes", None)
             idea["fallback"] = False
             return _finish(idea)
