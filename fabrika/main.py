@@ -695,7 +695,7 @@ def ozet():
 
 
 def _outliers():
-    from . import outliers
+    from . import outliers, ideas
     outliers.run(ask=ideas._ask, notify_fn=notify.info, force=True)
 
 
