@@ -171,6 +171,9 @@ def _render_blueprint(ch, idea):
         audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
         if not audio and ch["video"].get("voice") and belgesel.active(spec):
             raise BrokenVideo("Belgesel seslendirilemedi; sessiz yayın engellendi.")
+    opening = belgesel.opening_note(spec) if audio else ""
+    if opening:
+        print(opening)
     try:                                                       # uzun sahneleri iki çekime böl (ses değişmez, kesim sıklığı artar)
         from . import shots
         shots.split_long(spec)
