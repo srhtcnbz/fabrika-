@@ -8,7 +8,7 @@ sources:
   - code: fabrika/main.py
   - code: fabrika/ideas.py
   - code: tests/test_outliers.py
-verified_at: 691fc6b
+verified_at: aebb52b
 ---
 
 # Rekor kıran rakip Shorts ölçümü
@@ -24,8 +24,8 @@ Serhat (13 Ara): "İzlenme rekorları kıran videoları ölçmüyorsun". Kendi v
   senaryo istemine (`ideas.OUTLIER`) ve yeni rekorlar Telegram'a gider. Kural: konu ve kalıp alınır, başlık ve metin kopyalanmaz.
 - Elle çalıştırma: `step=outliers`.
 
-> ⚠️ Kota: `search.list` 100 birim, video yükleme 1.600 birim, günlük sınır 10.000. Günde 5 yükleme 8.000 birim yer; tarama 4 sorgu
-> (~600 birim, iki pazar) ile sınırlı tutulmalı. Sorgu sayısını artırma.
+> ⚠️ Kota (13 Ara'da doğrulandı, YouTube belgeleri): `search.list` ve `videos.insert` artık kendi kovalarında, her biri günde 100 çağrı;
+> diğer her şey 10.000 birimlik ortak kovada. Eski "yükleme 1.600 birim" hesabı geçersiz. Tarama günde 6 arama yapar.
 
 > ⚠️ `generate` içinde `meta` yerel kopyası sonradan kaydediliyor: tarama sonucu `meta["outliers"] = outliers.run(...)` ile yerel kopyaya
 > da yazılmalı, yoksa sonraki `save_meta(meta)` taramayı siler.
@@ -40,3 +40,8 @@ Rekorların çoğu 13-31 sn; konular: pratik "biliyor muydun" bilgileri, tehlike
 1.300-1.900 aboneli kanallar 1-2 milyon izlenme alıyor: "Bütün çöpü uzaya atsak ne olur?", "Güneş olmasa ne kadar yaşardık?",
 "Antik insanlar şekeri nasıl yaptı?", "Mektuplar casuslara karşı neden mühürlenirdi?". Ortak kalıp: tek bir merak sorusu
 (ne olurdu / ne kadar / nasıl yaptılar) ve süreç ya da sonuç gösteren görüntü. Global pazar Türkiye'nin çok üstünde izlenme taşıyor.
+
+## İngilizce kanal
+
+`promptlab_en` (PromptLab Facts) senaryoda yalnız GLOBAL listeyi görür (`outliers.note(meta, "en")`); Türkçe kanalın performans
+verisi, notları ve başlık geçmişi ona verilmez (`main.generate` içinde `primary`).

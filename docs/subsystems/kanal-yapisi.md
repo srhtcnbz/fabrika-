@@ -10,7 +10,7 @@ sources:
   - code: fabrika/publish_yt.py
   - code: fabrika/analytics.py
   - code: fabrika/fragman.py
-verified_at: b5d969c
+verified_at: aebb52b
 ---
 
 # Kanal yapısı
@@ -50,3 +50,15 @@ Her aday `min_age_h` (48) saat yayında kalınca Telegram raporunda puanla (izle
 
 > ⚠️ Shorts'a özel kapak yükleme (`publish_yt.set_cover`, `thumbnails.set`) dağıtımı kesiyor: kapaklı 8 Ara videoları 2-5 izlenme,
 > kapak kapatıldıktan sonraki 9 Ara videoları 317-929 izlenme aldı. `COVER_ENABLED` kapalı kalmalı.
+
+## İkinci kanal: PromptLab Facts (İngilizce, 13 Ara)
+
+`channels.yaml` → `promptlab_en`, YouTube hesabı `facts_yt`. Günde 2 video, üretim TR 16:00'dan sonra, yayın 18:00 ve 20:00,
+sinematik belgesel, ilk videolar onaylı (`auto_publish: false`). Yetki: `youtube-auth.yml` `account=facts_yt`; token şifreli depoda
+(`meta["yt_refresh"]["facts_yt"]`), secret yok.
+
+> ⚠️ Ana (Türkçe) kanal `channels.yaml` içinde İLK sırada kalmalı: performans verisi, budama, vitrin ve önizleme `load_channels()[0]` kullanır.
+
+> ⚠️ Çalışma başına tek video üretilir (`busy`): iki kanal aynı işte üretirse 50 dakikalık iş sınırı aşılır.
+
+> ⚠️ Yetki bağlantısında Google hesap/kanal seçtirir: yanlış kanal seçilirse İngilizce videolar Türkçe kanala yüklenir.
