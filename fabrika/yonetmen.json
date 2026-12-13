@@ -14,7 +14,7 @@
     {
       "type": "hook",
       "say": "Dünya aniden dursa, sen durur musun?",
-      "dur": 2.55,
+      "dur": 2.2,
       "sub": [
         ""
       ],
@@ -31,7 +31,7 @@
       "say": "Ekvator’da olduğunu düşün.",
       "dur": 2.1,
       "sub": [
-        "Dünya’yla dönüyorsun."
+        "Dünya seni doğuya taşıyor."
       ],
       "caption": [
         "Ekvator"
@@ -39,10 +39,10 @@
     },
     {
       "type": "illus",
-      "say": "Doğuya, saniyede yaklaşık dört yüz altmış dört metreyle gidiyorsun.",
-      "dur": 4.7,
+      "say": "Doğuya, saniyede dört yüz altmış dört metreyle gidiyorsun.",
+      "dur": 3.6,
       "sub": [
-        "Bu hız sana da ait."
+        "Yaklaşık hızın bu."
       ],
       "caption": [
         "464 m/s"
@@ -50,11 +50,10 @@
     },
     {
       "type": "illus",
-      "say": "Sadece zemin dursun. Sen eylemsizlik yüzünden hızını korursun.",
+      "say": "Sadece zemin dursa bile eylemsizlik yüzünden hızını korursun.",
       "dur": 4.25,
       "sub": [
-        "Hızını korursun.",
-        "Zemin geride kalır."
+        "Direnci yok sayalım."
       ],
       "caption": [
         "0 m/s"
@@ -62,10 +61,10 @@
     },
     {
       "type": "illus",
-      "say": "Hava direncini ve sürtünmeyi yok sayalım. Beş saniyede ne kadar gidersin?",
+      "say": "Sürtünme ve hava direnci olmasa, beş saniyede ne kadar yol alırsın?",
       "dur": 5.85,
       "sub": [
-        "Direnci yok sayalım."
+        "Sürtünme ve direnç yok."
       ],
       "caption": [
         "5 saniye"
@@ -87,8 +86,8 @@
       "say": "Yaklaşık yirmi iki futbol sahası. Dünya durdu, sen durmadın.",
       "dur": 4.8,
       "sub": [
-        "Dünya durdu.",
-        "Sen durmadın."
+        "Her saha 105 metre.",
+        "Dünya durdu. Sen durmadın."
       ],
       "caption": [
         "22 saha"
