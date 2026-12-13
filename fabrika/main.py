@@ -82,6 +82,13 @@ def generate():
                 it["notified"] = True
                 storage.save_queue(q)
         made = made_today(q, ch, today)
+        if made < ch["videos_per_day"] + extra(ch):          # 13 Ara: günde bir kez rakiplerin rekor kıran Shorts'larını tara (meta'yı ezmesin diye yerel kopyaya yaz)
+            from . import outliers
+            try:
+                meta["outliers"] = outliers.run(ask=ideas._ask, notify_fn=notify.info)
+            except Exception as e:
+                print(f"rekor taraması atlandı ({type(e).__name__}: {str(e)[:120]})")
+        ideas.OUTLIER[0] = __import__("fabrika.outliers", fromlist=["x"]).note(meta)
         fkey = f"{today}:{ch['id']}"
         for _ in range(min(ch["videos_per_day"] + extra(ch) - made, ch.get("max_per_run", 1))):   # çalışma başına 1 video: iş 50 dk sınırını aşmasın, videolar güne yayılsın
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
@@ -687,6 +694,11 @@ def ozet():
         print("SAHNE", i, sc.get("type"), sc.get("dur"), sc.get("stock"), "gecmis" if sc.get("gecmis") else "", "|", sc.get("say") or sc.get("lines") or sc.get("text"))
 
 
+def _outliers():
+    from . import outliers
+    outliers.run(ask=ideas._ask, notify_fn=notify.info, force=True)
+
+
 def stok_ara():
     """Elle stok seçimi için aday kartı (10 Ara): STOK_Q='sorgu1;sorgu2;...' -> her sorgu için 6 aday karesi, Pexels kimlikleriyle.
     'logs' release'ine stok_ara.jpg yüklenir; seçilen kimlik vitrinde "stock": "pexels:<id>" olarak yazılır."""
@@ -716,4 +728,4 @@ def stok_ara():
 
 
 if __name__ == "__main__":
-    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table, "ozet": ozet, "stok_ara": stok_ara}[sys.argv[1]]()
+    {"generate": generate, "review": review, "publish": publish, "preflight": preflight, "preview": preview, "vitrin": vitrin, "voice": voice_test, "report": report, "uzun": _uzun, "perf_table": perf_table, "ozet": ozet, "stok_ara": stok_ara, "outliers": _outliers}[sys.argv[1]]()

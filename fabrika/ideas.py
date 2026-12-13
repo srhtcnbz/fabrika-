@@ -198,6 +198,7 @@ GUNDEM = [[]]   # radarın bulduğu gündem konuları [{"konu","tarih","not"}] (
 
 FRAGMAN = [None]  # (aday, max_sn) main.generate seçer: bu video bir fragman A/B adayı (fabrika/fragman.py)
 TARGET = [None]   # (seri adı, neden) main.generate seçer: deneme/kazanan dengesi
+OUTLIER = [""]    # rakiplerin rekor kıran Shorts'ları + kalıpları (outliers.note; main.generate doldurur)
 CINEMA = [False]  # bu video sinematik belgesel (main.generate seçer; marka tema_belgesel, gerçek stok çekim)
 HABER = [None]    # ai_haber.find sonucu: bu video resmî bir yapay zekâ duyurusunun haberi (main.generate doldurur)
 
@@ -420,7 +421,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_series_note(ch)}{_variety(history)}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_cinema_note()}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
+{_series_note(ch)}{_variety(history)}{OUTLIER[0] if not HABER[0] else ""}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_cinema_note()}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (kalıbı aşağıdaki BAŞLIK KALIBI satırı belirler; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
