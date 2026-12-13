@@ -50,7 +50,7 @@ def frame(t,scenes):
     im=sky.copy();d=ImageDraw.Draw(im)
     def tx(y,s,size,c=white,x=360,limit=634):
         while font(size).getlength(s)>limit:size-=1
-        if i in (0,1,2,3,5) and (130<y<315 or y>=720 and y<1000 or y==526):
+        if i in (0,1,2,3,5) and (130<y<315 or y>=720 and y<1000 or y==555 or y==1030):
             w=font(size).getlength(s)/2+14
             d.rounded_rectangle((x-w,y-size*.63,x+w,y+size*.63),16,night)
         d.text((x,y),s,font=font(size),anchor='mm',fill=c,stroke_width=2,stroke_fill=night)
@@ -63,79 +63,92 @@ def frame(t,scenes):
         if local<sc['dur'] or i==len(scenes)-1:break
         local-=sc['dur']
     u=min(1,local/sc['dur']);e=u*u*(3-2*u)
-    if i<3:
-        radius=int([int(602-289*min(1,local/.98)) if local<1.04 else 316+int(32*u),315+72*e,358-55*e][i])
-        globe(im,360,655,radius,[-680+990*min(1,local/1.04),310+190*e,500+200*e][i])
-        if i==0:
-            if local<1.04:
-                tx(196,'DÜNYA DURSA...',69)
-                tx(987,'1.670 km/sa',69,gold)
-            else:
-                tx(186,'DÜNYA DURDU.',66)
-                tx(280,'Ya sen?',66,gold)
-                d.line((65,655,655,655),ice,5)
-                x=102+448*min(1,(local-1.04)/(sc['dur']-1.04))
-                arrow(x-84,626,x+17,gold)
-                dot(x,655,19,gold)
-                tx(976,'ZEMİN   0 km/sa',44,ice)
-            tx(1110,'5 SANİYELİK DENEY',32)
-        else:
-            r=radius*302/320
-            d.line((360-r,655,360+r,655),gold,4)
-            xx=360+min(300,r)*math.sin(-.97+1.94*u)
-            dot(xx,655,17,night);dot(xx,655,11,gold)
-            arrow(xx-68,613,xx+35,gold)
-            tx(731,'SEN' if i==1 else 'EKVATOR',31,gold)
-            if i==1:
-                tx(167,'Durmadan önce',55);tx(245,'Ekvator’dasın.',61,ice)
-                tx(968,'Batıdan doğuya  →',37)
-            else:
-                tx(165,'1.670 km/sa',82,gold);tx(258,'≈ 464 metre / saniye',40)
-                tx(978,'Ekvator’daki yaklaşık hız',32,ice)
+    if i==0:
+        globe(im,360,665,int(520-225*e),-760+980*u)
+        tx(158,'Dünya aniden dursa',58)
+        tx(255,'sen durur musun?',65,gold)
+        tx(1030,'5 SANİYELİK DENEY',36,ice)
+        for k in range(5):
+            dot(246+k*57,1115,11,gold if u*5>k else '#1f3954')
+    if i==1:
+        globe(im,360,665,int(293+112*u),220+160*u)
+        tx(179,'Ekvator’dasın.',69)
+        tx(271,'Dünya dönüyor.',48,ice)
+        xx=80+500*u
+        d.line((20,665,700,665),ice,4)
+        d.line((35,665,xx,665),gold,8)
+        dot(xx,665,17,night);dot(xx,665,11,gold)
+        tx(555,'SEN',34,gold,max(108,min(xx,572)))
+        arrow(xx-22,616,xx+44,gold)
+        tx(938,'DOĞU  →',42,gold)
+    if i==2:
+        tx(156,'Doğuya doğru',53)
+        tx(248,'≈ 1.670 km/sa',72,gold)
+        horizon=415
+        for k in range(48):
+            p=((k/48+t*.23)%1)**3
+            cy=horizon+555*p
+            d.line((0,cy,W,cy), '#145470' if k%4 else '#267790',int(1+2*p))
+        for k in range(-14,15):
+            d.line((360+k*12,horizon,360+k*250,970),'#21638b',2)
+        globe(im,360,400,124,int(400+360*u))
+        xx=108+456*u
+        for k in range(14):
+            x1=xx-30-(k*67+t*260)%390
+            cy=705+int(53*math.cos(k*43))
+            d.line((x1-95,cy,x1,cy),ice if k%3 else gold,4)
+        dot(xx,706,32,night);dot(xx,706,22,gold)
+        arrow(xx+32,706,xx+91,gold)
+        tx(857,'≈ 464 m/s',59,white)
     if i==3:
-        tx(155,'Zemin duruyor.',60)
-        tx(242,'Sen devam ediyorsun.',48,gold)
-        globe(im,360,1440,812,700)
-        d.line((25,654,694,654),ice,4)
-        x=110+464*max(0,u-.22)/.78
-        for k in range(1,6):d.line((x-13-k*18,591+k*8,x-20,591+k*8),gold,3)
-        dot(x,610,23,gold);arrow(x+34,610,x+84,gold)
-        tx(526,'SEN',34,gold,x)
-        tx(757,'ZEMİN  •  0 km/sa',36)
-        tx(966,'EYLEMSİZLİK',45,ice)
+        tx(156,'Sadece zemin',60)
+        tx(245,'aniden duruyor.',62,ice)
+        globe(im,360,1430,833,730)
+        tx(408,'SEN   →   464 m/s',48,gold)
+        xx=98+446*u
+        d.line((65,582,xx,582),gold,7)
+        dot(xx,582,23,gold)
+        arrow(xx+29,582,xx+88,gold)
+        d.line((55,668,665,668),ice,7)
+        for k in range(15):d.line((55+k*43,668,55+k*43,695),ice,3)
+        tx(762,'ZEMİN   •   0 m/s',45,ice)
+        tx(959,'Eylemsizlik',44)
     if i==4:
-        tm=min(5,local if i==4 else scenes[4]['dur']+local)
-        tx(156,'Direnç yoksa',47)
-        tx(255,('%0.1f saniye'%tm).replace('.',','),73,ice)
-        d.arc((116,355,604,843),0,360,'#213753',14)
-        d.arc((116,355,604,843),-90,-90+72*tm,gold,14)
+        tm=min(5,local)
+        tx(158,'Sürtünme yoksa',55)
+        tx(253,'ne kadar gidersin?',57,gold)
+        d.arc((118,337,602,821),0,360,'#213753',14)
+        d.arc((118,337,602,821),-90,-90+72*tm,gold,14)
         for k in range(50):
-            a=k*math.pi/25
-            d.line([(360+l*math.sin(a),599-l*math.cos(a)) for l in (207 if k%10==0 else 217,226)],ice,4 if k%10==0 else 2)
-        tx(565,f"{round(1670/3.6*tm):,}".replace(',','.'),103,gold)
-        tx(674,'METRE',37)
-        tx(953,'464 m/s  ×  5 s  ≈  2,32 km',39)
+            angle=k*math.pi/25
+            d.line([(360+l*math.sin(angle),579-l*math.cos(angle)) for l in (207 if k%10==0 else 217,226)],ice,4 if k%10==0 else 2)
+        tx(555,('%0.1f'%tm).replace('.',','),116)
+        tx(660,'SANİYE',34,ice)
+        for k in range(5):
+            x1=68+k*119
+            d.rounded_rectangle((x1,899,x1+103,928),9,'#233550')
+            if tm>k:d.rounded_rectangle((x1,899,x1+max(2,int(103*min(1,tm-k))),928),9,gold)
     if i==5:
-        globe(im,360,1240,825,710+170*u)
-        tx(192,'5 SANİYEDE',62)
-        tx(313,'2,32 km',102,gold)
-        d.line((85,647,635,647),night,22)
-        d.line((85,647,635,647),ice,6)
-        for xx in (85,635):dot(xx,647,12,ice)
-        dot(85+550*e,647,19,gold)
-        tx(935,'≈ 2.319 metre',55)
+        globe(im,360,1210,int(830+90*u),730)
+        tx(148,'464 m/s × 5 s',50)
+        tx(272,'≈ 2,3 km',106,gold)
+        xx=90+540*min(1,u*1.6)
+        d.line((90,657,630,657),night,26)
+        d.line((90,657,xx,657),gold,9)
+        for x1 in (90,xx):dot(x1,657,16,gold)
+        tx(930,'Beş saniyede.',53)
     if i==6:
         tx(154,'Yaklaşık',44);tx(235,'22 futbol sahası',66,gold)
         for k in range(22):
             row=next(j for j,l in enumerate([6,11,17,22]) if k<l)
             x=61+100*(k-[0,6,11,17][row])+50*(row%2);y=350+115*row
-            d.rounded_rectangle((x,y,x+92,y+65),4,'#118460' if k<min(1,2*e)*22 else '#173649')
+            d.rounded_rectangle((x,y,x+92,y+65),4,'#118460' if k<min(1,1.25*u)*22 else '#173649')
             d.rectangle((x+4,y+5,x+88,y+60),outline='#dcffee',width=2)
             d.line((x+46,y+5,x+46,y+60),'#dcffee',2)
             d.ellipse((x+38,y+24,x+54,y+40),outline='#dcffee')
             for z in [4,74]:d.rectangle((x+z,y+17,x+z+14,y+48),outline='#dcffee')
-        tx(885,'22 × 105 m = 2.310 m',41,ice)
-        tx(957,'Modelde saha boyu 105 metre.',31)
+        tx(877,'Her saha 105 metre',42,ice)
+        tx(955,'≈ 2,3 km',53,gold)
     tx(75,'P R O M P T L A B     /     F İ Z İ K',21,ice)
     if i==0:return im
     sub=sc['sub']
