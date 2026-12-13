@@ -120,12 +120,27 @@ def collect(account="demiryolu_yt"):
                 if p:
                     p["avg_pct"] = round(float(d.get("averageViewPercentage", 0)), 1)
                     p["avg_sec"] = round(float(d.get("averageViewDuration", 0)), 1)
-                    p["subs"] = int(d.get("subscribersGained", 0))
+                    if d.get("subscribersGained") is not None and d.get("views") is not None:
+                        p["subs"] = int(d["subscribersGained"])
+                        p["analytics_views"] = int(d["views"])
                     if "engagedViews" in d and d.get("views"):
                         p["engaged_pct"] = round(100 * float(d["engagedViews"]) / max(1, float(d["views"])), 1)
     except Exception as e:
         print(f"analiz: Analytics API kullanılamadı ({type(e).__name__}); yalnızca sayılar")
     return perf, subs
+
+
+def subscriber_leaders(perf):
+    """Aynı Analytics sorgusundaki izlenme ve kazanılan abone sayılarını karşılaştır."""
+    ranked = []
+    for p in perf.values():
+        views = p.get("analytics_views") or 0
+        subs = p.get("subs") or 0
+        if p.get("age_h", 0) >= 24 and views >= 1000 and subs > 0:
+            ranked.append((1000 * subs / views, p))
+    ranked.sort(key=lambda pair: (pair[0], pair[1]["subs"]), reverse=True)
+    return [f"• {p['title'][:65]} — {p['subs']} abone / {p['analytics_views']} izlenme ({rate:.2f} abone/bin)"
+            for rate, p in ranked[:3]]
 
 
 def prompt_block(meta):
@@ -140,10 +155,13 @@ def prompt_block(meta):
                      + (f" [kalıp: {p['format']}]" if p.get("format") else ""))
     n = min(3, len(perf) // 2)                        # az videoda iyi/kötü listeleri çakışmasın
     top, low = perf[:n], perf[-n:]
+    leaders = subscriber_leaders(meta["perf"])
+    growth = ("\nABONE KAZANDIRANLAR (en az 24 saat ve 1000 izlenme):\n" + "\n".join(leaders)
+              + "\nBu örneklerden birinin anlatım tekniğini yeni bir konuda dene. İzlenmesi düşükse açılışı değiştir, anlatımı koru. Başlığı ve konuyu tekrarlama.\n") if leaders else ""
     return ("\nGERÇEK İZLEYİCİ VERİSİ (en önemli kural bu: izleyicinin sevdiğini yap):\nEN İYİ GİDENLER:\n" + "\n".join(map(fmt, top))
             + "\nEN KÖTÜ GİDENLER:\n" + "\n".join(map(fmt, low))
             + "\nİyi gidenlerin konu türüne, kanca tarzına ve merak unsuruna benzer bir video yap (konuyu tekrar etme); "
-              "kötü gidenlerin kalıplarından kaçın.\n")
+              "kötü gidenlerin kalıplarından kaçın.\n" + growth)
 
 
 def _changes(a, b):
@@ -203,6 +221,9 @@ def run(force=False):
     if dg:
         storage.save_meta(meta)
     lines = (["🗓 Son 24 saat:"] + [f"• {x}" for x in dg] + [""] if dg else []) + [f"📊 Kanal raporu: {subs} abone" + (f" ({subs - prev[-1]:+d})" if prev else "") + f", son {len(perf)} videoda {total} izlenme"]
+    leaders = subscriber_leaders(perf)
+    if leaders:
+        lines[0:0] = ["🌱 Abone kazanım oranı (en az 24 saat ve 1000 izlenme, Analytics):", *leaders, ""]
     for p in rows[:8]:
         extra = (f", %{p['avg_pct']} izlendi" if p.get("avg_pct") else "") + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
         lines.append(f"• {p['views']} izl. ({p['per_day']:.0f}/gün){extra} - {p['title'][:45]}")
