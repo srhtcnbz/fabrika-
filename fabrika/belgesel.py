@@ -14,7 +14,10 @@ def active(spec):
 
 STORY = """Türkçe kısa sinema belgeseli yaz. Kendi başına ilginç, doğrulanabilir TEK bir ayrıntı seç.
 Konu insan, doğa, bilim veya kültür olabilir. Konuyu stok bolluğu değil hikâye belirlesin.
-İlk planda somut bir nesne veya eylem göster. İlk cümle 4-8 kelimelik gerçek bir soru olsun.
+İlk üç saniye için üç kısa soru düşün, yalnız en güçlü olanı yaz. 4-6 kelime hedefle.
+İlk iki kelimede somut nesneyi veya eylemi adlandır. Örneğin "Ahtapotun üç kalbi neden var?"
+İlk karenin prompt alanında aynı nesneyi hareket halinde yakın planda göster. Genel manzarayla başlama.
+Ekran yazısı soruyu kısaltsın. Finalde görüntüyle açıklayabileceğin, doğrulanabilir bir soru seç.
 Örneğin bir nakıştaki iki çiçek önce tek tek anlam kazanır, birlikteyse açılıştaki soruyu yanıtlar.
 Bu örneği kopyalama. Kendi konunda iki kısa ipucu ver. Ortada izleyicinin varsayımını değiştiren
 ikinci bir soru veya somut keşif olsun. Finalde ilk görüntüye dön, cevabı açıkça ver.
@@ -69,6 +72,8 @@ def issue(scenes, strict=True):
         return "Her sahneye anlatım (say) ve görsel tarifi (prompt) ekle."
     if not lines[0].endswith("?") or not 4 <= len(lines[0].split()) <= 8:
         return "Açılışta 4-8 kelimelik tek bir soru sor."
+    if strict and len(lines[0].split()) > 6:
+        return "Açılışı 4-6 kelimelik tek soruya indir. Çıkardığın ayrıntıyı ikinci sahneye taşı."
     if re.search(r"biliyor mu(?:ydun|sun)(?:uz)?\b", lines[0], re.I):
         return "Genel bir giriş yerine doğrudan nesne veya eylemi sor."
     if any(re.search(r"\[.*?\]|!", line) for line in lines):
@@ -82,3 +87,21 @@ def issue(scenes, strict=True):
     duration = sum(s["dur"] for s in scenes)
     if not (28 <= duration <= 32 if strict else 26 <= duration <= 34):
         return "Plan sürelerinin toplamı 28-32 saniye olsun."
+
+
+def opening_note(spec):
+    """Sahne içi kelime zamanları bazı ses motorlarında tahminidir."""
+    if not active(spec) or not spec.get("scenes"):
+        return ""
+    first = spec["scenes"][0]
+    words = first.get("words")
+    if first.get("type") != "hook" or not words:
+        return ""
+    try:
+        end = float(words[-1][1])
+    except (TypeError, IndexError, KeyError, ValueError):
+        return ""
+    if not 0 < end <= 120:
+        return ""
+    label = "3 sn içinde" if end <= 3 else "3 sn aşıldı"
+    return f"Açılış tahmini: {end:.3f} sn ({label})"
