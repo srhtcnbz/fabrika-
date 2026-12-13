@@ -30,15 +30,23 @@ subprocess.run(["gh", "release", "upload", "logs", "diag.txt", "-R", repo, "--cl
 
 # YouTube: hangi kanala bağlı? (yükleme yapmaz)
 try:
+    import yaml
     from . import yt_creds                     # 11 Ara: yükleme gibi önce şifreli depodaki (/youtube ile yenilenen) token; eski secret'ı okuyup yanlış alarm veriyordu
-    if yt_creds.token("demiryolu_yt"):
-        from googleapiclient.discovery import build
-        cr = yt_creds.creds("demiryolu_yt")
-        ch = build("youtube", "v3", credentials=cr, cache_discovery=False).channels().list(part="snippet,statistics", mine=True).execute()
-        names = [f"{c['snippet']['title']} ({c['statistics'].get('subscriberCount', '?')} abone)" for c in ch.get("items", [])]
-        msg = "✅ YouTube bağlantısı çalışıyor. Kanal: " + (", ".join(names) or "bu hesapta kanal yok!")
-    else:
-        msg = "⬜ YT_REFRESH_DEMIRYOLU_YT henüz eklenmemiş."
+    from googleapiclient.discovery import build
+    accts = [c["platforms"]["youtube"]["account"] for c in yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]
+             if "youtube" in c.get("platforms", {})]
+    parts = []
+    for a in accts:                            # 13 Ara: her kanalın tokenı DOĞRU kanala mı bağlı (İngilizce kanal eklendi)
+        try:
+            if not yt_creds.token(a):
+                parts.append(f"⬜ {a}: yetki yok")
+                continue
+            ch = build("youtube", "v3", credentials=yt_creds.creds(a), cache_discovery=False).channels().list(part="snippet,statistics", mine=True).execute()
+            names = [f"{c['snippet']['title']} ({c['statistics'].get('subscriberCount', '?')} abone)" for c in ch.get("items", [])]
+            parts.append(f"✅ {a} -> " + (", ".join(names) or "bu hesapta kanal yok!"))
+        except Exception as e:
+            parts.append(f"❌ {a}: {type(e).__name__} {str(e)[:120]}")
+    msg = "YouTube bağlantıları:\n" + "\n".join(parts)
 except Exception as e:
     msg = f"❌ YouTube bağlantı hatası: {type(e).__name__} {str(e)[:150]}"
 print(msg)
