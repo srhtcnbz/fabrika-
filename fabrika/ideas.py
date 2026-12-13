@@ -211,6 +211,11 @@ def _series_note(ch):
            "KANAL SERİLERİ (\"series\" alanına adını AYNEN yaz):\n" + "\n".join(f"- {x['name']}: {x.get('desc', '')}" for x in ss) + "\n")
     if TARGET[0]:
         name, why = TARGET[0]
+        if why == "yayın planı":
+            return out + (f"Bu videonun serisi kesin olarak {name}. series alanına aynen yaz. "
+                          "Gündem ve rakip örneklerini yalnız bu seri içinde değerlendir. "
+                          "Varsayımda fiziksel koşulları açıkla. İlk karede sorunun nesnesini göster. "
+                          "Aynı stok planı tekrar kullanma. Gerçek çekimle gösterilemeyen ölçüleri sade üç boyutlu bir modelle anlat.\n")
         out += (f"BU VİDEONUN SERİSİ: {name} ({'yeni alan denemesi' if why == 'deneme' else 'en iyi giden serilerden'}). "
                 "Bu seriden çok çarpıcı bir konu seç. Tek istisna: tarihi 0-3 gün içinde olan bir GÜNDEM konusu varsa onu seçebilirsin.\n")
     return out
