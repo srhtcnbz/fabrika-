@@ -13,8 +13,8 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya aniden dursa, sen durur musun?",
-      "dur": 2.2,
+      "say": "Dünya bir anda dursa, sen durur musun?",
+      "dur": 2.75,
       "sub": [
         ""
       ],
@@ -42,7 +42,8 @@
       "say": "Doğuya, saniyede dört yüz altmış dört metreyle gidiyorsun.",
       "dur": 3.6,
       "sub": [
-        "Yaklaşık hızın bu."
+        "Bir saniyede ne kadar?",
+        "Neredeyse yarım kilometre."
       ],
       "caption": [
         "464 m/s"
@@ -53,7 +54,8 @@
       "say": "Sadece zemin dursa bile eylemsizlik yüzünden hızını korursun.",
       "dur": 4.25,
       "sub": [
-        "Direnci yok sayalım."
+        "Zemin sabit.",
+        "Sen ilerliyorsun."
       ],
       "caption": [
         "0 m/s"
