@@ -53,8 +53,8 @@
       "say": "Zemin aniden dursa sen hızını korursun. Buna eylemsizlik denir.",
       "dur": 4.25,
       "sub": [
-        "Net kuvvet yoksa",
-        "hız değişmez."
+        "Yatay kuvvet yoksa",
+        "yatay hızın değişmez."
       ],
       "caption": [
         "0 m/s"
@@ -65,8 +65,8 @@
       "say": "Sürtünme ve hava direnci olmasa, beş saniyede ne kadar yol alırsın?",
       "dur": 5.85,
       "sub": [
-        "Sürtünme yok.",
-        "Hava direnci yok."
+        "Hava direnci yok.",
+        "Sürtünme yok."
       ],
       "caption": [
         "5 saniye"
@@ -74,10 +74,10 @@
     },
     {
       "type": "illus",
-      "say": "İki virgül üç kilometre. Kaç saha?",
-      "dur": 2.65,
+      "say": "İki virgül otuz iki kilometre. Kaç saha eder?",
+      "dur": 3.3,
       "sub": [
-        "Yaklaşık 2.320 metre."
+        "Yaklaşık 2,32 km."
       ],
       "caption": [
         "2,3 km"
