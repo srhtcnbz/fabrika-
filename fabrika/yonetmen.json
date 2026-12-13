@@ -13,11 +13,10 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya dursa sen durur musun?",
+      "say": "Dünya aniden dursa, sen durur musun?",
       "dur": 2.8,
       "sub": [
-        "Dünya dursa",
-        "sen durur musun?"
+        "5 saniyelik deney"
       ],
       "caption": [
         "5 saniye"
@@ -32,7 +31,7 @@
       "say": "Ekvator’da durduğunu hayal et.",
       "dur": 3.1,
       "sub": [
-        "Ekvator’da olduğunu düşün."
+        "Ayakların yere basıyor."
       ],
       "caption": [
         "0"
@@ -43,8 +42,7 @@
       "say": "Dünya seni doğuya, saatte bin altı yüz yetmiş kilometreyle taşıyor.",
       "dur": 4.8,
       "sub": [
-        "Doğuya doğru",
-        "saatte 1.670 kilometre."
+        "Her saniye 464 metre."
       ],
       "caption": [
         "1670"
@@ -55,8 +53,7 @@
       "say": "Şimdi sadece zemin dursun. Eylemsizlik seni hareket halinde tutar.",
       "dur": 4.4,
       "sub": [
-        "Yalnız zemin duruyor.",
-        "Sen hızını koruyorsun."
+        "Zemin dursa da hızın kalır."
       ],
       "caption": [
         "0"
@@ -67,8 +64,7 @@
       "say": "Peki, direnç olmasaydı beş saniyede ne kadar yol alırdın?",
       "dur": 5.1,
       "sub": [
-        "Hava direncini ve",
-        "sürtünmeyi yok sayalım."
+        "Sürtünmeyi yok sayıyoruz."
       ],
       "caption": [
         "5"
@@ -76,10 +72,10 @@
     },
     {
       "type": "illus",
-      "say": "Yaklaşık iki bin üç yüz metre.",
+      "say": "İki kilometreden fazla. Gözünde canlandı mı?",
       "dur": 2.8,
       "sub": [
-        "İki kilometreden fazla."
+        "Gözünde canlandı mı?"
       ],
       "caption": [
         "2.320"
@@ -87,11 +83,10 @@
     },
     {
       "type": "outro",
-      "say": "Yani yaklaşık yirmi iki futbol sahası kadar.",
+      "say": "Yaklaşık yirmi iki futbol sahasını beş saniyede geçerdin.",
       "dur": 4.6,
       "sub": [
-        "Her saha 105 metre.",
-        "Beş saniyede 22 saha."
+        "5 saniyede 22 saha."
       ],
       "caption": [
         "22"
