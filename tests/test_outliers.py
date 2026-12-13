@@ -42,7 +42,8 @@ def test_scan_filters_and_scores():
 
 
 def test_rotation_merge_and_note():
-    assert O.todays_queries(0) == O.NICHES[:4] and O.todays_queries(len(O.NICHES) - 1)[1] == O.NICHES[0]
+    assert O.todays_queries(0) == O.NICHES[:3] and O.todays_queries(len(O.NICHES) - 1)[1] == O.NICHES[0]
+    assert O.todays_queries(0, O.NICHES_GLOBAL) == O.NICHES_GLOBAL[:3]
     old = {"x": {"title": "eski", "views": 50000, "mult": 1, "vpd": 1, "subs": 1, "sec": 30, "published": "2026-10-01"}}
     new = {"y": {"title": "yeni", "views": 80000, "mult": 40.0, "vpd": 9000, "subs": 2000, "sec": 30, "published": "2026-12-10"}}
     m = O.merge(old, new, dt.date(2026, 12, 13))
@@ -61,5 +62,15 @@ def test_run_once_per_day(monkeypatch):
     yt = YT([_v("a", "Ay neden uzaklaşıyor?", 900000, "k")], [{"id": "k", "statistics": {"subscriberCount": "2000"}}])
     msgs = []
     o = O.run(yt=yt, today=dt.date(2026, 12, 14), notify_fn=msgs.append, ask=lambda p: "kalıplar")
-    assert o["day"] == "2026-12-14" and "a" in o["videos"] and saved["outliers"]["i"] == 4
+    assert o["day"] == "2026-12-14" and "a" in o["videos"] and saved["outliers"]["i"] == 3 and saved["outliers"]["g"] == 3
     assert msgs and "Rekor" in msgs[0]
+
+
+def test_global_market_keeps_english_and_higher_bar():
+    yt = YT([_v("a", "Why the Moon is drifting away", 900000, "k", lang="en"), _v("b", "Ay neden uzaklaşıyor", 900000, "k"),
+             _v("c", "Small english hit", 100000, "k", lang="en")], [{"id": "k", "statistics": {"subscriberCount": "5000"}}])
+    out = O.scan(yt, ["space facts"], NOW, market="GLOBAL")
+    assert set(out) == {"a"} and out["a"]["market"] == "GLOBAL"
+    assert "regionCode" not in yt.calls[0] and yt.calls[0]["relevanceLanguage"] == "en"
+    n = O.note({"outliers": {"videos": out}})
+    assert "DÜNYADA" in n and "🌍" in n and "TÜRKİYE" not in n
