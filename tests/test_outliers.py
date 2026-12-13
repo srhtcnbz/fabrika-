@@ -74,3 +74,10 @@ def test_global_market_keeps_english_and_higher_bar():
     assert "regionCode" not in yt.calls[0] and yt.calls[0]["relevanceLanguage"] == "en"
     n = O.note({"outliers": {"videos": out}})
     assert "DÜNYADA" in n and "🌍" in n and "TÜRKİYE" not in n
+
+
+def test_note_for_english_channel_shows_only_global():
+    vids = {"a": {"title": "What if the Sun vanished", "views": 900000, "mult": 500.0, "vpd": 9, "subs": 1800, "sec": 30, "published": "2026-12-10", "market": "GLOBAL"},
+            "b": {"title": "Ay neden uzaklaşıyor", "views": 90000, "mult": 40.0, "vpd": 9, "subs": 2000, "sec": 30, "published": "2026-12-10", "market": "TR"}}
+    n = O.note({"outliers": {"videos": vids, "insight": "Türkçe kalıplar"}}, "en")
+    assert "What if the Sun" in n and "Ay neden" not in n and "Türkçe kalıplar" not in n and "İngilizce" in n

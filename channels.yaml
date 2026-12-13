@@ -61,6 +61,36 @@ channels:
       aspect: "9:16"
       style: "çizerek anlatan bilim illüstrasyonu (blueprint)"
 
+  # 13 Ara (Serhat): İngilizce kanal PromptLab Facts (@PromptLabFacts). Global rekor taraması 1.300-1.900 aboneli kanalların
+  # 1-2 milyon izlenme aldığını gösterdi; aynı fabrika İngilizce seslendirmeyle bu pazara da üretir. İlk videolar onaydan geçer.
+  - id: promptlab_en
+    niche: >-
+      surprising, verifiable facts built around ONE curiosity question the viewer cannot scroll past: "what if" scenarios
+      (what if we launched all trash into space), survival limits (how long could we last without the Sun), how things were
+      made or done in the past (how ancient people made sugar, why letters were sealed with wax), space, deep ocean,
+      the human body and engineering. Show the answer step by step with real footage
+    language: en
+    tone: "curious, confident, plain American English; first sentence is the question, no filler, no 'did you know'"
+    videos_per_day: 2
+    generate_hour: 16            # TR saati: Türkçe kanalın günlük üretimi bittikten sonra
+    publish_hours: []
+    publish_slots: ["18:00", "20:00"]   # TR saati = ABD doğu yakası 10:00 ve 12:00
+    slots_from: "2026-12-13"
+    auto_publish: false          # ilk videolar Telegram'da onay bekler; tarz oturunca true yapılır
+    platforms:
+      youtube: { account: "facts_yt" }
+    brand: tema_belgesel
+    belgesel: {enabled: true, slots: all}
+    min_score: 5
+    video:
+      mascot: false
+      music: true
+      voice_name: en-US-AndrewNeural   # edge-tts yedeği; asıl ses Gemini (İngilizce belgesel anlatıcı)
+      voice: true
+      duration_sec: 28
+      aspect: "9:16"
+      style: "cinematic documentary with real stock footage"
+
   # - id: ikinci_kanal
   #   niche: "..."
   #   language: en

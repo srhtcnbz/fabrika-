@@ -72,8 +72,13 @@ def generate():
             meta["missing_notice"] = today
             storage.save_meta(meta)
         return
+    primary = load_channels()[0]["id"]                     # performans verisi ve kanal başlıkları yalnız ana (Türkçe) kanala ait
+    busy = [False]
     for ch in load_channels():
         if ch not in due:
+            continue
+        if busy[0]:                                        # 13 Ara: çalışma başına tek video (iki kanal aynı işte 50 dk sınırını aşar); diğeri 30 dk sonra
+            print(f"[{ch['id']}] bu çalışmada başka kanal üretti, sıradaki çalışmaya kaldı")
             continue
         # Daha önce üretilip Telegram'a gönderilememiş videoları tekrar göndermeyi dene
         for it in q:
@@ -88,15 +93,16 @@ def generate():
                 meta["outliers"] = outliers.run(ask=ideas._ask, notify_fn=notify.info)
             except Exception as e:
                 print(f"rekor taraması atlandı ({type(e).__name__}: {str(e)[:120]})")
-        ideas.OUTLIER[0] = __import__("fabrika.outliers", fromlist=["x"]).note(meta)
+        ideas.OUTLIER[0] = __import__("fabrika.outliers", fromlist=["x"]).note(meta, ch.get("language", "tr"))
         fkey = f"{today}:{ch['id']}"
         for _ in range(min(ch["videos_per_day"] + extra(ch) - made, ch.get("max_per_run", 1))):   # çalışma başına 1 video: iş 50 dk sınırını aşmasın, videolar güne yayılsın
             if meta.get("fails", {}).get(fkey, 0) >= MAX_FAILS_PER_DAY:
                 print(f"[{ch['id']}] bugün {MAX_FAILS_PER_DAY} başarısız deneme oldu, durduruldu")
                 break
-            notes = meta.get("notes", [])
-            ideas.PERF[0] = analytics.prompt_block(meta)
-            ideas.GUNDEM[0] = meta.get("gundem", [])
+            busy[0] = True
+            notes = meta.get("notes", []) if ch["id"] == primary else []
+            ideas.PERF[0] = analytics.prompt_block(meta) if ch["id"] == primary else ""
+            ideas.GUNDEM[0] = meta.get("gundem", []) if ch["id"] == primary else []
             from . import fragman, spec as specmod
             fr = fragman.pick(ch, q, today)
             fr_max = (ch.get("fragman") or {}).get("max_sec", 58)
@@ -141,7 +147,7 @@ def generate():
             with phase("idea"):
                 ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format")), None)
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
-                idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + meta.get("channel_titles", []))[-80:],
+                idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + (meta.get("channel_titles", []) if ch["id"] == primary else []))[-80:],
                                        notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             haber = ideas.HABER[0]
             if haber:
@@ -618,7 +624,11 @@ def publish():
             if name not in ch["platforms"] or name in results:
                 continue
             acct = ch["platforms"][name]["account"]
-            if not os.environ.get(prefix + acct.upper()):
+            has = os.environ.get(prefix + acct.upper())
+            if not has and name == "youtube":                  # yetki bağlantı akışıyla alınan token şifreli depoda (secret gerekmez: PromptLab Facts)
+                from . import yt_creds
+                has = yt_creds.token(acct)
+            if not has:
                 skipped.append(f"{name} ({prefix}{acct.upper()})")
                 continue
             try:
