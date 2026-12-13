@@ -294,11 +294,37 @@ def preview():
     _belgesel(idea, cin)
     idea["notes"] = meta.get("notes", [])
     idea["retried"] = True                                         # önizleme: kalite kapısı durdurmasın, puanı başlıkta görelim
-    clip = video.render(ch, idea)
+    import copy, shutil
+    from .son_kurgu import evaluate
+    from . import belgesel
+    if not ch["video"].get("voice") or not belgesel.active(idea["spec"]):
+        raise RuntimeError("Türkçe belgesel TTS gerekli")
+    idea["spec"].update(story_locked=True, lang="tr", visual_anchor="Atlantic coast near the equator, warm sunrise from the right, deep blue water, golden highlights")
+    template = copy.deepcopy(idea)
+    best = None
+    for attempt in range(2):
+        idea = copy.deepcopy(template)
+        clip = video.render(ch, idea)
+        score, passed, audit = evaluate(clip, idea)
+        tech = idea.get("kalite", {}).get("gecti", False)
+        if tech and (not best or passed or score > best[0]):
+            shutil.copyfile(clip, "_en_iyi.mp4")
+            best = (score, idea, passed)
+        if passed:
+            break
+        template["notes"].append(str(audit["duzelt"])[:500])
+    if not best:
+        raise RuntimeError("Teknik kontrolü geçen video yok")
+    score, idea, passed = best
+    clip = "_en_iyi.mp4"
+    print("Nihai kare denetimi", score, "hedef", passed)
+    if not passed:
+        print("Hedef altındaki ek deneme Telegram'a gönderilmedi")
+        raise RuntimeError("Kare denetimi hedefin altında")
     item = dict(id="test", channel=ch["id"], title="🧪 TEST: " + idea["title"], caption=idea["caption"],
                 hashtags=idea["hashtags"], claims=idea.get("claims", []), fallback=idea.get("fallback", False),
-                fixes=idea.get("fixes", []), score=idea.get("score"))
-    notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
+                fixes=idea.get("fixes", []), score=score)
+    notify.send_for_review(item, clip, auto=True, label="🎬 Dünya • son kare denetimi (yalnız önizleme)")
 
 
 def vitrin():
