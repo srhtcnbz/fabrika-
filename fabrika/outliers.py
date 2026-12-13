@@ -17,7 +17,14 @@ NICHES = [
     "antik uygarlık", "osmanlı tarihi", "insan vücudu bilgi", "kayıp şehir", "doğa olayları", "türk tarihi", "mısır piramitleri",
     "gizemli yerler", "bilim gerçekleri", "dünya rekorları", "savaş tarihi", "evren gizemleri",
 ]
-QUERIES_PER_DAY = 4
+# 13 Ara (Serhat: "Global bak"): en büyük rekorlar İngilizce Shorts'ta; kanıtlanmış global konular Türkçede henüz yapılmamış olabilir.
+NICHES_GLOBAL = [
+    "space facts", "history facts", "ancient civilizations", "deep ocean creatures", "animal facts", "human body facts",
+    "mysterious places", "did you know facts", "lost cities", "engineering marvels", "survival facts", "science experiment",
+    "universe mysteries", "war history", "natural disasters", "world records",
+]
+QUERIES_PER_DAY = 3        # Türkiye; global de 3 (toplam ~600 birim/gün)
+MIN_VIEWS_GLOBAL = 300000
 WINDOW_DAYS = 21          # son 3 hafta yayınlananlar
 KEEP_DAYS = 45
 MIN_VIEWS = 30000
@@ -41,18 +48,20 @@ def is_turkish(snippet):
     return bool(TR.search(snippet.get("title", "")))
 
 
-def todays_queries(i):
-    return [NICHES[(i + k) % len(NICHES)] for k in range(QUERIES_PER_DAY)]
+def todays_queries(i, niches=None):
+    niches = niches or NICHES
+    return [niches[(i + k) % len(niches)] for k in range(QUERIES_PER_DAY)]
 
 
-def scan(yt, queries, now=None):
-    """queries -> {video_id: kayıt}. Yalnız Türkçe, <= 3 dk, en az MIN_VIEWS izlenme."""
+def scan(yt, queries, now=None, market="TR"):
+    """queries -> {video_id: kayıt}. TR: Türkçe, en az MIN_VIEWS; GLOBAL: İngilizce, en az MIN_VIEWS_GLOBAL. <= 3 dk."""
     now = now or dt.datetime.now(dt.timezone.utc)
     after = (now - dt.timedelta(days=WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     found = {}
+    loc = dict(regionCode="TR", relevanceLanguage="tr") if market == "TR" else dict(relevanceLanguage="en")
     for q in queries:
-        r = yt.search().list(part="id", q=q, type="video", videoDuration="short", regionCode="TR", relevanceLanguage="tr",
-                             publishedAfter=after, order="viewCount", maxResults=25).execute()
+        r = yt.search().list(part="id", q=q, type="video", videoDuration="short", publishedAfter=after, order="viewCount",
+                             maxResults=25, **loc).execute()
         for it in r.get("items", []):
             found.setdefault(it["id"]["videoId"], q)
     if not found:
@@ -71,7 +80,8 @@ def scan(yt, queries, now=None):
     for v in vids:
         sn, st = v["snippet"], v.get("statistics", {})
         views = int(st.get("viewCount") or 0)
-        if views < MIN_VIEWS or _dur(v.get("contentDetails", {}).get("duration")) > 180 or not is_turkish(sn):
+        lang_ok = is_turkish(sn) if market == "TR" else not is_turkish(sn)
+        if views < (MIN_VIEWS if market == "TR" else MIN_VIEWS_GLOBAL) or _dur(v.get("contentDetails", {}).get("duration")) > 180 or not lang_ok:
             continue
         pub = dt.datetime.fromisoformat(sn["publishedAt"].replace("Z", "+00:00"))
         days = (now - pub).total_seconds() / 86400
@@ -80,7 +90,7 @@ def scan(yt, queries, now=None):
         out[v["id"]] = {"title": sn["title"][:120], "channel": sn.get("channelTitle", "")[:40], "subs": s, "views": views,
                         "likes": int(st.get("likeCount") or 0), "comments": int(st.get("commentCount") or 0),
                         "sec": _dur(v["contentDetails"].get("duration")), "published": sn["publishedAt"][:10],
-                        "mult": mult, "vpd": vpd, "q": found[v["id"]]}
+                        "mult": mult, "vpd": vpd, "q": found[v["id"]], "market": market}
     return out
 
 
@@ -89,23 +99,26 @@ def merge(store, new, today):
     store.update(new)
     cut = (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
     keep = {k: v for k, v in store.items() if v.get("published", "9") >= cut}
-    top = sorted(keep.items(), key=lambda kv: -kv[1]["views"])[:300]
-    return dict(top)
+    out = {}
+    for mk in ("TR", "GLOBAL"):     # pazar başına 300 (global izlenmeler Türkiye listesini ezmesin)
+        out.update(sorted(((k, v) for k, v in keep.items() if v.get("market", "TR") == mk), key=lambda kv: -kv[1]["views"])[:300])
+    return out
 
 
-def top(store, n=12):
-    """Rekor listesi: önce kanal büyüklüğüne göre sıra dışı (kat), sonra hız."""
-    vs = [v for v in (store or {}).values() if v.get("views", 0) >= MIN_VIEWS]
+def top(store, n=12, market=None):
+    """Rekor listesi: önce kanal büyüklüğüne göre sıra dışı (kat), sonra hız. market: TR / GLOBAL / None (hepsi)."""
+    vs = [v for v in (store or {}).values() if v.get("views", 0) >= MIN_VIEWS and (market is None or v.get("market", "TR") == market)]
     return sorted(vs, key=lambda v: (-v["mult"], -v["vpd"]))[:n]
 
 
 def lines(vs):
-    return [f"- \"{v['title']}\" — {v['views']:,} izlenme, {v['subs']:,} aboneli kanal ({v['mult']}x), {v['sec']} sn, {v['published']}".replace(",", ".")
+    return [f"- {'🌍 ' if v.get('market') == 'GLOBAL' else ''}\"{v['title']}\" — {v['views']:,} izlenme, {v['subs']:,} aboneli kanal ({v['mult']}x), {v['sec']} sn, {v['published']}".replace(",", ".")
             for v in vs]
 
 
-PATTERN = """Aşağıda son 3 haftada Türkiye'de YouTube Shorts'ta kanal büyüklüğüne göre REKOR kıran videolar var (izlenme / abone katı).
-Bunlardan bir Türkçe bilgi/belgesel Shorts kanalının (uzay, tarih, doğa, bilim) öğrenmesi gerekenleri çıkar:
+PATTERN = """Aşağıda son 3 haftada YouTube Shorts'ta kanal büyüklüğüne göre REKOR kıran videolar var (izlenme / abone katı):
+TÜRKİYE listesi ve GLOBAL (İngilizce) liste. Bunlardan bir Türkçe bilgi/belgesel Shorts kanalının (uzay, tarih, doğa, bilim) öğrenmesi
+gerekenleri çıkar. Global listede patlayıp Türkçede henüz yapılmamış konular en değerlisi: onları özellikle belirt.
 1) Hangi KONULAR tekrar tekrar patlıyor (somut, 4-6 madde)
 2) BAŞLIK kalıpları (yapı olarak; örnek kalıp ver, başlık kopyalama)
 3) İlk 2 saniyelik KANCA ne vaat ediyor (merak, tehlike, rekor, sır, karşılaştırma...)
@@ -117,11 +130,12 @@ Videolar:
 
 
 def insight(store, ask):
-    vs = top(store, 25)
-    if len(vs) < 5:
+    tr, gl = top(store, 15, "TR"), top(store, 15, "GLOBAL")
+    if len(tr) + len(gl) < 5:
         return ""
+    rows = "TÜRKİYE:\n" + "\n".join(lines(tr)) + "\nGLOBAL:\n" + "\n".join(lines(gl))
     try:
-        return ask(PATTERN.format(rows="\n".join(lines(vs))))[:1600].strip()
+        return ask(PATTERN.format(rows=rows))[:1600].strip()
     except Exception as e:
         print(f"rekor kalıpları çıkarılamadı ({type(e).__name__}: {str(e)[:120]})")
         return ""
@@ -130,10 +144,15 @@ def insight(store, ask):
 def note(meta):
     """Senaryo istemine giden bölüm."""
     o = (meta or {}).get("outliers") or {}
-    vs = top(o.get("videos"), 10)
-    if not vs:
+    tr, gl = top(o.get("videos"), 8, "TR"), top(o.get("videos"), 8, "GLOBAL")
+    if not tr and not gl:
         return ""
-    s = ("\nTÜRKİYE'DE SON 3 HAFTADA REKOR KIRAN SHORTS (rakipler; kanal büyüklüğüne göre sıra dışı izlenenler):\n" + "\n".join(lines(vs)))
+    s = ""
+    if tr:
+        s += "\nTÜRKİYE'DE SON 3 HAFTADA REKOR KIRAN SHORTS (rakipler; kanal büyüklüğüne göre sıra dışı izlenenler):\n" + "\n".join(lines(tr))
+    if gl:
+        s += ("\nDÜNYADA (İngilizce) SON 3 HAFTADA REKOR KIRAN SHORTS (konu kanıtlanmış; Türkçede yoksa ilk biz yaparız):\n"
+              + "\n".join(lines(gl)))
     if o.get("insight"):
         s += "\nBu rekorlardan çıkan kalıplar:\n" + o["insight"]
     return s + ("\nKURAL: Konuyu mümkünse bu kanıtlanmış konu ailelerinden seç ve başlığı/kancayı bu kalıplarla kur; başlığı ya da metni "
@@ -150,15 +169,19 @@ def run(yt=None, ask=None, notify_fn=None, today=None, force=False):
         from googleapiclient.discovery import build
         from .analytics import _creds
         yt = build("youtube", "v3", credentials=_creds("demiryolu_yt"), cache_discovery=False)
-    i = int(o.get("i", 0))
-    qs = todays_queries(i)
-    try:
-        new = scan(yt, qs)
-    except Exception as e:
-        print(f"rekor taraması yapılamadı ({type(e).__name__}: {str(e)[:160]})")
+    i, g = int(o.get("i", 0)), int(o.get("g", 0))
+    qs, gqs = todays_queries(i), todays_queries(g, NICHES_GLOBAL)
+    new = {}
+    for market, qq in (("TR", qs), ("GLOBAL", gqs)):
+        try:
+            new.update(scan(yt, qq, market=market))
+        except Exception as e:
+            print(f"rekor taraması yapılamadı ({market}: {type(e).__name__}: {str(e)[:160]})")
+    if not new:
         return o
     before = set((o.get("videos") or {}).keys())
-    o = {"day": today.isoformat(), "i": (i + QUERIES_PER_DAY) % len(NICHES), "videos": merge(o.get("videos"), new, today),
+    o = {"day": today.isoformat(), "i": (i + QUERIES_PER_DAY) % len(NICHES), "g": (g + QUERIES_PER_DAY) % len(NICHES_GLOBAL),
+         "videos": merge(o.get("videos"), new, today),
          "insight": o.get("insight", "")}
     if ask:
         o["insight"] = insight(o["videos"], ask) or o["insight"]
@@ -166,9 +189,10 @@ def run(yt=None, ask=None, notify_fn=None, today=None, force=False):
     meta["outliers"] = o
     storage.save_meta(meta)
     fresh = [v for k, v in new.items() if k not in before]
-    print(f"rekor taraması: {qs} -> {len(new)} video ({len(fresh)} yeni), toplam {len(o['videos'])}")
-    for ln in lines(top(o["videos"], 8)):
-        print("REKOR", ln)
+    print(f"rekor taraması: {qs} + {gqs} -> {len(new)} video ({len(fresh)} yeni), toplam {len(o['videos'])}")
+    for mk in ("TR", "GLOBAL"):
+        for ln in lines(top(o["videos"], 8, mk)):
+            print("REKOR", mk, ln)
     if notify_fn and fresh:
         best = sorted(fresh, key=lambda v: (-v["mult"], -v["views"]))[:5]
         notify_fn("📈 Rekor kıran rakip Shorts (bugünkü tarama):\n" + "\n".join(lines(best))
