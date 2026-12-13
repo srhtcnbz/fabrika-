@@ -605,6 +605,8 @@ def publish():
     hour = dt.datetime.now(TR).hour
     _expire_pending(q)
     for it in q:                                            # alt sınır sonradan düşürüldüyse bekleyen ama artık geçen videoları yayına al
+        if it.get("vitrin"):  # Vitrin kendi puan ve teknik kalite kontrolünden geçer. Bekliyorsa elle onay gerekir.
+            continue
         c = chans.get(it["channel"]) or {}
         if (it.get("status") == "pending" and c.get("auto_publish") and not it.get("fallback") and it.get("id") != "test"
                 and it.get("score") is not None and it["score"] >= c.get("min_score", 0)):
