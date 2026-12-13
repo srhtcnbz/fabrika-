@@ -65,14 +65,14 @@ def frame(t,scenes):
         local-=sc['dur']
     u=min(1,local/sc['dur']);e=u*u*(3-2*u)
     if i==0:
-        if local<1:
-            globe(im,360,645,int(287+50*local),-1060+1280*min(1,local/.85))
+        if local<.88:
+            globe(im,360,645,int(308+45*local),-1060+1280*min(1,local/.84))
             tx(183,'Dünya bir anda',61)
             tx(266,'DURSA...',77,gold)
             tx(1040,'5 SANİYELİK DENEY',39,ice)
         elif local<sc['dur']:
-            g=(local-1)/(sc['dur']-1)
-            globe(im,360,1460,800,220)
+            g=(local-.88)/(sc['dur']-.88)
+            globe(im,360,int(655+805*min(1,g*2)),int(342+458*min(1,g*2)),220)
             tx(199,'Sen durur musun?',62,gold)
             tx(306,'',45)
             d.line((40,705,680,705),white,8)
@@ -84,7 +84,7 @@ def frame(t,scenes):
             d.line((xx-64,579,xx+13,540,xx+75,567),gold,21)
             d.line((xx-80,659,xx-11,598,xx+37,679),gold,24)
             arrow(xx-36,407,xx+82,gold)
-            tx(933,'5 saniye sonra…',47)
+            tx(933,'Zemin durdu.' if g<.5 else 'Sen ilerliyorsun.',47)
     if i==1:
         globe(im,360,630,int(308+15*e),220+355*u)
         tx(167,'Hayal et…',54)
@@ -113,10 +113,9 @@ def frame(t,scenes):
             d.rounded_rectangle((38,740,682,880),22,night)
             tx(808,'1 saniyede 464 m',56,gold)
     if i==3:
-        tx(156,'Sadece zemin',60)
-        tx(245,'aniden duruyor.',62,ice)
+        tx(192,'Zemin durdu.',67,ice)
         globe(im,360,1430,833,730)
-        tx(375,'SEN   →   464 m/s',48,gold)
+        tx(332,'SEN   →   464 m/s',50,gold)
         xx=98+430*u
         d.line((98,627,xx,627),ice,7)
         d.line((98,451,98,676),ice,6)
@@ -143,7 +142,7 @@ def frame(t,scenes):
         for k in range(15):d.line((55+k*43,668,55+k*43,695),ice,3)
         tx(762,'ZEMİN   •   0 m/s',53,ice)
 
-        tx(943,'EYLEMSİZLİK',56)
+        if u>.35:tx(943,'EYLEMSİZLİK',56)
     if i==4:
         tm=round(min(5,local),1)
         tx(158,'5 saniye sonra',59)
@@ -164,7 +163,7 @@ def frame(t,scenes):
     if i==5:
         globe(im,360,1210,int(830+90*u),730)
         tx(148,'464 m/s × 5,0 s',53)
-        tx(272,'≈ 2,3 km',106,gold)
+        tx(272,'≈ 2,32 km',106,gold)
         xx=90+540*min(1,u*1.6)
         d.line((90,657,630,657),night,26)
         d.line((90,657,xx,657),gold,9)
@@ -192,7 +191,7 @@ def frame(t,scenes):
         tx(532,'Dünya durdu.',69)
         tx(641,'Sen durmadın.',71,gold)
         return im
-    if i==0:return im
+    if i in (0,2,5):return im
     sub=sc['sub']
     if len(sub)==2:sub=sub[0] if u<.51 else sub[1]
     else:sub=sub[0]
