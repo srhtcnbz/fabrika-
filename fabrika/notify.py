@@ -29,10 +29,16 @@ def _claim(chat_id):
 
 def _send(payload):
     """sendMessage; başarıysa True. Hatada kısa satır basar (token/sohbet no yok)."""
-    try:
-        r = requests.post(f"{API}/sendMessage", json=payload, timeout=60)
-    except requests.RequestException as e:
-        print("telegram sendMessage hata:", type(e).__name__, flush=True)
+    import time
+    r = None
+    for k in range(3):                      # 13 Ara: yetki bağlantısı tek ConnectionError yüzünden hiç gitmedi; ağ hatasında yeniden dene
+        try:
+            r = requests.post(f"{API}/sendMessage", json=payload, timeout=60)
+            break
+        except requests.RequestException as e:
+            print("telegram sendMessage hata:", type(e).__name__, f"(deneme {k + 1}/3)", flush=True)
+            time.sleep(3 * (k + 1))
+    if r is None:
         return False
     if r.status_code >= 400:
         print("telegram sendMessage hata:", r.status_code, flush=True)
