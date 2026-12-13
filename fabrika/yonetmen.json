@@ -1,6 +1,6 @@
 {
   "title": "Ya Dünya 5 saniyeliğine dönmeyi bıraksa?",
-  "caption": "Yalnızca zeminin aniden durduğu bir düşünce deneyi. Mesafe, dış kuvvetleri ihmal eden basit bir hesap.",
+  "caption": "Yalnızca zeminin aniden durduğu bir düşünce deneyi. Mesafe, dış kuvvetleri ihmal eden basit bir hesap. Dünya dokusu: threejs.org/examples/textures/planets/earth_atmos_2048.jpg",
   "hashtags": [
     "#Fizik",
     "#Dünya",
@@ -13,9 +13,15 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya aniden dursa sen durur musun?",
-      "prompt": "Orbital closeup of Earth at dawn, cloud bands across equatorial Atlantic, thin warm sunrise at right, black space, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 4,
+      "say": "Dünya dursa sen durur musun?",
+      "dur": 2.8,
+      "sub": [
+        "Dünya dursa",
+        "sen durur musun?"
+      ],
+      "caption": [
+        "5 saniye"
+      ],
       "lines": [
         "Dünya dursa",
         "sen durur musun?"
@@ -23,50 +29,73 @@
     },
     {
       "type": "illus",
-      "say": "Ekvator’da kıyıda duruyorsun. Aslında Dünya’yla birlikte doğuya gidiyorsun.",
-      "prompt": "Match cut toward the Atlantic coastline of northern Brazil, tropical beach at sunrise from high above, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 5,
-      "caption": [
-        "Ekvator"
+      "say": "Ekvator’da durduğunu hayal et.",
+      "dur": 3.1,
+      "sub": [
+        "Ekvator’da olduğunu düşün."
       ],
-      "stock": "tropical beach sunrise"
-    },
-    {
-      "type": "illus",
-      "say": "Saatte yaklaşık bin altı yüz yetmiş kilometreyle.",
-      "prompt": "Photorealistic orbital view over the Atlantic, Earth rotating eastwards under a fixed rising sun, luminous city lights against the night side, no text",
-      "dur": 5,
       "caption": [
-        "Ekvator • 1.670 km/sa"
+        "0"
       ]
     },
     {
       "type": "illus",
-      "say": "Şimdi sadece zemin beş saniyeliğine dursun.",
-      "prompt": "Low view across windblown palm fronds and breaking ocean waves moving toward the morning sunlight, coastal Brazil, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 4,
-      "caption": [
-        "Zemin duruyor",
-        "5 saniye"
+      "say": "Dünya seni doğuya, saatte bin altı yüz yetmiş kilometreyle taşıyor.",
+      "dur": 4.8,
+      "sub": [
+        "Doğuya doğru",
+        "saatte 1.670 kilometre."
       ],
-      "stock": "ocean waves wind"
+      "caption": [
+        "1670"
+      ]
     },
     {
       "type": "illus",
-      "say": "Eylemsizlikle hareketini sürdürürsün. Direnç yoksa beş saniyede yaklaşık iki bin üç yüz metre gidersin.",
-      "prompt": "High vertical aerial of the same long straight beachfront road, coastline stretching toward sunrise, minimalist geography, no labels, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 7.5,
-      "caption": [
-        "5 saniye ≈ 2,3 km"
+      "say": "Şimdi sadece zemin dursun. Eylemsizlik seni hareket halinde tutar.",
+      "dur": 4.4,
+      "sub": [
+        "Yalnız zemin duruyor.",
+        "Sen hızını koruyorsun."
       ],
-      "stock": "aerial coastline road"
+      "caption": [
+        "0"
+      ]
+    },
+    {
+      "type": "illus",
+      "say": "Peki, direnç olmasaydı beş saniyede ne kadar yol alırdın?",
+      "dur": 5.1,
+      "sub": [
+        "Hava direncini ve",
+        "sürtünmeyi yok sayalım."
+      ],
+      "caption": [
+        "5"
+      ]
+    },
+    {
+      "type": "illus",
+      "say": "Yaklaşık iki bin üç yüz metre.",
+      "dur": 2.8,
+      "sub": [
+        "İki kilometreden fazla."
+      ],
+      "caption": [
+        "2.320"
+      ]
     },
     {
       "type": "outro",
-      "say": "Yani yaklaşık yirmi iki futbol sahası.",
-      "prompt": "Straight down aerial view of a regulation green soccer pitch with crisp white markings beside the Brazilian Atlantic shore, entire pitch visible vertically, no players, sunrise, photoreal, no text",
-      "dur": 4,
-      "text": "22 saha • 105 m"
+      "say": "Yani yaklaşık yirmi iki futbol sahası kadar.",
+      "dur": 4.6,
+      "sub": [
+        "Her saha 105 metre.",
+        "Beş saniyede 22 saha."
+      ],
+      "caption": [
+        "22"
+      ]
     }
   ]
 }
