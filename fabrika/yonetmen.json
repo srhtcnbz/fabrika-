@@ -31,7 +31,7 @@
       "say": "Ekvator’da olduğunu düşün.",
       "dur": 2.1,
       "sub": [
-        "Dünya’yla birlikte dönüyorsun."
+        "Dünya’yla dönüyorsun."
       ],
       "caption": [
         "Ekvator"
@@ -39,7 +39,7 @@
     },
     {
       "type": "illus",
-      "say": "Doğuya doğru saniyede yaklaşık dört yüz altmış dört metre gidiyorsun.",
+      "say": "Doğuya, saniyede yaklaşık dört yüz altmış dört metreyle gidiyorsun.",
       "dur": 4.7,
       "sub": [
         "Bu hız sana da ait."
@@ -53,7 +53,8 @@
       "say": "Sadece zemin dursun. Sen eylemsizlik yüzünden hızını korursun.",
       "dur": 4.25,
       "sub": [
-        "Hızını korursun."
+        "Hızını korursun.",
+        "Zemin geride kalır."
       ],
       "caption": [
         "0 m/s"
@@ -62,9 +63,9 @@
     {
       "type": "illus",
       "say": "Hava direncini ve sürtünmeyi yok sayalım. Beş saniyede ne kadar gidersin?",
-      "dur": 5.05,
+      "dur": 5.85,
       "sub": [
-        "Hava direncini de yok say."
+        "Direnci yok sayalım."
       ],
       "caption": [
         "5 saniye"
@@ -72,10 +73,10 @@
     },
     {
       "type": "illus",
-      "say": "Yaklaşık iki virgül üç kilometre.",
+      "say": "İki virgül üç kilometre. Kaç saha eder?",
       "dur": 2.65,
       "sub": [
-        "Bu mesafeyi düşün."
+        "Bu kaç futbol sahası?"
       ],
       "caption": [
         "2,3 km"
@@ -83,10 +84,11 @@
     },
     {
       "type": "outro",
-      "say": "Yani uç uca dizilmiş yaklaşık yirmi iki futbol sahası.",
-      "dur": 4.4,
+      "say": "Yaklaşık yirmi iki futbol sahası. Dünya durdu, sen durmadın.",
+      "dur": 4.8,
       "sub": [
-        "Dünya durdu. Sen durmadın."
+        "Dünya durdu.",
+        "Sen durmadın."
       ],
       "caption": [
         "22 saha"
