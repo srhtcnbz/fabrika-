@@ -1,0 +1,67 @@
+{
+  "title": "Ya Dünya 5 saniyeliğine dönmeyi bıraksa?",
+  "caption": "Yalnızca zeminin aniden durduğu bir düşünce deneyi. Mesafe, dış kuvvetleri ihmal eden basit bir hesap.",
+  "hashtags": [
+    "#Fizik",
+    "#Dünya",
+    "#Shorts"
+  ],
+  "claims": [
+    "Ekvator çevresi yaklaşık 40.075 km. 1.670 km/saat × 5 saniye ÷ 3.600 ≈ 2,32 km."
+  ],
+  "scenes": [
+    {
+      "type": "hook",
+      "say": "Dünya beş saniyeliğine dursa ne olur?",
+      "prompt": "Orbital closeup of Earth at dawn, cloud bands across equatorial Atlantic, thin warm sunrise at right, black space, photorealistic cinematic vertical documentary frame, no typography",
+      "dur": 4,
+      "lines": [
+        "Dünya dursa?",
+        "5 saniyeliğine"
+      ]
+    },
+    {
+      "type": "illus",
+      "say": "Sadece yerin aniden durduğunu düşün.",
+      "prompt": "Match cut toward the Atlantic coastline of northern Brazil, tropical beach at sunrise from high above, photorealistic cinematic vertical documentary frame, no typography",
+      "dur": 4,
+      "caption": [
+        "Yalnızca zemin duruyor"
+      ]
+    },
+    {
+      "type": "illus",
+      "say": "Ekvator’da saatte yaklaşık bin altı yüz yetmiş kilometre hızla doğuya gidiyorsun.",
+      "prompt": "Wide side view of an empty straight equatorial coastal road running toward the rising sun, ocean on left, realistic aerial cinematography, photorealistic cinematic vertical documentary frame, no typography",
+      "dur": 6,
+      "caption": [
+        "Ekvator • 1.670 km/sa"
+      ]
+    },
+    {
+      "type": "illus",
+      "say": "Yer durur ama sen, hava ve deniz hareketi sürdürürsünüz.",
+      "prompt": "Low view across windblown palm fronds and breaking ocean waves moving toward the morning sunlight, coastal Brazil, photorealistic cinematic vertical documentary frame, no typography",
+      "dur": 5,
+      "caption": [
+        "Hareket sürüyor"
+      ]
+    },
+    {
+      "type": "illus",
+      "say": "Sürtünmesiz ortamda beş saniyede yaklaşık iki bin üç yüz metre ilerlersin.",
+      "prompt": "High vertical aerial of the same long straight beachfront road, coastline stretching toward sunrise, minimalist geography, no labels, photorealistic cinematic vertical documentary frame, no typography",
+      "dur": 7,
+      "caption": [
+        "5 saniye ≈ 2,3 km"
+      ]
+    },
+    {
+      "type": "outro",
+      "say": "Hareketini korumana eylemsizlik denir.",
+      "prompt": "Return to Earth from orbit, same Atlantic cloud bands and thin warm sunrise rim on right, black space, photorealistic cinematic vertical documentary frame, no typography",
+      "dur": 4,
+      "text": "Eylemsizlik"
+    }
+  ]
+}
