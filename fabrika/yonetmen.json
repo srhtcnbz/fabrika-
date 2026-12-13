@@ -14,82 +14,82 @@
     {
       "type": "hook",
       "say": "Dünya aniden dursa, sen durur musun?",
-      "dur": 2.8,
+      "dur": 2.55,
       "sub": [
-        "5 saniyelik deney"
+        ""
       ],
       "caption": [
         "5 saniye"
       ],
       "lines": [
-        "Dünya dursa",
+        "Dünya aniden dursa",
         "sen durur musun?"
       ]
     },
     {
       "type": "illus",
-      "say": "Ekvator’da durduğunu hayal et.",
-      "dur": 3.1,
+      "say": "Ekvator’da olduğunu düşün.",
+      "dur": 2.1,
       "sub": [
-        "Ayakların yere basıyor."
+        "Dünya’yla birlikte dönüyorsun."
       ],
       "caption": [
-        "0"
+        "Ekvator"
       ]
     },
     {
       "type": "illus",
-      "say": "Dünya seni doğuya, saatte bin altı yüz yetmiş kilometreyle taşıyor.",
-      "dur": 4.8,
+      "say": "Doğuya doğru saniyede yaklaşık dört yüz altmış dört metre gidiyorsun.",
+      "dur": 4.7,
       "sub": [
-        "Her saniye 464 metre."
+        "Bu hız sana da ait."
       ],
       "caption": [
-        "1670"
+        "464 m/s"
       ]
     },
     {
       "type": "illus",
-      "say": "Şimdi sadece zemin dursun. Eylemsizlik seni hareket halinde tutar.",
-      "dur": 4.4,
+      "say": "Sadece zemin dursun. Sen eylemsizlik yüzünden hızını korursun.",
+      "dur": 4.25,
       "sub": [
-        "Zemin dursa da hızın kalır."
+        "Hızını korursun."
       ],
       "caption": [
-        "0"
+        "0 m/s"
       ]
     },
     {
       "type": "illus",
-      "say": "Peki, direnç olmasaydı beş saniyede ne kadar yol alırdın?",
-      "dur": 5.1,
+      "say": "Hava direncini ve sürtünmeyi yok sayalım. Beş saniyede ne kadar gidersin?",
+      "dur": 5.05,
       "sub": [
-        "Sürtünmeyi yok sayıyoruz."
+        "Hava direncini de yok say."
       ],
       "caption": [
-        "5"
+        "5 saniye"
       ]
     },
     {
       "type": "illus",
-      "say": "İki kilometreden fazla. Gözünde canlandı mı?",
-      "dur": 2.8,
+      "say": "Yaklaşık iki virgül üç kilometre.",
+      "dur": 2.65,
       "sub": [
-        "Gözünde canlandı mı?"
+        "Bu mesafeyi düşün."
       ],
       "caption": [
-        "2.320"
+        "2,3 km"
       ]
     },
     {
       "type": "outro",
-      "say": "Yaklaşık yirmi iki futbol sahasını beş saniyede geçerdin.",
-      "dur": 4.6,
+      "say": "Yani uç uca dizilmiş yaklaşık yirmi iki futbol sahası.",
+      "dur": 4.4,
       "sub": [
-        "5 saniyede 22 saha."
+        "Dünya durdu. Sen durmadın."
       ],
       "caption": [
-        "22"
+        "22 saha"
       ]
     }
   ]
