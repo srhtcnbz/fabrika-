@@ -13,8 +13,8 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya bir anda dursa, sen durur musun?",
-      "dur": 2.75,
+      "say": "Dünya dursa sen durur musun?",
+      "dur": 2.15,
       "sub": [
         ""
       ],
@@ -28,10 +28,10 @@
     },
     {
       "type": "illus",
-      "say": "Ekvator’da olduğunu düşün.",
+      "say": "Ekvator’da durduğunu düşün.",
       "dur": 2.1,
       "sub": [
-        "Dünya seni doğuya taşıyor."
+        "Dünya’yla dönüyorsun."
       ],
       "caption": [
         "Ekvator"
@@ -39,11 +39,10 @@
     },
     {
       "type": "illus",
-      "say": "Doğuya, saniyede dört yüz altmış dört metreyle gidiyorsun.",
-      "dur": 3.6,
+      "say": "Doğuya, saniyede yaklaşık dört yüz altmış dört metreyle gidiyorsun.",
+      "dur": 3.4,
       "sub": [
-        "Bir saniyede ne kadar?",
-        "Neredeyse yarım kilometre."
+        "Dünya döndüğü için."
       ],
       "caption": [
         "464 m/s"
@@ -51,11 +50,11 @@
     },
     {
       "type": "illus",
-      "say": "Sadece zemin dursa bile eylemsizlik yüzünden hızını korursun.",
+      "say": "Zemin aniden dursa sen hızını korursun. Buna eylemsizlik denir.",
       "dur": 4.25,
       "sub": [
-        "Zemin sabit.",
-        "Sen ilerliyorsun."
+        "Net kuvvet yoksa",
+        "hız değişmez."
       ],
       "caption": [
         "0 m/s"
@@ -66,7 +65,8 @@
       "say": "Sürtünme ve hava direnci olmasa, beş saniyede ne kadar yol alırsın?",
       "dur": 5.85,
       "sub": [
-        "Sürtünme ve direnç yok."
+        "Sürtünme yok.",
+        "Hava direnci yok."
       ],
       "caption": [
         "5 saniye"
@@ -74,10 +74,10 @@
     },
     {
       "type": "illus",
-      "say": "İki virgül üç kilometre. Kaç saha eder?",
+      "say": "İki virgül üç kilometre. Kaç saha?",
       "dur": 2.65,
       "sub": [
-        "Bu kaç futbol sahası?"
+        "Yaklaşık 2.320 metre."
       ],
       "caption": [
         "2,3 km"
@@ -85,11 +85,10 @@
     },
     {
       "type": "outro",
-      "say": "Yaklaşık yirmi iki futbol sahası. Dünya durdu, sen durmadın.",
+      "say": "Yaklaşık yirmi iki futbol sahası. Dünya durdu. Sen durmadın.",
       "dur": 4.8,
       "sub": [
-        "Her saha 105 metre.",
-        "Dünya durdu. Sen durmadın."
+        "Bir saha 105 metre."
       ],
       "caption": [
         "22 saha"
