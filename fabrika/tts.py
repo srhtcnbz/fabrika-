@@ -98,6 +98,15 @@ STYLE = ("Aşağıdaki metni Türkçe olarak, merak uyandıran, enerjik ama doğ
          "Yalnızca metni oku, bu talimatı okuma.")
 
 
+LANG = ["tr"]     # seslendirilen videonun dili (synth doldurur); İngilizce kanal: PromptLab Facts (13 Ara)
+STYLE_EN = ("Read the following text in natural American English, like a curious, energetic documentary narrator. Keep a lively, "
+            "flowing pace, ask questions as real questions and stress the surprising parts. Read only the text, not this instruction.")
+STYLE_EN_38 = "Natural American English; curious, energetic documentary narrator; lively pace, real questions, surprising parts stressed."
+STYLE_DOC_EN = ("Read the following text in natural American English as a cinematic documentary narrator: calm, deep, warm and assured; "
+                "unhurried, with a short breath between sentences and gentle stress on key words. Read only the text, not this instruction.")
+STYLE_DOC_EN_38 = "Natural American English cinematic documentary narrator: calm, deep, warm and assured; unhurried, short breaths between sentences."
+
+
 def _body(model, text, voice):
     """İstek gövdesi: 3.8+ modellerde stil ayrı alanda (speech_metadata) ve ses adı voiceConfig.voice; eskilerde talimat metnin başında."""
     modern = model.startswith(("gemini-3.8", "gemini-4"))
@@ -106,6 +115,9 @@ def _body(model, text, voice):
         style = STYLE_DOC_38 if modern else STYLE_DOC
     elif MOOD[0] == "anlati":
         style = belgesel.DELIVERY + ("" if modern else " Yalnızca aşağıdaki metni oku.")
+    if LANG[0] == "en":
+        style = ((STYLE_DOC_EN_38 if modern else STYLE_DOC_EN) if MOOD[0] in ("belgesel", "anlati")
+                 else (STYLE_EN_38 if modern else STYLE_EN))
     if modern:
         return {"contents": [{"role": "user", "parts": [{"text": text, "speech_metadata": {"style": style}}]}],
                 "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": {"voice": voice}}}}
@@ -224,7 +236,7 @@ def _whisper_words(path):
         import numpy as np                     # sesi ffmpeg ile çöz: faster-whisper'ın PyAV yolu yeni PyAV ile bozuk (metadata_errors)
         raw = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
                              capture_output=True, check=True).stdout
-        segs, _ = m.transcribe(np.frombuffer(raw, np.float32).copy(), language="tr", word_timestamps=True, vad_filter=False, beam_size=1)
+        segs, _ = m.transcribe(np.frombuffer(raw, np.float32).copy(), language=LANG[0], word_timestamps=True, vad_filter=False, beam_size=1)
         return [(w.start, w.end, w.word.strip()) for sg in segs for w in (sg.words or []) if w.word.strip()]
     except Exception as e:
         import traceback
@@ -331,6 +343,7 @@ def synth(spec, voice=None):
     ve birleşik ses dosyasının yolunu döndürür. Önce Gemini (GEMINI_API_KEY varsa), olmazsa edge-tts. Hiçbiri olmazsa None."""
     LAST_MODEL[0] = LAST_VOICE[0] = None
     MOOD[0] = "anlati" if belgesel.active(spec) else spec.get("voice_style")
+    LANG[0] = spec.get("lang", "tr")
     texts = [clean(sc["say"]) if sc.get("say") else "" for sc in spec["scenes"]]
     if not any(texts):
         return None

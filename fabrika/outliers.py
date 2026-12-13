@@ -141,10 +141,10 @@ def insight(store, ask):
         return ""
 
 
-def note(meta):
-    """Senaryo istemine giden bölüm."""
+def note(meta, lang="tr"):
+    """Senaryo istemine giden bölüm. İngilizce kanal yalnız global listeyi görür."""
     o = (meta or {}).get("outliers") or {}
-    tr, gl = top(o.get("videos"), 8, "TR"), top(o.get("videos"), 8, "GLOBAL")
+    tr, gl = top(o.get("videos"), 8, "TR") if lang == "tr" else [], top(o.get("videos"), 12 if lang != "tr" else 8, "GLOBAL")
     if not tr and not gl:
         return ""
     s = ""
@@ -153,6 +153,10 @@ def note(meta):
     if gl:
         s += ("\nDÜNYADA (İngilizce) SON 3 HAFTADA REKOR KIRAN SHORTS (konu kanıtlanmış; Türkçede yoksa ilk biz yaparız):\n"
               + "\n".join(lines(gl)))
+    if lang != "tr":
+        return s + ("\nKURAL: Bu kanal İngilizce ve bu pazarda yarışıyor. Konuyu bu kanıtlanmış konu ailelerinden seç; kalıp tek bir merak "
+                    "sorusu (what if / how long could we survive / how did they make it) ve cevabı adım adım gösteren görüntü. "
+                    "Başlığı ya da metni KOPYALAMA; aynı merakı farklı bir örnekle, doğrulanmış bilgiyle kur.\n")
     if o.get("insight"):
         s += "\nBu rekorlardan çıkan kalıplar:\n" + o["insight"]
     return s + ("\nKURAL: Konuyu mümkünse bu kanıtlanmış konu ailelerinden seç ve başlığı/kancayı bu kalıplarla kur; başlığı ya da metni "
