@@ -8,7 +8,8 @@ TR = dt.timezone(dt.timedelta(hours=3))
 
 
 def load_channels():
-    return yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]
+    with open("channels.yaml", encoding="utf-8") as stream:
+        return yaml.safe_load(stream)["channels"]
 
 
 def missing_settings(chans=None):
@@ -49,6 +50,12 @@ def preflight():
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write(f"generate={val}\n")
     return bool(due)
+
+
+def editorial_target(ch, mine):
+    cycle = [name for row in ch["editorial_cycle"] for name in row]
+    count = sum(1 for item in mine if item.get("editorial_target"))
+    return cycle[count % len(cycle)], "yayın planı"
 
 
 def generate():
@@ -102,9 +109,9 @@ def generate():
             busy[0] = True
             notes = meta.get("notes", []) if ch["id"] == primary else []
             ideas.PERF[0] = analytics.prompt_block(meta) if ch["id"] == primary else ""
-            ideas.GUNDEM[0] = meta.get("gundem", []) if ch["id"] == primary else []
+            ideas.GUNDEM[0] = meta.get("gundem", []) if ch["id"] == primary and not ch.get("editorial_cycle") else []
             from . import fragman, spec as specmod
-            fr = fragman.pick(ch, q, today)
+            fr = None if ch.get("editorial_cycle") else fragman.pick(ch, q, today)
             fr_max = (ch.get("fragman") or {}).get("max_sec", 58)
             ideas.FRAGMAN[0] = (fr, fr_max) if fr else None
             specmod.SHORTS_MAX_SEC = fr_max if fr else 40       # fragman ~1 dk; normal Shorts tavanı 40 sn
@@ -116,11 +123,14 @@ def generate():
                 from . import series as seriesmod
                 from collections import Counter
                 mine = [i for i in q if i["channel"] == ch["id"]]
-                made_c = Counter(i.get("series") for i in mine if i.get("series"))
-                ideas.TARGET[0] = seriesmod.pick([x for x in ch.get("series", []) if x.get("name") != "Yapay Zekâ Gündemi"],   # haber serisini yalnız ai_haber seçer (7 Ara: seçici "deneme" diye kendisi seçti)
-                                                 meta.get("perf") or {}, ch.get("explore", 0.3),
-                                                 seed=dt.date.today().toordinal() * 10 + len(mine), test=ch.get("series_test"),
-                                                 made=dict(made_c)) if ch.get("series") else None   # seed videoya göre değişir: gün içinde 5 video aynı seriye düşmesin
+                if ch.get("editorial_cycle"):
+                    ideas.TARGET[0] = editorial_target(ch, mine)
+                else:
+                    made_c = Counter(i.get("series") for i in mine if i.get("series"))
+                    ideas.TARGET[0] = seriesmod.pick([x for x in ch.get("series", []) if x.get("name") != "Yapay Zekâ Gündemi"],   # haber serisini yalnız ai_haber seçer (7 Ara: seçici "deneme" diye kendisi seçti)
+                                                     meta.get("perf") or {}, ch.get("explore", 0.3),
+                                                     seed=dt.date.today().toordinal() * 10 + len(mine), test=ch.get("series_test"),
+                                                     made=dict(made_c)) if ch.get("series") else None   # seed videoya göre değişir: gün içinde 5 video aynı seriye düşmesin
                 print("bugünün serisi:", ideas.TARGET[0])
             except StopIteration:
                 ideas.TARGET[0] = None
@@ -201,6 +211,7 @@ def generate():
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
                         theme=ideas.theme_of(ch), belgesel=cin, format=ideas.LAST_FORMAT[0], voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
+                        editorial_target=ideas.TARGET[0][0] if ch.get("editorial_cycle") and ideas.TARGET[0] else None,
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             if haber:                                          # işlenen duyuru bir daha seçilmesin
