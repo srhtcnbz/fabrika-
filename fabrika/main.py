@@ -277,6 +277,8 @@ def preview():
     meta = storage.load_meta()
     q = storage.load_queue()
     ideas.PERF[0] = analytics.prompt_block(meta)
+    from . import outliers
+    ideas.OUTLIER[0] = outliers.note(meta, ch.get("language", "tr"))
     ideas.GUNDEM[0] = meta.get("gundem", [])
     yon = os.path.join(os.path.dirname(__file__), "yonetmen.json")   # elle yazılmış senaryoyu denemek için: bu dosyayı dala ekle (ana dalda yok)
     if os.path.exists(yon):
