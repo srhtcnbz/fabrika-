@@ -7,61 +7,66 @@
     "#Shorts"
   ],
   "claims": [
-    "Ekvator çevresi yaklaşık 40.075 km. 1.670 km/saat × 5 saniye ÷ 3.600 ≈ 2,32 km."
+    "Ekvator çevresi yaklaşık 40.075 km. 1.670 km/saat × 5 saniye ÷ 3.600 ≈ 2,32 km.",
+    "105 metrelik sahalar uç uca. 2.319 ÷ 105 ≈ 22,1."
   ],
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya beş saniyeliğine dursa ne olur?",
+      "say": "Dünya aniden dursa sen durur musun?",
       "prompt": "Orbital closeup of Earth at dawn, cloud bands across equatorial Atlantic, thin warm sunrise at right, black space, photorealistic cinematic vertical documentary frame, no typography",
       "dur": 4,
       "lines": [
-        "Dünya dursa?",
-        "5 saniyeliğine"
+        "Dünya dursa",
+        "sen durur musun?"
       ]
     },
     {
       "type": "illus",
-      "say": "Sadece yerin aniden durduğunu düşün.",
+      "say": "Ekvator’da kıyıda duruyorsun. Aslında Dünya’yla birlikte doğuya gidiyorsun.",
       "prompt": "Match cut toward the Atlantic coastline of northern Brazil, tropical beach at sunrise from high above, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 4,
+      "dur": 5,
       "caption": [
-        "Yalnızca zemin duruyor"
-      ]
+        "Ekvator"
+      ],
+      "stock": "tropical beach sunrise"
     },
     {
       "type": "illus",
-      "say": "Ekvator’da saatte yaklaşık bin altı yüz yetmiş kilometre hızla doğuya gidiyorsun.",
-      "prompt": "Wide side view of an empty straight equatorial coastal road running toward the rising sun, ocean on left, realistic aerial cinematography, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 6,
+      "say": "Saatte yaklaşık bin altı yüz yetmiş kilometreyle.",
+      "prompt": "Photorealistic orbital view over the Atlantic, Earth rotating eastwards under a fixed rising sun, luminous city lights against the night side, no text",
+      "dur": 5,
       "caption": [
         "Ekvator • 1.670 km/sa"
       ]
     },
     {
       "type": "illus",
-      "say": "Yer durur ama sen, hava ve deniz hareketi sürdürürsünüz.",
+      "say": "Şimdi sadece zemin beş saniyeliğine dursun.",
       "prompt": "Low view across windblown palm fronds and breaking ocean waves moving toward the morning sunlight, coastal Brazil, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 5,
+      "dur": 4,
       "caption": [
-        "Hareket sürüyor"
-      ]
+        "Zemin duruyor",
+        "5 saniye"
+      ],
+      "stock": "ocean waves wind"
     },
     {
       "type": "illus",
-      "say": "Sürtünmesiz ortamda beş saniyede yaklaşık iki bin üç yüz metre ilerlersin.",
+      "say": "Eylemsizlikle hareketini sürdürürsün. Direnç yoksa beş saniyede yaklaşık iki bin üç yüz metre gidersin.",
       "prompt": "High vertical aerial of the same long straight beachfront road, coastline stretching toward sunrise, minimalist geography, no labels, photorealistic cinematic vertical documentary frame, no typography",
-      "dur": 7,
+      "dur": 7.5,
       "caption": [
         "5 saniye ≈ 2,3 km"
-      ]
+      ],
+      "stock": "aerial coastline road"
     },
     {
       "type": "outro",
-      "say": "Hareketini korumana eylemsizlik denir.",
-      "prompt": "Return to Earth from orbit, same Atlantic cloud bands and thin warm sunrise rim on right, black space, photorealistic cinematic vertical documentary frame, no typography",
+      "say": "Yani yaklaşık yirmi iki futbol sahası.",
+      "prompt": "Straight down aerial view of a regulation green soccer pitch with crisp white markings beside the Brazilian Atlantic shore, entire pitch visible vertically, no players, sunrise, photoreal, no text",
       "dur": 4,
-      "text": "Eylemsizlik"
+      "text": "22 saha • 105 m"
     }
   ]
 }
