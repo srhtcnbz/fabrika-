@@ -82,18 +82,18 @@ def frame(t,scenes):
         p=min(1,u*2.5)
         globe(im,360,1450,770,int(-880+1050*(1-(1-p)**2)))
         if p<1:
-            tx(165,'Dünya 5 saniye',59)
-            tx(253,'DURSA…',81,gold)
-            tx(978,'',55,ice)
+            tx(165,'Dünya beş saniye',60)
+            tx(253,'dursa…',78,gold)
+            tx(946,'Sen durur musun?',69,gold)
         else:
-            tx(164,'Dünya durdu.',60,ice)
-            tx(265,'',72,gold)
-            tx(979,'Sen durur musun?',52,ice)
+            tx(164,'Dünya beş saniye',60)
+            tx(253,'dursa…',78,gold)
+            tx(946,'Sen durur musun?',69,gold)
         x=140+380*max(0,(u-.4)/.6)
         for k in range(12):
             xx=(k*67+510*p)%800-40
             d.line((xx,731,xx-29,777),ice,8)
-        d.line((35,728,685,728),white,8)
+        d.line((35,728,685,728),white if p<1 else '#ff573d',10)
         for k in range(8):
             xx=x-95-(615*t+k*99)%470
             d.line((xx-114,440+k*29,xx,440+k*29),ice if k%2 else white,4)
@@ -124,14 +124,15 @@ def frame(t,scenes):
             d.line((xx-147,cy,xx,cy),ice if k%2 else white,3)
         person(230+201*u,790,1.5,.18)
         arrow(150,374,258+314*u,gold)
-        s=min(1.0,round(max(0,local-sc['dur']+1.2),1))
-        if u<.43:
-            tx(990,'Ekvator’daki hızın',49,white)
-        elif s==0:
-            tx(990,'Bir saniyede…',58,white)
-        else:
-            tx(973,('%.1f saniye'%s).replace('.',','),61,white)
-            tx(1085,f'{round(s*464)} metre',78,gold)
+        if local>.55:
+            progress=min(1,local-.55)
+            d.rounded_rectangle((49,882,671,1140),25,night)
+            d.line((95,943,625,943),ice,4)
+            for k in range(11):
+                xp=95+53*k
+                d.line((xp,923,xp,963),white,4)
+            dot(95+530*progress,943,19,gold)
+            tx(1051,'1 saniyede 464 m',57,white)
     if i==3:
         stop=min(1,local/.48)
         tx(165,'EYLEMSİZLİK',72)
@@ -139,8 +140,8 @@ def frame(t,scenes):
         xx=130+389*max(0,(local-.48)/(sc['dur']-.48))
         for k in range(18):
             x1=(92*k+310*stop)%828-55
-            d.polygon([(x1,751),(x1+43,751),(x1+13,795),(x1-30,795)],ice)
-        d.line((24,745,696,745),white,6)
+            d.polygon([(x1,751),(x1+43,751),(x1+13,795),(x1-30,795)],ice if stop<1 else '#ff604a')
+        d.line((24,745,696,745),white if stop<1 else '#ff604a',12)
         person(xx,740-38*e,1.23,.19)
         arrow(60,361,xx+100,gold)
         tx(898,'Zemin   0 m/s' if stop==1 else 'Zemin   464 m/s',56,ice)
@@ -185,8 +186,8 @@ def frame(t,scenes):
         tx(1016,'105 metre',75,gold)
     if i==6:
         count=min(22,1+int(37*u))
-        tx(157,'Uç uca dizelim.',61)
-        tx(290,f'{count} saha',90,gold)
+        tx(157,'Uç uca dizelim.',56)
+        tx(290,f'{count} saha',84,gold)
         x=62
         length=596
         for k in range(22):
@@ -202,7 +203,7 @@ def frame(t,scenes):
             d.ellipse((x+89,790,x+127,828),outline=white,width=3)
             for z in [4,180]:d.rectangle((x+z,771,x+z+32,848),outline=white,width=3)
             if x>0 and x<540:tx(942,str(k+1),38,ice,int(x+108))
-        tx(1053,'Yaklaşık 10 m daha.' if count==22 else 'Her saha 105 metre',49)
+        tx(1053,'2.320 − 2.310 = 10 m' if count==22 else 'Her saha 105 metre',46)
     tx(75,'P R O M P T L A B',22,ice)
     if i==6 and u>.74:
         im=sky.copy()
