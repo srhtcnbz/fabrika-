@@ -143,14 +143,43 @@ def subscriber_leaders(perf):
             for rate, p in ranked[:3]]
 
 
-def prompt_block(meta):
-    """Fikir istemine eklenecek gerçek performans özeti (en az 24 saatlik videolar)."""
-    perf = [p for p in (meta.get("perf") or {}).values() if p.get("age_h", 0) >= 24]
-    if len(perf) < 3:
+MATURE_H = 48     # 14 Ara ölçümü: Shorts izlenmesi ilk 1-2 günde doyuyor (izlenme~yaş korelasyonu -0,11); bu yaştan sonra toplam izlenme karşılaştırılabilir
+DEAD_VIEWS = 50   # 48 saatte bunun altında kalan video hiç dağıtılmamış: içerik değil dağıtım sorunu, senariste "kötü örnek" diye verilmez
+ENGAGED_DEFAULT = 33   # oran verisi olmayan videoda kanal ortalaması
+
+
+def learn_score(p):
+    """Öğrenme sırası: toplam izlenme x izlenip geçilmeyen oran. 14 Ara (27 video): izlenme ile geçilmeyen oran +0,43,
+    ortalama izlenme yüzdesi -0,17 korelasyon veriyor; eski ölçü (günlük izlenme x izlenme yüzdesi) yalnız en yeni videoyu öne çıkarıyordu."""
+    return p.get("views", 0) * (1 + (p.get("engaged_pct") or ENGAGED_DEFAULT) / 100)
+
+
+def distribution(perf):
+    """48 saatini dolduran videolar: kaçı hiç dağıtılmadı, kaçı ilk dağıtım basamağını (~1000) aştı."""
+    old = [p.get("views", 0) for p in (perf or {}).values() if p.get("age_h", 0) >= MATURE_H]
+    return dict(n=len(old), dead=sum(1 for v in old if v < DEAD_VIEWS), seed=sum(1 for v in old if v >= 900),
+                big=sum(1 for v in old if v >= 1500), median=sorted(old)[len(old) // 2] if old else 0)
+
+
+def distribution_line(perf):
+    d = distribution(perf)
+    if not d["n"]:
         return ""
-    key = lambda p: p["per_day"] * (1 + (p.get("avg_pct") or 50) / 100)
-    perf.sort(key=key, reverse=True)
-    fmt = lambda p: (f"- \"{p['title']}\": günde ~{p['per_day']:.0f} izlenme" + (f", ortalama %{p['avg_pct']} izlendi" if p.get("avg_pct") else "")
+    return (f"48 saatini dolduran {d['n']} videodan {d['dead']} tanesi hiç dağıtılmadı ({DEAD_VIEWS} izlenme altı), "
+            f"{d['seed']} tanesi 900'ü, {d['big']} tanesi 1500'ü geçti; medyan {d['median']}")
+
+
+def prompt_block(meta):
+    """Fikir istemine eklenecek gerçek performans özeti. Doymuş (48 saat+) videolar toplam izlenme ve geçilmeyen orana göre sıralanır;
+    hiç dağıtılmayanlar kötü örnek sayılmaz. Yeterli doymuş video yoksa en az 24 saatlik videolara düşer."""
+    day = [p for p in (meta.get("perf") or {}).values() if p.get("age_h", 0) >= 24]
+    if len(day) < 3:
+        return ""
+    old = [p for p in day if p.get("age_h", 0) >= MATURE_H]
+    pool = old if len(old) >= 6 else day
+    shown = [p for p in pool if p.get("views", 0) >= DEAD_VIEWS]
+    perf = sorted(shown if len(shown) >= 3 else pool, key=learn_score, reverse=True)
+    fmt = lambda p: (f"- \"{p['title']}\": {p.get('views', 0)} izlenme" + (f", ortalama %{p['avg_pct']} izlendi" if p.get("avg_pct") else "")
                      + (f", izlenip geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "")
                      + (f" [kalıp: {p['format']}]" if p.get("format") else ""))
     n = min(3, len(perf) // 2)                        # az videoda iyi/kötü listeleri çakışmasın
@@ -161,7 +190,9 @@ def prompt_block(meta):
     return ("\nGERÇEK İZLEYİCİ VERİSİ (en önemli kural bu: izleyicinin sevdiğini yap):\nEN İYİ GİDENLER:\n" + "\n".join(map(fmt, top))
             + "\nEN KÖTÜ GİDENLER:\n" + "\n".join(map(fmt, low))
             + "\nİyi gidenlerin konu türüne, kanca tarzına ve merak unsuruna benzer bir video yap (konuyu tekrar etme); "
-              "kötü gidenlerin kalıplarından kaçın.\n" + growth)
+              "kötü gidenlerin kalıplarından kaçın. Bu kanalda izlenmeyle en çok örtüşen ölçü izlenip geçilmeyen oran (ilk saniyede kaydırılmamak): "
+              "açılışı, bu oranı yüksek örneklerdeki gibi kur.\n" + growth)
+
 
 
 def _changes(a, b):
@@ -221,6 +252,9 @@ def run(force=False):
     if dg:
         storage.save_meta(meta)
     lines = (["🗓 Son 24 saat:"] + [f"• {x}" for x in dg] + [""] if dg else []) + [f"📊 Kanal raporu: {subs} abone" + (f" ({subs - prev[-1]:+d})" if prev else "") + f", son {len(perf)} videoda {total} izlenme"]
+    dist = distribution_line(perf)
+    if dist:
+        lines.append("🚦 Dağıtım: " + dist)
     leaders = subscriber_leaders(perf)
     if leaders:
         lines[0:0] = ["🌱 Abone kazanım oranı (en az 24 saat ve 1000 izlenme, Analytics):", *leaders, ""]
