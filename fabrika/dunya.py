@@ -87,7 +87,7 @@ def frame(t,scenes):
             tx(946,'Sen durur musun?',69,gold)
         else:
             tx(164,'Zemin',61)
-            tx(253,'DURDU!',79,ice)
+            tx(253,'',79,ice)
             tx(946,'Sen durur musun?',69,gold)
         x=140+380*max(0,(u-.4)/.6)
         for k in range(12):
@@ -116,7 +116,7 @@ def frame(t,scenes):
         arrow(xx-46,570,xx+65,gold)
         tx(972,'DOĞU  →',56,gold)
     if i==2:
-        globe(im,360,1430,812,760+578*u)
+        globe(im,360,int(660+770*min(1,2*u)),int(509+303*min(1,2*u)),760+578*u)
         tx(162,'Doğuya doğru',55)
         tx(266,'≈ 464 m/s',86,gold)
         for k in range(25):
@@ -188,7 +188,7 @@ def frame(t,scenes):
         d.line((x+w*progress,y-20,x+w*progress,906),gold,6)
         dot(x+w*progress,906,13,gold)
         for p in [x,x+w]:d.line((p,884,p,928),gold,6)
-        tx(1016,f'{round(progress*105)} metre',75,gold)
+        tx(1016,'105 metre',75,gold)
     if i==6:
         count=min(22,1+int(45*u))
         tx(163,'Uç uca dizelim.' if count<22 else '22 saha + 10 m',62)
@@ -199,8 +199,8 @@ def frame(t,scenes):
         if count==22:
             d.rectangle((646,420,649,486),ice)
             d.line((648,489,648,554,568,554),ice,4)
-            tx(556,'+10 m',60,ice,484)
-            tx(556,'2.310 m',62,gold,183)
+            tx(556,'+10 m',72,ice,483)
+            tx(556,'2.310 m',68,gold,176)
         else:
             tx(556,f'{count*105:,} m'.replace(',','.'),60,ice)
         for k in range(23):
@@ -214,7 +214,7 @@ def frame(t,scenes):
             d.line((x+100,702,x+100,822),white,3)
             d.ellipse((x+84,746,x+116,778),outline=white,width=3)
             for z in [4,166]:d.rectangle((x+z,730,x+z+31,794),outline=white,width=3)
-            if 0<=x+100<=685:tx(881,str(k+1),59,ice,int(x+100))
+            if 0<=x+100<=685:tx(881,str(k+1),67,ice,int(x+100))
         if count==22:
             tx(1003,'Dünya durdu.',55)
             tx(1097,'Sen durmadın.',68,gold)
@@ -222,9 +222,9 @@ def frame(t,scenes):
     tx(75,'P R O M P T L A B',22,ice)
     if i in (0,1,2,5,6):return im
     if i in (3,4):
-        d.rounded_rectangle((45,1025,675,1186),26,night,outline='#416384',width=2)
-        tx(1073,'Net kuvvet sıfır,' if i==3 else 'Sürtünme yok.',64,white,limit=610)
-        tx(1140,'hızın sabit.' if i==3 else 'Hava direnci yok.',61,ice,limit=610)
+        d.rounded_rectangle((36,1017,684,1195),26,night,outline='#416384',width=2)
+        tx(1065,'Net kuvvet sıfır,' if i==3 else 'Direnç yok.',70,white,limit=610)
+        tx(1140,'hızın sabit.' if i==3 else 'Hız sabit.',68,ice,limit=610)
         return im
     sub=sc['sub']
     if len(sub)==2:sub=sub[0] if u<.51 else sub[1]
