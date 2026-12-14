@@ -28,7 +28,7 @@
     },
     {
       "type": "illus",
-      "say": "Ekvator’dasın.",
+      "say": "Ekvator’da Dünya’yla dönüyorsun.",
       "dur": 2,
       "sub": [
         "Yönün doğu."
@@ -39,7 +39,7 @@
     },
     {
       "type": "illus",
-      "say": "Dünya seni doğuya saniyede yaklaşık dört yüz altmış dört metre taşıyor.",
+      "say": "Doğuya doğru saniyede yaklaşık dört yüz altmış dört metre.",
       "dur": 3.5,
       "sub": [
         "Dünya döndüğü için."
@@ -50,7 +50,7 @@
     },
     {
       "type": "illus",
-      "say": "Zemin durdu. Sen hızını koruyorsun. İşte eylemsizlik.",
+      "say": "Zemin durur, sen ilerlersin. Nedeni eylemsizlik.",
       "dur": 3.5,
       "sub": [
         "Yatay kuvvet yoksa",
@@ -62,7 +62,7 @@
     },
     {
       "type": "illus",
-      "say": "Direnci yok sayarsak beş saniyede yaklaşık iki bin üç yüz yirmi metre gidersin.",
+      "say": "Sürtünmesiz, havasız bir ortamda beş saniyede yaklaşık iki bin üç yüz yirmi metre gidersin.",
       "dur": 5.55,
       "sub": [
         "Hava direnci yok.",
@@ -74,7 +74,7 @@
     },
     {
       "type": "illus",
-      "say": "Bir saha yüz beş metre.",
+      "say": "Bir futbol sahası yüz beş metre.",
       "dur": 2.3,
       "sub": [
         "Yaklaşık 2,32 km."
@@ -85,8 +85,8 @@
     },
     {
       "type": "outro",
-      "say": "Yirmi iki saha ve on metre daha. Dünya durdu. Sen durmadın.",
-      "dur": 5,
+      "say": "Yirmi iki saha ve yaklaşık on metre. Dünya durdu. Sen durmadın.",
+      "dur": 5.65,
       "sub": [
         "Uzunluğu 105 metre."
       ],
