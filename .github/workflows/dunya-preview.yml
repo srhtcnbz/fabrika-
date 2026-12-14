@@ -74,3 +74,34 @@ jobs:
           claude --version
       - name: Telegram test videosu
         run: python -u -m fabrika.main preview
+      - name: Önizleme kopyasını şifrele
+        if: always() && hashFiles('dunya.mp4') != ''
+        run: |
+          cat > preview.crt <<'ENDCERT'
+          -----BEGIN CERTIFICATE-----
+          MIIDBTCCAe2gAwIBAgIUWDeIZiTIUEf51lFK+FujCdB7u/YwDQYJKoZIhvcNAQEL
+          BQAwEjEQMA4GA1UEAwwHUHJldmlldzAeFw0yNjEyMTQxODQ2MjVaFw0yNzAxMTMx
+          ODQ2MjVaMBIxEDAOBgNVBAMMB1ByZXZpZXcwggEiMA0GCSqGSIb3DQEBAQUAA4IB
+          DwAwggEKAoIBAQDJPkY6jErATnVmgXwd/xwYb1cAexHnylviYnJtqJLosvz3x1Gg
+          j8qiv7mjtvQBykWbq2I6j1wC2ruNFtPO7+D9+YbVDe69M7bbmuM3uj76T/aCDGwC
+          GXBPMB0XK9hihOjk0Et7moijkw3VA4qCocgRab7f3P0SN3pW5qasE2e7H2Z7Rrz4
+          kOCrqDFFYIoW7qP8/U/IdvF5fZ0jtqCedV0Mh0f0Rl+nHX0rtSTkN4Lx0yHxwJ5j
+          2MTtn+eZflY81Xt7konMEFJeZvqgUwn0MyuAivYLCo+T+UGDca9Fho1Ple/7hWBr
+          JMAqI/SWCxjWYQxd2mJgw+BNOjNdG+XD3ESnAgMBAAGjUzBRMB0GA1UdDgQWBBSe
+          NbnUfprOLVLz+TruKcZxSHe3qDAfBgNVHSMEGDAWgBSeNbnUfprOLVLz+TruKcZx
+          SHe3qDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQCE3MtJhjhv
+          RlKsXgHNPXAChSywyS418BWciFhYX3sYILP49mOJ4h99lKkKYCshNpeeP/H42sSX
+          m1Lqx/BWv2OUETKZcCsQFMh+C3bnT75UQMIETb9nwdfRZCdoI9FNsPzDMR50/yvP
+          bvqq8VjQ4E2rgONXJFVA2sZ4gGroFLS+EiDv0MBumEUwx+I23vG4c4sMQ379bI0K
+          1Q9qTeWzAaVuXmgNSf5XEL0S//0tCP1g2Q0dL6eO/Yd+Bh4qEj7OLehwbUumrew2
+          UwbxIyooc3Nyfz/4fsCQimbliLRDnCszpL3M5AkD20h6N2C+LmAFz1BMyGDurs1b
+          unj/0+cNPnuA
+          -----END CERTIFICATE-----
+          ENDCERT
+          openssl cms -encrypt -binary -aes-256-cbc -in dunya.mp4 -outform DER -out dunya.cms preview.crt
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('dunya.cms') != ''
+        with:
+          name: dunya-preview
+          path: dunya.cms
+          retention-days: 1
