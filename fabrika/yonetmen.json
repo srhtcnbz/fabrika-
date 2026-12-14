@@ -13,7 +13,7 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya dursa, sen durur musun?",
+      "say": "Dünya beş saniye dursa, sen durur musun?",
       "dur": 2.15,
       "sub": [
         ""
@@ -50,7 +50,7 @@
     },
     {
       "type": "illus",
-      "say": "Yer dursa bile sen ilerlersin. Nedeni eylemsizlik.",
+      "say": "Sen hızını korurken zemin durur. Buna eylemsizlik denir.",
       "dur": 3.45,
       "sub": [
         "Yatay kuvvet yoksa",
@@ -62,8 +62,8 @@
     },
     {
       "type": "illus",
-      "say": "Sürtünme ve hava direnci yoksa beş saniyede kaç metre gidersin?",
-      "dur": 5.8,
+      "say": "Hava direncini ve sürtünmeyi yok sayalım. Beş saniyede yaklaşık iki bin üç yüz yirmi metre.",
+      "dur": 6.4,
       "sub": [
         "Hava direnci yok.",
         "Sürtünme yok."
@@ -74,7 +74,7 @@
     },
     {
       "type": "illus",
-      "say": "Yaklaşık iki bin üç yüz yirmi metre. Peki bu kaç saha?",
+      "say": "Bunu yüz beş metrelik futbol sahalarıyla ölçelim.",
       "dur": 3.3,
       "sub": [
         "Yaklaşık 2,32 km."
@@ -85,7 +85,7 @@
     },
     {
       "type": "outro",
-      "say": "Yüz beş metrelik sahalardan yaklaşık yirmi iki tane. Dünya durdu. Sen durmadın.",
+      "say": "Uç uca yirmi iki sahayı geçtin bile. Dünya durdu. Sen durmadın.",
       "dur": 4.8,
       "sub": [
         "Uzunluğu 105 metre."
