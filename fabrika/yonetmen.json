@@ -13,7 +13,7 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya dursa sen durur musun?",
+      "say": "Dünya beş saniye dursa, sen durur musun?",
       "dur": 2.15,
       "sub": [
         ""
@@ -22,13 +22,13 @@
         "5 saniye"
       ],
       "lines": [
-        "Dünya aniden dursa",
-        "sen durur musun?"
+        "Dünya 5 saniye",
+        "dursa ne olur?"
       ]
     },
     {
       "type": "illus",
-      "say": "Ekvator’da durduğunu düşün.",
+      "say": "Ekvator’da olduğunu düşün.",
       "dur": 2.1,
       "sub": [
         "Dünya’yla dönüyorsun."
@@ -39,7 +39,7 @@
     },
     {
       "type": "illus",
-      "say": "Doğuya, saniyede yaklaşık dört yüz altmış dört metreyle gidiyorsun.",
+      "say": "Dünya seni doğuya, saniyede yaklaşık dört yüz altmış dört metre taşıyor.",
       "dur": 3.4,
       "sub": [
         "Dünya döndüğü için."
@@ -50,7 +50,7 @@
     },
     {
       "type": "illus",
-      "say": "Zemin aniden dursa sen hızını korursun. Buna eylemsizlik denir.",
+      "say": "Yer aniden dursa bile hızını korursun. İşte eylemsizlik.",
       "dur": 4.25,
       "sub": [
         "Yatay kuvvet yoksa",
@@ -62,8 +62,8 @@
     },
     {
       "type": "illus",
-      "say": "Sürtünme ve hava direnci olmasa, beş saniyede ne kadar yol alırsın?",
-      "dur": 5.85,
+      "say": "Sürtünmeyi ve hava direncini yok sayalım. Beş saniyede nereye varırsın?",
+      "dur": 5.8,
       "sub": [
         "Hava direnci yok.",
         "Sürtünme yok."
@@ -74,7 +74,7 @@
     },
     {
       "type": "illus",
-      "say": "İki virgül otuz iki kilometre. Kaç saha eder?",
+      "say": "Yaklaşık iki bin üç yüz yirmi metre öteye. Kaç saha eder?",
       "dur": 3.3,
       "sub": [
         "Yaklaşık 2,32 km."
@@ -85,7 +85,7 @@
     },
     {
       "type": "outro",
-      "say": "Yaklaşık yirmi iki futbol sahası. Dünya durdu. Sen durmadın.",
+      "say": "Yirmi iki futbol sahasından biraz fazla. Dünya durdu. Sen durmadın.",
       "dur": 4.8,
       "sub": [
         "Bir saha 105 metre."
