@@ -84,11 +84,11 @@ def frame(t,scenes):
         if p<1:
             tx(165,'Dünya 5 saniye',59)
             tx(253,'DURSA…',81,gold)
-            tx(978,'464 m/s  →',67,ice)
+            tx(978,'',55,ice)
         else:
-            tx(164,'5 SANİYE',60,ice)
-            tx(265,'Peki ya sen?',78,gold)
-            tx(979,'Zemin   0 m/s',53,ice)
+            tx(164,'Dünya durdu.',60,ice)
+            tx(265,'',72,gold)
+            tx(979,'Sen durur musun?',52,ice)
         x=140+380*max(0,(u-.4)/.6)
         for k in range(12):
             xx=(k*67+510*p)%800-40
@@ -102,8 +102,8 @@ def frame(t,scenes):
         
     if i==1:
         globe(im,360,660,int(269+240*e),170+590*u)
-        tx(167,'Başa saralım.',52)
-        tx(254,'Ekvator’dasın.',61,ice)
+        tx(167,'Ekvator',58)
+        tx(254,'Dünya’yla dönüyorsun.',52,ice)
         xx=144+402*u
         d.line((70,630,650,630),night,20)
         d.line((70,630,650,630),ice,8)
@@ -113,7 +113,7 @@ def frame(t,scenes):
         dot(xx,630,25,night);dot(xx,630,16,gold)
         tx(490,'SEN',48,gold,xx)
         arrow(xx-46,570,xx+65,gold)
-        tx(972,'Batıdan doğuya  →' if u<.55 else '≈ 464 m/s',56,gold)
+        tx(972,'DOĞU  →',56,gold)
     if i==2:
         globe(im,360,1430,812,760+578*u)
         tx(162,'Doğuya doğru',55)
@@ -124,9 +124,14 @@ def frame(t,scenes):
             d.line((xx-147,cy,xx,cy),ice if k%2 else white,3)
         person(230+201*u,790,1.5,.18)
         arrow(150,374,258+314*u,gold)
-        s=min(1.0,round(max(0,local-.55),1))
-        tx(973,('%.1f saniye'%s).replace('.',','),61,white)
-        tx(1085,f'{round(s*464)} metre',78,gold)
+        s=min(1.0,round(max(0,local-sc['dur']+1.2),1))
+        if u<.43:
+            tx(990,'Ekvator’daki hızın',49,white)
+        elif s==0:
+            tx(990,'Bir saniyede…',58,white)
+        else:
+            tx(973,('%.1f saniye'%s).replace('.',','),61,white)
+            tx(1085,f'{round(s*464)} metre',78,gold)
     if i==3:
         stop=min(1,local/.48)
         tx(165,'EYLEMSİZLİK',72)
@@ -179,20 +184,25 @@ def frame(t,scenes):
         for p in [x,x+w]:d.line((p,884,p,928),gold,6)
         tx(1016,'105 metre',75,gold)
     if i==6:
-        count=min(22,int(1+u*44))
-        tx(147,'FUTBOL SAHASI',47)
-        tx(241,str(count)+' / 22',84,gold)
+        count=min(22,1+int(37*u))
+        tx(157,'Uç uca dizelim.',61)
+        tx(290,f'{count} saha',90,gold)
+        x=62
+        length=596
         for k in range(22):
-            row=next(j for j,l in enumerate([6,11,17,22]) if k<l)
-            x=61+100*(k-[0,6,11,17][row])+50*(row%2);y=350+115*row
-            d.rounded_rectangle((x,y,x+92,y+65),4,'#088157' if k<count else '#102039')
-            if k>=count:continue
-            d.rectangle((x+4,y+5,x+88,y+60),outline='#ffffff',width=3)
-            d.line((x+46,y+5,x+46,y+60),'#dcffee',2)
-            d.ellipse((x+38,y+24,x+54,y+40),outline='#dcffee')
-            for z in [4,74]:d.rectangle((x+z,y+17,x+z+14,y+48),outline='#dcffee')
-        tx(869,'2.320 ÷ 105',77,ice)
-        tx(964,'≈ 22,1 saha' if count==22 else 'Kaç tane?',55,gold)
+            left=x+k*length/22
+            d.rectangle((left,465,left+22,526),gold if k<count else '#253953')
+        tx(600,f'{count*105:,} m'.replace(',','.'),68,ice)
+        for k in range(22):
+            x=35+(k-min(19.0,max(0,37*u-2)))*220
+            if x<-230 or x>745:continue
+            d.rectangle((x,738,x+216,881),'#088157' if k<count else '#203749')
+            d.rectangle((x+4,742,x+212,877),outline=white,width=3)
+            d.line((x+108,742,x+108,877),white,3)
+            d.ellipse((x+89,790,x+127,828),outline=white,width=3)
+            for z in [4,180]:d.rectangle((x+z,771,x+z+32,848),outline=white,width=3)
+            if x>0 and x<540:tx(942,str(k+1),38,ice,int(x+108))
+        tx(1053,'Yaklaşık 10 m daha.' if count==22 else 'Her saha 105 metre',49)
     tx(75,'P R O M P T L A B',22,ice)
     if i==6 and u>.74:
         im=sky.copy()
@@ -202,7 +212,7 @@ def frame(t,scenes):
         d.rounded_rectangle((32,430,688,758),34,night,outline=gold,width=4)
         tx(532,'Dünya durdu.',69)
         tx(641,'Sen durmadın.',71,gold)
-        tx(956,'≈ 2,32 km',69)
+        tx(956,'≈ 22 saha',69)
         
         return im
     if i in (0,1,2,5,6):return im
