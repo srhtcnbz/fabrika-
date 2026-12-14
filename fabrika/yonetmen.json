@@ -13,7 +13,7 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya beş saniye dursa, sana ne olur?",
+      "say": "Dünya dursa, sen durur musun?",
       "dur": 2.15,
       "sub": [
         ""
@@ -39,7 +39,7 @@
     },
     {
       "type": "illus",
-      "say": "Dünya seni doğuya, saniyede yaklaşık dört yüz altmış dört metre taşıyor.",
+      "say": "Doğuya doğru bir saniyede yaklaşık dört yüz altmış dört metre gidiyorsun.",
       "dur": 3.4,
       "sub": [
         "Dünya döndüğü için."
