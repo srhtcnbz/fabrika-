@@ -13,7 +13,7 @@
   "scenes": [
     {
       "type": "hook",
-      "say": "Dünya beş saniye dursa, sen de durur musun?",
+      "say": "Dünya beş saniye dursa, sana ne olur?",
       "dur": 2.15,
       "sub": [
         ""
@@ -28,7 +28,7 @@
     },
     {
       "type": "illus",
-      "say": "Ekvator’dasın. Dünya’yla dönüyorsun.",
+      "say": "Başa saralım. Ekvator’dasın.",
       "dur": 2.1,
       "sub": [
         "Yönün doğu."
@@ -39,7 +39,7 @@
     },
     {
       "type": "illus",
-      "say": "Doğuya, saniyede yaklaşık dört yüz altmış dört metre hızla gidiyorsun.",
+      "say": "Dünya seni doğuya, saniyede yaklaşık dört yüz altmış dört metre taşıyor.",
       "dur": 3.4,
       "sub": [
         "Dünya döndüğü için."
@@ -50,8 +50,8 @@
     },
     {
       "type": "illus",
-      "say": "Zemin dursa bile sen hızını korursun. Buna eylemsizlik denir.",
-      "dur": 4.25,
+      "say": "Yer dursa bile sen ilerlersin. Nedeni eylemsizlik.",
+      "dur": 3.45,
       "sub": [
         "Yatay kuvvet yoksa",
         "yatay hızın değişmez."
@@ -62,7 +62,7 @@
     },
     {
       "type": "illus",
-      "say": "Direnci yok sayalım. Beş saniyede ne kadar ilerlersin?",
+      "say": "Sürtünme ve hava direnci yoksa beş saniyede kaç metre gidersin?",
       "dur": 5.8,
       "sub": [
         "Hava direnci yok.",
@@ -74,7 +74,7 @@
     },
     {
       "type": "illus",
-      "say": "Yaklaşık iki bin üç yüz yirmi metre öteye. Kaç saha eder?",
+      "say": "Yaklaşık iki bin üç yüz yirmi metre. Peki bu kaç saha?",
       "dur": 3.3,
       "sub": [
         "Yaklaşık 2,32 km."
@@ -85,7 +85,7 @@
     },
     {
       "type": "outro",
-      "say": "Her biri yüz beş metre. Yaklaşık yirmi iki saha! Dünya durdu. Sen durmadın.",
+      "say": "Yüz beş metrelik sahalardan yaklaşık yirmi iki tane. Dünya durdu. Sen durmadın.",
       "dur": 4.8,
       "sub": [
         "Uzunluğu 105 metre."
