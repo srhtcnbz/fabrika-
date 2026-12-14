@@ -62,7 +62,7 @@
     },
     {
       "type": "illus",
-      "say": "Direnci yok sayarsak beş saniyede yaklaşık iki bin üç yüz yirmi metre ilerlersin.",
+      "say": "Direnç yoksa beş saniyede yaklaşık iki bin üç yüz yirmi metre gidersin.",
       "dur": 6.4,
       "sub": [
         "Hava direnci yok.",
@@ -74,8 +74,8 @@
     },
     {
       "type": "illus",
-      "say": "Bu kaç futbol sahası eder? Bir saha yüz beş metre.",
-      "dur": 3.3,
+      "say": "Bir saha yüz beş metre.",
+      "dur": 3,
       "sub": [
         "Yaklaşık 2,32 km."
       ],
@@ -85,8 +85,8 @@
     },
     {
       "type": "outro",
-      "say": "Yirmi iki saha, bir de on metre. Dünya durdu. Sen durmadın.",
-      "dur": 5.3,
+      "say": "Yirmi iki saha, yaklaşık on metre daha. Dünya durdu. Sen durmadın.",
+      "dur": 5.6,
       "sub": [
         "Uzunluğu 105 metre."
       ],
