@@ -80,13 +80,13 @@ def frame(t,scenes):
         dot(*pt(0,-221),27*s,gold)
     if i==0:
         p=min(1,u*2.5)
-        globe(im,360,1450,770,int(-880+1050*(1-(1-p)**2)))
+        globe(im,360+int(19*math.cos(70*local)*max(0,1-abs(u-.4)*13)),1450,770,int(-880+1050*(1-(1-p)**2)))
         if p<1:
             tx(165,'Dünya beş saniye',60)
             tx(253,'dursa…',78,gold)
             tx(946,'Sen durur musun?',69,gold)
         else:
-            tx(164,'Dünya beş saniye',60)
+            tx(164,'Dünya',66)
             tx(253,'dursa…',78,gold)
             tx(946,'Sen durur musun?',69,gold)
         x=140+380*max(0,(u-.4)/.6)
@@ -135,7 +135,7 @@ def frame(t,scenes):
             tx(1051,'1 saniyede 464 m',57,white)
     if i==3:
         stop=min(1,local/.48)
-        tx(165,'EYLEMSİZLİK',72)
+        tx(165,'Yer duruyor!' if u<.34 else 'EYLEMSİZLİK',70)
         tx(287,'Sen   464 m/s  →',52,gold)
         xx=130+389*max(0,(local-.48)/(sc['dur']-.48))
         for k in range(18):
@@ -185,37 +185,36 @@ def frame(t,scenes):
         for p in [x,x+w]:d.line((p,884,p,928),gold,6)
         tx(1016,'105 metre',75,gold)
     if i==6:
-        count=min(22,1+int(37*u))
-        tx(157,'Uç uca dizelim.',56)
-        tx(290,f'{count} saha',84,gold)
-        x=62
-        length=596
+        count=min(22,1+int(45*u))
+        tx(163,'Uç uca dizelim.' if count<22 else '22 saha + 10 m',62)
+        tx(281,f'{count} saha' if count<22 else '≈ 2.320 m',80,gold)
         for k in range(22):
-            left=x+k*length/22
-            d.rectangle((left,465,left+22,526),gold if k<count else '#253953')
-        tx(600,f'{count*105:,} m'.replace(',','.'),68,ice)
-        for k in range(22):
-            x=35+(k-min(19.0,max(0,37*u-2)))*220
-            if x<-230 or x>745:continue
-            d.rectangle((x,738,x+216,881),'#088157' if k<count else '#203749')
-            d.rectangle((x+4,742,x+212,877),outline=white,width=3)
-            d.line((x+108,742,x+108,877),white,3)
-            d.ellipse((x+89,790,x+127,828),outline=white,width=3)
-            for z in [4,180]:d.rectangle((x+z,771,x+z+32,848),outline=white,width=3)
-            if x>0 and x<540:tx(942,str(k+1),38,ice,int(x+108))
-        tx(1053,'2.320 − 2.310 = 10 m' if count==22 else 'Her saha 105 metre',46)
+            left=52+k*27
+            d.rectangle((left,420,left+23,486),gold if k<count else '#233a55')
+        if count==22:
+            d.rectangle((646,420,649,486),ice)
+            d.line((648,489,648,554,568,554),ice,4)
+            tx(556,'+10 m',49,ice,470)
+            tx(556,'2.310 m',50,gold,195)
+        else:
+            tx(556,f'{count*105:,} m'.replace(',','.'),60,ice)
+        for k in range(23):
+            x=45+(k-min(19.25,max(0,45*u-2)))*204
+            if x<-205 or x>730:continue
+            if k==22:
+                d.rectangle((x,698,x+19,826),ice)
+                continue
+            d.rectangle((x,698,x+201,826),'#088157' if k<count else '#203749')
+            d.rectangle((x+4,702,x+197,822),outline=white,width=3)
+            d.line((x+100,702,x+100,822),white,3)
+            d.ellipse((x+84,746,x+116,778),outline=white,width=3)
+            for z in [4,166]:d.rectangle((x+z,730,x+z+31,794),outline=white,width=3)
+            if 0<=x+100<=685:tx(881,str(k+1),43,ice,int(x+100))
+        if count==22:
+            tx(1003,'Dünya durdu.',55)
+            tx(1097,'Sen durmadın.',68,gold)
+        else:tx(1048,'Her saha 105 metre',50)
     tx(75,'P R O M P T L A B',22,ice)
-    if i==6 and u>.74:
-        im=sky.copy()
-        d=ImageDraw.Draw(im)
-        globe(im,360,1150,774,1350)
-        tx(240,'5 SANİYE',53,ice)
-        d.rounded_rectangle((32,430,688,758),34,night,outline=gold,width=4)
-        tx(532,'Dünya durdu.',69)
-        tx(641,'Sen durmadın.',71,gold)
-        tx(956,'≈ 22 saha',69)
-        
-        return im
     if i in (0,1,2,5,6):return im
     if i in (3,4):
         d.rounded_rectangle((45,1025,675,1186),26,night,outline='#416384',width=2)
