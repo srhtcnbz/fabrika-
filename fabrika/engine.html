@@ -126,6 +126,8 @@ function richLine(str, x, y, font, align, prog, hlCol, baseCol, limX) {
 
 const LABELS = { tr: { drawing: 'TEKNİK ÇİZİM', scale: 'ÖLÇEK 1:1', section: 'KESİT' }, en: { drawing: 'TECHNICAL DRAWING', scale: 'SCALE 1:1', section: 'SECTION' } };
 const LBL = () => LABELS[(S && S.lang) || 'tr'] || LABELS.tr;
+// Büyük harf videonun diliyle: Türkçe kural İngilizce başlıkta 'RISES' yerine 'RİSES' yazıyordu (14 Ara, PromptLab Facts).
+const UP = s => String(s).toLocaleUpperCase((S && S.lang) || 'tr');
 const TH = () => (B && B.theme) || {};
 // Sinema/belgesel modu (marka theme.cinema, 9 Ara): gerçek çekim, çapraz geçiş, sinema şeritleri, serif altyazı, darbe/toz/punch-in yok.
 function CINE() { try { return !!TH().cinema } catch (e) { return false } }
@@ -765,7 +767,7 @@ function sCine(sc, u, i) {
   wordCaps(sc, u);
 }
 // bölüm başlığı: kutusuz, harf aralıklı küçük büyük harf, şeridin hemen altında (sahne sonuna yakın kaybolur)
-function cineTag(lines, u, dur = 5) { const t = lines.map(plain).join(' ').toLocaleUpperCase('tr'), out0 = Math.max(2.6, dur - .55); ctx.save(); ctx.globalAlpha = .96 * eo(seg(u, .25, .95)) * (1 - eo(seg(u, out0, out0 + .45)));
+function cineTag(lines, u, dur = 5) { const t = UP(lines.map(plain).join(' ')), out0 = Math.max(2.6, dur - .55); ctx.save(); ctx.globalAlpha = .96 * eo(seg(u, .25, .95)) * (1 - eo(seg(u, out0, out0 + .45)));
   ctx.font = disp(34); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; try { ctx.letterSpacing = '6px' } catch (e) {}
   ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 20; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(t, 540, BAR + 90, 940); ctx.fillStyle = P.white; ctx.fillText(t, 540, BAR + 90, 940);
   ctx.globalAlpha *= .78; ctx.fillStyle = P.amber; ctx.fillRect(540 - 28, BAR + 122, 56, 2); ctx.restore() }

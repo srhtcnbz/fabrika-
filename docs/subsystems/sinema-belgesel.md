@@ -2,7 +2,7 @@
 title: Sinematik belgesel modu ve stok video (Pexels)
 type: subsystem
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-15
 sources:
   - code: fabrika/stock.py
   - code: brands/tema_belgesel.json
@@ -13,6 +13,7 @@ sources:
   - code: fabrika/ideas.py
   - code: tests/test_stock.py
   - code: tests/test_sinema.py
+  - code: tests/test_en_kanal.py
 verified_at: b5d969c
 ---
 
@@ -52,6 +53,10 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > ⚠️ Geçişte önceki çekimi başka bir ölçekle çizmek ilk karede zıplama yapar (9 Ara, Serhat fark etti; kare farkı 3,6 → 11).
 > Önceki çekimi `cineShot(p, p.dur + u)` ile, kendi hareketinin son konumunda çiz; kinetik katmanın sahne başı itmesi sinemada kapalı.
 > Ease-out geçiş de ilk karede sıçratır: smoothstep kullan. Kare indeksinde `+1e-4` şart (3,8333×30 = 114,999 → aynı kare iki kez, takılma).
+
+> ⚠️ Bölüm başlığı (`cineTag`) metni `UP()` ile, videonun diliyle (`S.lang`) büyütür. Türkçe kural sabitken İngilizce kanalın
+> başlıkları "RİSES", "ANTARCTİCA" diye noktalı İ ile çiziliyordu (14 Ara'da üretilen İngilizce videolar böyle). Motorda yeni bir büyük harf
+> dönüşümü gerekirse `toLocaleUpperCase('tr')` yazma, `UP()` kullan. Test: `tests/test_en_kanal.py` (node ile gerçek işlevi çalıştırır).
 
 ## Ölçüm
 
