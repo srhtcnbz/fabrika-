@@ -23,6 +23,15 @@ def _age_h(pub):
     return max(1.0, (dt.datetime.now(dt.timezone.utc) - t).total_seconds() / 3600)
 
 
+def _tr_hour(pub):
+    """YouTube yayın anının Türkiye saatiyle saati (yayın slotu karşılaştırması için)."""
+    return (dt.datetime.fromisoformat(pub.replace("Z", "+00:00")) + dt.timedelta(hours=3)).hour
+
+
+def _is_belgesel(it):
+    return bool(it.get("belgesel") or it.get("theme") == "tema_belgesel" or (it.get("spec") or {}).get("brand_id") == "tema_belgesel")
+
+
 PRUNE = dict(days=7, min_views=300, max_per_run=3)
 
 
@@ -79,7 +88,8 @@ def collect(account="demiryolu_yt"):
                          "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0)),
                          "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
-                         "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika")}
+                         "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika"),
+                         "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"])}
     try:                                                   # zayıf videoları gizle (silme YOK: geri alınabilir; Serhat onayı 28 Kas)
         hidden = prune(yt, r.get("items", []))
         for vid in hidden:
@@ -169,6 +179,57 @@ def distribution_line(perf):
             f"{d['seed']} tanesi 900'ü, {d['big']} tanesi 1500'ü geçti; medyan {d['median']}")
 
 
+MIN_GROUP = 3     # bundan az videolu grup karşılaştırmaya girmez (tek video tesadüf)
+
+
+def _group(ps):
+    """Bir video grubunun özeti: medyan izlenme, ölü/900+ sayısı, dağıtılanlarda ortalama geçilmeyen oran."""
+    views = sorted(p.get("views", 0) for p in ps)
+    eng = [p["engaged_pct"] for p in ps if p.get("engaged_pct") and p.get("views", 0) >= DEAD_VIEWS]
+    return dict(n=len(views), median=views[len(views) // 2] if views else 0, dead=sum(1 for v in views if v < DEAD_VIEWS),
+                seed=sum(1 for v in views if v >= 900), engaged=round(sum(eng) / len(eng), 1) if eng else None)
+
+
+def breakdown(perf):
+    """16 Ara: 48 saatini dolduran Fabrika videolarını biçime (belgesel / önceki tarz) ve yayın saatine göre karşılaştırır.
+    Dönen: (biçim grupları, saat grupları); her biri {etiket: _group özeti}. Yalnız ölçer, hiçbir kararı değiştirmez."""
+    old = [p for p in (perf or {}).values() if p.get("age_h", 0) >= MATURE_H and p.get("source", "fabrika") == "fabrika" and p.get("pub_h") is not None]
+    fmt, slot = {}, {}
+    for p in old:
+        fmt.setdefault("belgesel" if p.get("belgesel") else "önceki tarz", []).append(p)
+        slot.setdefault(p["pub_h"], []).append(p)
+    keep = lambda d: {k: _group(v) for k, v in sorted(d.items(), key=lambda kv: str(kv[0])) if len(v) >= MIN_GROUP}
+    return keep(fmt), keep(slot)
+
+
+def breakdown_lines(perf):
+    fmt, slot = breakdown(perf)
+    cell = lambda g: (f"{g['n']} video, medyan {g['median']}, {g['seed']} tanesi 900+, {g['dead']} ölü"
+                      + (f", geçilmeyen %{g['engaged']}" if g["engaged"] is not None else ""))
+    out = []
+    if len(fmt) > 1:
+        out.append("🎬 Biçim (48 saat+): " + " | ".join(f"{k}: {cell(g)}" for k, g in fmt.items()))
+    if len(slot) > 1:
+        out.append("🕐 Yayın saati (48 saat+): " + " | ".join(f"{k:02d}: {cell(g)}" for k, g in slot.items()))
+    return out
+
+
+def pace_line(hist, targets=(500, 1000)):
+    """Abone hızı ve YPP eşiklerine uzaklık: son 7 günün (yoksa eldeki en eski kaydın) farkından günlük artış."""
+    days = sorted((hist or {}).items())
+    if len(days) < 2:
+        return ""
+    last_day, now = days[-1]
+    ref = [(d, n) for d, n in days if (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(d)).days <= 7][0]
+    span = (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(ref[0])).days
+    if span < 1:
+        return ""
+    rate = (now - ref[1]) / span
+    goal = next((t for t in targets if now < t), None)
+    eta = f"; {goal} aboneye bu hızla ~{round((goal - now) / rate)} gün" if goal and rate > 0 else (f"; bu hızla {goal} aboneye ulaşılamaz" if goal else "")
+    return f"📈 Abone hızı: {span} günde {now - ref[1]:+d} ({rate:.1f}/gün), şimdi {now}{eta}"
+
+
 def prompt_block(meta):
     """Fikir istemine eklenecek gerçek performans özeti. Doymuş (48 saat+) videolar toplam izlenme ve geçilmeyen orana göre sıralanır;
     hiç dağıtılmayanlar kötü örnek sayılmaz. Yeterli doymuş video yoksa en az 24 saatlik videolara düşer."""
@@ -255,6 +316,10 @@ def run(force=False):
     dist = distribution_line(perf)
     if dist:
         lines.append("🚦 Dağıtım: " + dist)
+    lines += breakdown_lines(perf)
+    pace = pace_line(meta["subs_hist"])
+    if pace:
+        lines.append(pace)
     leaders = subscriber_leaders(perf)
     if leaders:
         lines[0:0] = ["🌱 Abone kazanım oranı (en az 24 saat ve 1000 izlenme, Analytics):", *leaders, ""]

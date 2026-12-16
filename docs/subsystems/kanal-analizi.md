@@ -2,14 +2,15 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-15
+updated: 2026-12-16
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
   - code: fabrika/ideas.py
   - code: fabrika/yt_auth.py
   - code: tests/test_learning_signal.py
-verified_at: bb9ad70
+  - code: tests/test_breakdown.py
+verified_at: 9b0ac45
 ---
 
 # Kanal analizi
@@ -23,6 +24,10 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
   Sıra `learn_score` ile: toplam izlenme x (1 + izlenip geçilmeyen oran). 6'dan az doymuş video varsa en az 24 saatlik videolara düşer.
 - `distribution` / `distribution_line`: 48 saatini dolduran videoların kaçı hiç dağıtılmadı (50 izlenme altı), kaçı 900'ü ve 1500'ü geçti.
   Günlük raporda "🚦 Dağıtım" satırı, `step=perf_table` çıktısında `PERF_OZET` satırı.
+- `breakdown` / `breakdown_lines` (16 Ara): 48 saatini dolduran Fabrika videolarını biçime (belgesel / önceki tarz) ve Türkiye yayın saatine göre gruplar:
+  medyan izlenme, 900'ü geçen, ölü (50 altı) ve dağıtılanlarda ortalama geçilmeyen oran. Günlük raporda "🎬 Biçim" ve "🕐 Yayın saati" satırları,
+  `step=perf_table` çıktısında `PERF_KIYAS`. `collect` her videoya `belgesel` ve `pub_h` (YouTube yayın anının TR saati) yazar. 3 videodan küçük grup gösterilmez.
+- `pace_line`: `meta["subs_hist"]` içinden son 7 günün abone farkı, günlük hız ve sıradaki eşiğe (500, sonra 1000) bu hızla kaç gün kaldığı ("📈 Abone hızı").
 - Her kuyruk kaydı artık `theme`, `voice`, `format`, `published_at` taşır: hangi tema/ses/kalıbın tuttuğu ölçülebilir.
 
 > ⚠️ Videoları günlük izlenmeyle (`per_day`) sıralama: Shorts izlenmesi ilk 1-2 günde doyuyor (14 Ara, 27 video: izlenme ile yaş korelasyonu -0,11),
@@ -78,6 +83,32 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
   Tutmayanlar "X değil! Peki hangisi?" (132, 445, 14, 2: dört denemede 900'ü geçen yok) ve tarihli Gökyüzü Takvimi başlıkları (233, 247, 329; yalnız 10 Ara'daki 993).
 - (unverified, küçük örnek) Yayın saati: 5 Ara'dan beri 20:00 slotundaki en az 38 saatlik 4 videonun 4'ü 900'ü geçti (1.050, 1.401, 1.008, 925); 18:30 slotunda 6'da 2,
   13:00 slotunda 6'da 2. 2-4 Ara'da 20:00 slotu 143 ve 239 almıştı. Slot bazında ölçüm kurulu değil: `perf_table` yayın saatini yazıyor ama özetlemiyor.
+
+## 16 Ara ölçümü: belgesel biçiminde geçilmeyen oran düştü, 13:00 ve 18:30 slotları zayıf
+
+`step=report` + `step=perf_table` (16 Ara 09:50 TR), 48 saatini dolduran Fabrika videoları:
+
+| | video | medyan | 900+ | ölü | geçilmeyen (dağıtılanlar) |
+|---|---|---|---|---|---|
+| belgesel (10-13 Ara) | 12 | 444 | 5 | 2 | %25,3 |
+| önceki tarz (4-10 Ara) | 25 | 635 | 11 | 8 | %32,5 |
+
+| yayın saati (TR) | video | medyan | 900+ | ölü | geçilmeyen |
+|---|---|---|---|---|---|
+| 13:00 | 6 | 134 | 2 | 3 | %22,9 |
+| 14:30 | 11 | 446 | 2 | 2 | %30,4 |
+| 16:30 | 9 | 992 | 5 | 2 | %29,7 |
+| 18:30 | 6 | 152 | 2 | 3 | %22,7 |
+| 20:00 | 4 | 1.053 | 4 | 0 | %37,7 |
+
+- Dağıtılan 27 videoda izlenme ile geçilmeyen oran korelasyonu +0,56 (14 Ara'da +0,43). Belgesel videolarda bu oran ~7 puan düşük; render günlüklerinde
+  belgesel videoların ilk saniye hareketi 1,1-3,2 (eşik 8; sinema modunda yalnız uyarı). (unverified) Neden-sonuç değil: aynı günlerde konu ve başlık kalıbı da değişti,
+  önceki tarzın ölüleri 8 Ara kapak sorununu içeriyor.
+- (unverified, küçük örnek) 13:00 ve 18:30 slotlarından sonraki yükleme 1,5 saat sonra geliyor; 16:30'dan sonraki 2 saat, 20:00'den sonraki ertesi gün.
+  Slot sayısı ve saatleri Serhat'ın kararı; bu tablo o karar için birikiyor.
+- Son 3 gün (13-15 Ara, 15 video; 14-15 Ara videoları 14-45 saatlik, oran verisi yok): medyan 384, 900'ü geçen 3, 100-700 arası 9, ölü 1 (14 Ara 18:31, 2 izlenme).
+- 15 Ara'da Cloudflare 429 yalnız günün 2. videosunda görüldü, sonraki beş üretimde görseller yine Cloudflare'den geldi.
+- İngilizce kanal: 14 ve 15 Ara'nın 4 videosu onay bekliyor, kanalda yayınlanmış video yok (0 abone).
 
 ## Bilinen açıklar (15 Ara)
 
