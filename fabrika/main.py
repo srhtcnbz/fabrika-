@@ -563,6 +563,8 @@ def perf_table():
     print("PERF_SON abone:", hist[max(hist)] if hist else None, "| perf_at:", meta.get("perf_at"))   # 14 Ara: meta["subs"] diye alan yok, hep None yazıyordu
     from . import analytics
     print("PERF_OZET", analytics.distribution_line(meta.get("perf")))
+    for line in filter(None, analytics.breakdown_lines(meta.get("perf")) + [analytics.pace_line(hist)]):     # 16 Ara: biçim, yayın saati, abone hızı
+        print("PERF_KIYAS", line)
     print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")
     for it in q[-14:]:
         print("KUYRUK|" + "|".join(str(x) for x in (it.get("day"), it.get("status"), it.get("score"), it.get("low", ""), it.get("series"), it.get("format"),
