@@ -34,8 +34,10 @@ def _due(q, now, force):
     chans = load_channels()
     first = chans[0]["id"]
     extra = lambda c: 1 if force and c["id"] == first else 0     # /uret: ilk kanala 1 ek video
+    # 18 Ara: ham sayı yerine made_today. Ham sayıyla kota dolmuş görünüyor, düşük puanlı (yayınlanmayan) videonun yerine
+    # yenisi hiç üretilmiyordu: 14 ve 17 Ara'da Türkçe kanal günü 5 yerine 4 yayınlanan videoyla kapattı.
     due = [c for c in chans if (now.hour >= c.get("generate_hour", 15) or extra(c))
-           and sum(1 for i in q if i["channel"] == c["id"] and i["day"] == today) < c["videos_per_day"] + extra(c)]
+           and made_today(q, c, today) < c["videos_per_day"] + extra(c)]
     return due, extra
 
 

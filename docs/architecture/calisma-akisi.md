@@ -2,7 +2,7 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-11-29
+updated: 2026-12-18
 sources:
   - code: fabrika/storage.py
   - code: requirements-poll.txt
@@ -40,6 +40,11 @@ cron-job.org panelinden Serhat değiştirir (README "Zamanlayıcı"). Dört adı
 2. **publish** (`fabrika/main.py:198`): `approved` durumundaki videoları YouTube/TikTok'a yükler.
 3. **generate** (`fabrika/main.py:28`): kanalın `generate_hour` saati geçtiyse ve bugünkü
    kota (`videos_per_day`) dolmadıysa video üretir, Releases'e koyar, Telegram'a gönderir.
+
+> ⚠️ Kota her yerde `main.made_today` ile sayılır (`_due` dahil): öz denetimde `min_score` altında kalıp yayınlanmayan video kotadan düşülür
+> (günde en fazla `LOW_EXTRA` = 2), yerine sonraki çalışmada yenisi üretilir. `_due` 18 Ara'ya kadar ham sayıya bakıyordu: `preflight`
+> "kota doldu" deyip `generate` işini hiç başlatmadı, 14 ve 17 Ara'da gün 5 yerine 4 yayınlanabilir videoyla kapandı. Yeni bir kota
+> denetimi yazarken kuyruğu elle sayma. Test: `tests/test_slots.py` `test_low_video_keeps_channel_due`.
 4. **publish** tekrar: `auto_publish` kanallarında yeni videoyu aynı çalışmada yükler.
 
 Kanal ayarları `channels.yaml` içindedir. Şu anki tek kanal: günde 1 video, 13:00'ten
