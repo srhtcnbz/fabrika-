@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-16
+updated: 2026-12-18
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -10,7 +10,7 @@ sources:
   - code: fabrika/yt_auth.py
   - code: tests/test_learning_signal.py
   - code: tests/test_breakdown.py
-verified_at: 9b0ac45
+verified_at: aa0f799
 ---
 
 # Kanal analizi
@@ -110,10 +110,30 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - 15 Ara'da Cloudflare 429 yalnız günün 2. videosunda görüldü, sonraki beş üretimde görseller yine Cloudflare'den geldi.
 - İngilizce kanal: 14 ve 15 Ara'nın 4 videosu onay bekliyor, kanalda yayınlanmış video yok (0 abone).
 
+## 18 Ara ölçümü: Cloudflare 429 tek videoyu düşürüyor, 18:30 ve 13:00 slotları hâlâ zayıf
+
+`step=report` + `step=perf_table` (18 Ara 09:55 TR). Abone 51, 7 günde +9; 48 saatini dolduran 40 videoda 900'ü geçen 12, 1500'ü geçen yok, ölü 10, medyan 377.
+
+| | video | medyan | 900+ | ölü (50 altı) |
+|---|---|---|---|---|
+| 12-14 Ara | 15 | 386 | 5 | 2 |
+| 15-16 Ara (38-69 saatlik) | 10 | 306 | 3 | 0 |
+
+- 17 Ara (14-21 saatlik, henüz doymadı): 85, 319, 156, 4, 58. 18:31 videosu 15 saatte 4 izlenme: 18:30 slotunda 48 saat+ 7 videonun 3'ü ölü (medyan 155), 13:00 slotunda 6 videonun hiçbiri 900'ü geçmedi;
+  16:30 (8 videoda 4) ve 20:00 (5 videoda 4) 900'ü geçiyor. Slot saatleri Serhat'ın kararı.
+- Son 3 günde tutanlar: "Ya buz suda batsaydı?" (1.002, geçilmeyen %33,7), "Mısır tanesi neden patlar?" (995, %32,5), "Satürn'e atlasan nereye basarsın?" (942).
+  Tutmayanlar: "Sofradaki muz neden ışıma yapıyor?" (125, %9,8), "Ya kola kutusu Mariana'ya batsaydı?" (164), "Düğümlü ip bir imparatorluğu nasıl yönetti?" (196, %20,1).
+  (unverified, küçük örnek) Tutanlar gündelik bir nesne + tek kısa soru; tutmayanlarda soru dolaylı.
+- 17 Ara'nın 4. videosunda (14:31 TR) Cloudflare 429 "daily free allocation" verdi, 30 dakika sonraki video yine Cloudflare'den 15 görsel aldı (15 Ara'da da aynısı oldu).
+  İlk 429'da o videonun bütün sahneleri Wikimedia fotoğrafına çevriliyor ("görsel kotası bitti"), ilgisiz fotoğraflar geliyor ve video 3/10 alıp yayınlanmıyor.
+  (unverified) 429'un neden geçici olduğu bilinmiyor; kısa bekleyip yeniden denemek ölçülmedi.
+- Rakip rekorları (17 Ara taraması, TR): ilk 8'in 5'i Türk/Osmanlı tarihi ve savaş anısı, 6'sı 60 saniyeden uzun (64-178 sn). Bizim yayın planında (`channels.yaml` `editorial_cycle`)
+  20 videonun 2'si tarih, hepsi ~30 sn. Senarist listeyi görüyor (`ideas.OUTLIER`) ama seriyi yayın planı belirliyor.
+- İngilizce kanal: yayınlanmış 1 video var (16 Ara), kuyruğun son 14 kaydında 3 video onay bekliyor. `collect` hâlâ yalnız `demiryolu_yt` için çalışıyor: İngilizce videoların izlenmesi ölçülmüyor.
+
 ## Bilinen açıklar (15 Ara)
 
-- `main._due` günlük kotayı ham sayıyla hesaplıyor, `made_today` ise düşük puanlı videoyu kotadan düşüyor. Kanal `due` listesine girmediği için
-  `LOW_EXTRA` hiç devreye girmiyor: 14 Ara'da 4/10 alan video yayınlanmadı, yerine yenisi üretilmedi, gün 4 yayınlanabilir videoyla kapandı.
+- (18 Ara'da düzeltildi) `main._due` günlük kotayı ham sayıyla hesaplıyordu, düşük puanlı videonun yerine yenisi üretilmiyordu; ayrıntı [[calisma-akisi]].
 - 14 Ara'da günün ilk videosundan itibaren Cloudflare görsel üretimi 429 verdi ("daily free allocation of 10,000 neurons"); bütün yapay zekâ görselleri
   Pollinations'tan geldi, öz puanlar 4-7'ye düştü, 5 Türkçe videonun 3'ünde kalite kapısı yeni fikir istedi. 12-13 Ara günlüklerinde bu hata yok. Neden bilinmiyor.
 - `diag` test mesajı `TG_CHAT_ID` secret'ı boş olduğu için hep "chat_id is empty" der; gerçek bildirimler `notify.chat()` ile depodaki sohbete gider (yanlış alarm).
