@@ -55,6 +55,27 @@ def test_low_videos_do_not_use_daily_quota():
     assert made_today([dict(channel="k", day="d", status="published", low=True)], ch, "d") == 1   # elle onaylanıp yayınlandıysa sayılır
 
 
+def test_low_video_keeps_channel_due():
+    """14 ve 17 Ara: 5 videodan biri 3-4/10 alıp yayınlanmadı, kanal yine de "kota doldu" sayıldı ve gün 4 videoyla kapandı.
+    _due düşük puanlı videoyu kotadan düşmeli (en fazla LOW_EXTRA), yoksa generate hiç çalışmaz."""
+    import datetime as dt
+    from unittest import mock
+    from fabrika import main
+    chans = [{"id": "k", "generate_hour": 11, "videos_per_day": 5}]
+    now = dt.datetime(2026, 12, 17, 15, 30, tzinfo=main.TR)
+    day = now.date().isoformat()
+    ok = [dict(channel="k", day=day, status="published")]
+    low = [dict(channel="k", day=day, status="pending", low=True)]
+    with mock.patch.object(main, "load_channels", return_value=chans):
+        due = lambda q: [c["id"] for c in main._due(q, now, False)[0]]
+        assert due(ok * 4 + low) == ["k"]                       # 4 yayınlanan + 1 düşük: bir video daha üret
+        assert due(ok * 5) == []                                # 5 yayınlanabilir video: gün tamam
+        assert due(ok * 5 + low) == []
+        assert due(ok * 3 + low * 2) == ["k"]
+        assert due(ok * 3 + low * (2 + main.LOW_EXTRA)) == []   # telafi sınırı: sonsuz deneme yok
+        assert due(ok * 4 + [dict(channel="k", day=day, status="published", low=True)]) == []   # elle onaylanan düşük video sayılır
+
+
 def test_primitive_3d_scenes_detected():
     from fabrika import ideas
     sc = [{"type": "hook", "objects": [{"k": "planet", "preset": "earth"}]},
