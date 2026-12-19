@@ -5,7 +5,7 @@ def test_english_channel_config():
     chans = M.load_channels()
     en = next(c for c in chans if c["id"] == "promptlab_en")
     assert chans[0]["id"] == "demiryolu_tr"                       # ana kanal ilk sırada kalmalı (performans verisi ona ait)
-    assert en["language"] == "en" and en["platforms"]["youtube"]["account"] == "facts_yt" and en["auto_publish"] is False
+    assert en["language"] == "en" and en["platforms"]["youtube"]["account"] == "facts_yt" and en["auto_publish"] is True      # 19 Ara: Serhat otomatik yayını açtı
     assert M.belgesel_due(en, 0) and en["generate_hour"] > chans[0]["generate_hour"]
 
 

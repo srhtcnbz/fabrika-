@@ -2,7 +2,7 @@
 title: Kanal yapısı: seriler ve iki kaynak (Fabrika + Grokbot)
 type: subsystem
 created: 2026-11-22
-updated: 2026-11-29
+updated: 2026-12-19
 sources:
   - code: fabrika/series.py
   - code: channels.yaml
@@ -54,7 +54,8 @@ Her aday `min_age_h` (48) saat yayında kalınca Telegram raporunda puanla (izle
 ## İkinci kanal: PromptLab Facts (İngilizce, 13 Ara)
 
 `channels.yaml` → `promptlab_en`, YouTube hesabı `facts_yt`. Günde 2 video, üretim TR 16:00'dan sonra, yayın 18:00 ve 20:00,
-sinematik belgesel, ilk videolar onaylı (`auto_publish: false`). Yetki: `youtube-auth.yml` `account=facts_yt`; token şifreli depoda
+sinematik belgesel. İlk videolar onaylıydı; 19 Ara'da Serhat otomatik yayını açtı (`auto_publish: true`): onay bekleyen videolar 3 gün sonra
+bakılmadan siliniyordu (`main._expire_pending`). `main.publish` bekleyen ve `min_score`'u geçen videoları da yayına alır; günde en fazla slot sayısı kadar (2) çıkar. Yetki: `youtube-auth.yml` `account=facts_yt`; token şifreli depoda
 (`meta["yt_refresh"]["facts_yt"]`), secret yok.
 
 > ⚠️ Ana (Türkçe) kanal `channels.yaml` içinde İLK sırada kalmalı: performans verisi, budama, vitrin ve önizleme `load_channels()[0]` kullanır.
