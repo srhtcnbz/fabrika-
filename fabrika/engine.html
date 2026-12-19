@@ -727,10 +727,13 @@ function cineCamera(sc, u, iw, ih) {
     zoom = .115 + .035 * e; x = (path === 'track' ? 1 : -1) * .098 * (1 - 2 * e); y = .018 * Math.sin(Math.PI * e);
   }
   if (path === 'rise') { zoom = .125 + .025 * e; x = 0; y = .096 * (2 * e - 1) }
-  const s = Math.max(W / iw, H / ih) * (1.005 + a * zoom), w = iw * s, h = ih * s;
+  const s = Math.max(W / iw, H / ih) * (1.005 + a * zoom + cineOpen(sc, u)), w = iw * s, h = ih * s;
   const dx = (w - W) / 2, dy = (h - H) / 2;
   return [-dx + clamp(x * W * a / 2, -dx, dx), -dy + clamp(y * H * a / 2, -dy, dy), w, h];
 }
+// açılış itmesi (19 Ara A/B testi, sahne.acilis === 'hizli'; yalnız videonun ilk çekimine verilir): ilk 0,7 sn'de yakından hızla açılır, sonra çekimin
+// kendi sakin hareketine oturur. Belgesel videoların ilk saniye hareketi 1,1-3,2 ölçülüyordu (eşik 8). u >= 0,7'de sıfır: çapraz geçişte zıplama olmaz.
+function cineOpen(sc, u) { const k = sc.acilis === 'hizli' ? clamp(1 - u / .7) : 0; return .22 * k * k * k }
 function cineShot(sc, u, alpha) {
   const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src] || ILL[sc.bg_src]; if (!im) return false;
   if (sc.cine_path) {
@@ -740,7 +743,7 @@ function cineShot(sc, u, alpha) {
     ctx.restore(); return true;
   }
   const e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in', amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
-  const s = Math.max(W / im.width, H / im.height) * (z + .02), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
+  const s = Math.max(W / im.width, H / im.height) * (z + .02 + cineOpen(sc, u)), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
   const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
   ctx.save(); ctx.globalAlpha = alpha;
   if (sc.gecmis) {   // anlatılan geçmiş: sepya, hafif kontrast, kare kare ışık titremesi ve görüntü kayması (eski projeksiyon)

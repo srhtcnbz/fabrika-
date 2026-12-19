@@ -2,7 +2,7 @@
 title: Sinematik belgesel modu ve stok video (Pexels)
 type: subsystem
 created: 2026-12-09
-updated: 2026-12-15
+updated: 2026-12-19
 sources:
   - code: fabrika/stock.py
   - code: brands/tema_belgesel.json
@@ -14,7 +14,10 @@ sources:
   - code: tests/test_stock.py
   - code: tests/test_sinema.py
   - code: tests/test_en_kanal.py
-verified_at: b5d969c
+  - code: fabrika/belgesel.py
+  - code: fabrika/video.py
+  - code: tests/test_acilis_testi.py
+verified_at: 85dbc55
 ---
 
 # Sinematik belgesel modu
@@ -57,6 +60,28 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > ⚠️ Bölüm başlığı (`cineTag`) metni `UP()` ile, videonun diliyle (`S.lang`) büyütür. Türkçe kural sabitken İngilizce kanalın
 > başlıkları "RİSES", "ANTARCTİCA" diye noktalı İ ile çiziliyordu (14 Ara'da üretilen İngilizce videolar böyle). Motorda yeni bir büyük harf
 > dönüşümü gerekirse `toLocaleUpperCase('tr')` yazma, `UP()` kullan. Test: `tests/test_en_kanal.py` (node ile gerçek işlevi çalıştırır).
+
+## Açılış A/B testi (19 Ara)
+
+Belgesel videoların render günlüklerinde ilk saniye hareketi hep 1,1-3,2 (12-18 Ara, 45 render; eşik 8, sinema modunda yalnız uyarı): ilk çekim
+gerçek çekim de olsa yapay zekâ görseli de olsa video neredeyse duran bir kareyle açılıyor. Önceki tarzda kanca ilk 0,6 sn'de hızla geri çekiliyordu
+("görsel kancada takılan oranı düşmüştü", `engine.html` `sIllus`); bu hareket sinema moduna taşınmamıştı. Geçilmeyen oran belgeselde ~%25, önceki tarzda ~%31 ([[kanal-analizi]]).
+
+- `channels.yaml` `acilis_test: true` (yalnız Türkçe kanal): `belgesel.opening_mode` belgesel videoları sırayla `hizli` / `sakin` koluna koyar
+  (kanalın kuyruktaki video sayısının tekliği; günde 5 video olduğu için her yayın saati iki kola da düşer). Kol kuyruk kaydına `acilis` diye yazılır.
+- `hizli` kolda `belgesel.apply_opening` render'dan hemen önce ilk sahneye `acilis: "hizli"` yazar; motor (`cineOpen`) ilk çekimi %22 yakından başlatıp
+  0,7 sn'de çekimin kendi sakin yoluna oturtur. Yazı yerinde durur. Yerel ölçüm (aynı kareler, 10 fps YDIF): ilk yarım saniye 1,2 → 7,2-5,6; ilk saniye ortalaması 1,2 → 3,1; 0,7 sn'den sonrası birebir aynı.
+- Sonuç: günlük raporda ve `step=perf_table` çıktısında "🎬 Açılış testi (48 saat+)" satırı (`analytics.opening`; kol başına en az 3 doymuş video), `PERF` satırlarının son sütunu `açılış`.
+  Bakılacak ölçü geçilmeyen oran ve 900'ü geçen video sayısı. Kol başına ~10 video (yaklaşık 6 gün) dolmadan karar verme. Bitirmek: `acilis_test: false` (hepsi sakin).
+
+> ⚠️ `acilis` alanı sahneye render'dan hemen önce yazılır (`video._render_blueprint`). Öz denetim spec'i `validate` ile yeniden kurduğu için daha erken
+> yazılan sahne alanı kaybolur; yeniden denenen fikirde kol `main.generate` içindeki `ac` değişkeninden taşınır (yeni `idea` sözlüğü boş gelir).
+
+> ⚠️ `cineOpen` 0,7 sn'den sonra tam sıfır dönmeli: önceki çekim çapraz geçişte `cineShot(p, p.dur + u)` ile çizilir, sıfırlanmayan itme ilk karede zıplatır.
+> `tests/test_belgesel_kamera.py` `cineCamera` ile `cineShot` arasındaki kodu yalnız `clamp` ve `esin` tanımlıyken çalıştırır: `cineOpen` orada kalmalı, `eo`/`seg` kullanmamalı.
+
+> ⚠️ Motoru yerelde ölçerken spec'e `ritim: "sinema"` ver (`standartlar.motor_ayarlari`). Verilmezse kinetik katman açık kalır, yazı da kayar ve
+> ilk saniye hareketi 5 ölçülür; üretimdeki değer 1,2.
 
 ## Ölçüm
 

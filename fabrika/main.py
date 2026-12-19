@@ -171,6 +171,11 @@ def generate():
             try:
                 nom = mascot_off(ch, len([i for i in q if i["channel"] == ch["id"]]), today)
                 idea["no_mascot"] = nom
+                from . import belgesel as belgeselmod
+                ac = belgeselmod.opening_mode(ch, len([i for i in q if i["channel"] == ch["id"]]), cin)   # açılış A/B testi: sırayla hızlı / sakin
+                idea["acilis"] = ac
+                if ac:
+                    print("açılış testi kolu:", ac)
                 try:
                     clip = video.render(ch, idea)
                 except video.LowScore as low:                  # zayıf fikir: bir kez yeni fikirle dene
@@ -179,7 +184,7 @@ def generate():
                     retry_notes = notes + [f"Önceki deneme '{idea['title'][:50]}' {idea.get('score')}/10 aldı; zayıf yönler: {'; '.join(weak)}. Bunları yapma."]
                     idea = ideas.make_idea(ch, history=[i["title"] for i in q if i["channel"] == ch["id"]][-50:] + [idea["title"]],
                                            notes=retry_notes, best=meta.get("best"), scores=meta.get("scores"))
-                    idea.update(notes=notes, retried=True, no_mascot=nom)
+                    idea.update(notes=notes, retried=True, no_mascot=nom, acilis=ac)
                     _belgesel(idea, cin)
                     if haber:
                         idea = ai_haber.finish(idea, haber)
@@ -211,7 +216,7 @@ def generate():
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         fixes=idea.get("fixes", []), fact_fixes=idea.get("fact_fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
-                        theme=ideas.theme_of(ch), belgesel=cin, format=ideas.LAST_FORMAT[0], voice=_voice(),
+                        theme=ideas.theme_of(ch), belgesel=cin, acilis=idea.get("acilis"), format=ideas.LAST_FORMAT[0], voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         editorial_target=ideas.TARGET[0][0] if ch.get("editorial_cycle") and ideas.TARGET[0] else None,
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
@@ -555,12 +560,12 @@ def perf_table():
     Hangi seri/başlık kalıbı tutuyor, hiç dağıtılmayan videoların ortak yanı ne sorularına bakmak için (6 Ara)."""
     meta, q = storage.load_meta(), storage.load_queue()
     by = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")}
-    print("PERF|id|yayın(TR)|yaş_s|izlenme|ort%|ort_sn|takılan%|süre|öz_puan|seri|kalıp|başlık")
+    print("PERF|id|yayın(TR)|yaş_s|izlenme|ort%|ort_sn|takılan%|süre|öz_puan|seri|kalıp|başlık|açılış")
     for vid, p in sorted((meta.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
         it = by.get(vid, {})
         print("PERF|" + "|".join(str(x) for x in (
             vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
-            p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""))))
+            p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""), it.get("acilis") or "")))
     hist = meta.get("subs_hist") or {}
     print("PERF_SON abone:", hist[max(hist)] if hist else None, "| perf_at:", meta.get("perf_at"))   # 14 Ara: meta["subs"] diye alan yok, hep None yazıyordu
     from . import analytics

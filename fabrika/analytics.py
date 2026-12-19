@@ -89,7 +89,7 @@ def collect(account="demiryolu_yt"):
                          "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
                          "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika"),
-                         "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"])}
+                         "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"]), "acilis": it.get("acilis")}
     try:                                                   # zayıf videoları gizle (silme YOK: geri alınabilir; Serhat onayı 28 Kas)
         hidden = prune(yt, r.get("items", []))
         for vid in hidden:
@@ -202,6 +202,17 @@ def breakdown(perf):
     return keep(fmt), keep(slot)
 
 
+def opening(perf):
+    """19 Ara açılış A/B testi: 48 saatini dolduran videolar açılış koluna (hızlı / sakin) göre. Kol başına MIN_GROUP video dolmadan boş döner."""
+    arms = {}
+    for p in (perf or {}).values():
+        if p.get("age_h", 0) >= MATURE_H and p.get("acilis") in ("hizli", "sakin"):
+            arms.setdefault(p["acilis"], []).append(p)
+    if len(arms) < 2 or min(len(v) for v in arms.values()) < MIN_GROUP:
+        return {}
+    return {k: _group(arms[k]) for k in ("hizli", "sakin")}
+
+
 def breakdown_lines(perf):
     fmt, slot = breakdown(perf)
     cell = lambda g: (f"{g['n']} video, medyan {g['median']}, {g['seed']} tanesi 900+, {g['dead']} ölü"
@@ -211,6 +222,9 @@ def breakdown_lines(perf):
         out.append("🎬 Biçim (48 saat+): " + " | ".join(f"{k}: {cell(g)}" for k, g in fmt.items()))
     if len(slot) > 1:
         out.append("🕐 Yayın saati (48 saat+): " + " | ".join(f"{k:02d}: {cell(g)}" for k, g in slot.items()))
+    arms = opening(perf)
+    if arms:
+        out.append("🎬 Açılış testi (48 saat+): " + " | ".join(f"{'hızlı' if k == 'hizli' else 'sakin'}: {cell(g)}" for k, g in arms.items()))
     return out
 
 
