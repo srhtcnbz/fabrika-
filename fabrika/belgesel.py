@@ -51,6 +51,27 @@ def prepare_visuals(spec):
             scene.pop("stock", None)
 
 
+def opening_mode(ch, n, cin):
+    """Açılış A/B testi (19 Ara): kanalda acilis_test açıksa belgesel videolar sırayla 'hizli' / 'sakin' açılışla çıkar.
+    n = kanalın kuyruktaki video sayısı; günde 5 video olduğu için her yayın saati iki kola da düşer. Belgesel değilse None."""
+    if not cin or not ch.get("acilis_test"):
+        return None
+    return "hizli" if n % 2 == 0 else "sakin"
+
+
+def apply_opening(spec, mode):
+    """Render'dan hemen önce çağrılır (öz denetim spec'i yeniden kurduğu için daha erken yazılan alan kaybolur).
+    'hizli': motor ilk çekimi ilk 0,7 sn'de yakından açar (engine.html cineOpen). Yalnız sinema markasında."""
+    from . import standartlar
+    scenes = (spec or {}).get("scenes") or []
+    for sc in scenes:
+        sc.pop("acilis", None)
+    if mode == "hizli" and scenes and standartlar.sinema(spec):
+        scenes[0]["acilis"] = "hizli"
+        return True
+    return False
+
+
 def visual_prompt(spec, scene):
     text = scene.get("prompt", "")
     if not spec.get("story_locked"):

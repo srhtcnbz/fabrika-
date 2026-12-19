@@ -185,6 +185,8 @@ def _render_blueprint(ch, idea):
         except Exception as e:
             print(f"maskot ağız zarfı alınamadı ({type(e).__name__})")
     spec["mascot"] = ch["video"].get("mascot", True) and not idea.get("no_mascot")   # no_mascot: maskot A/B testi (main.mascot_off)
+    if belgesel.apply_opening(spec, idea.get("acilis")):                             # açılış A/B testi (belgesel.opening_mode)
+        print("açılış testi: hızlı açılış (ilk 0,7 sn yakından açılır)")
     from . import music, standartlar
     spec["ritim"] = "sinema" if standartlar.sinema(spec) else standartlar.ritim_sec(idea.get("ritim"), idea.get("series"))   # konuya göre tempo/geçiş/efekt profili
     spec["seed"] = idea.get("title", "")
