@@ -82,7 +82,7 @@ channels:
     publish_hours: []
     publish_slots: ["18:00", "20:00"]   # TR saati = ABD doğu yakası 10:00 ve 12:00
     slots_from: "2026-12-13"
-    auto_publish: false          # ilk videolar Telegram'da onay bekler; tarz oturunca true yapılır
+    auto_publish: true           # 19 Ara (Serhat): otomatik yayın açıldı. Onay bekleyen videolar 3 gün sonra bakılmadan siliniyordu; min_score altı yine yayınlanmaz
     platforms:
       youtube: { account: "facts_yt" }
     brand: tema_belgesel
