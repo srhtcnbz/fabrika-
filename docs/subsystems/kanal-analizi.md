@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-18
+updated: 2026-12-19
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -10,7 +10,8 @@ sources:
   - code: fabrika/yt_auth.py
   - code: tests/test_learning_signal.py
   - code: tests/test_breakdown.py
-verified_at: aa0f799
+  - code: tests/test_acilis_testi.py
+verified_at: 85dbc55
 ---
 
 # Kanal analizi
@@ -27,6 +28,7 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
 - `breakdown` / `breakdown_lines` (16 Ara): 48 saatini dolduran Fabrika videolarını biçime (belgesel / önceki tarz) ve Türkiye yayın saatine göre gruplar:
   medyan izlenme, 900'ü geçen, ölü (50 altı) ve dağıtılanlarda ortalama geçilmeyen oran. Günlük raporda "🎬 Biçim" ve "🕐 Yayın saati" satırları,
   `step=perf_table` çıktısında `PERF_KIYAS`. `collect` her videoya `belgesel` ve `pub_h` (YouTube yayın anının TR saati) yazar. 3 videodan küçük grup gösterilmez.
+- `opening` (19 Ara): açılış A/B testinin kolları (`acilis`: hizli / sakin), 48 saatini dolduran videolarda `_group` özeti; kol başına 3 video dolmadan satır çıkmaz. Ayrıntı [[sinema-belgesel]].
 - `pace_line`: `meta["subs_hist"]` içinden son 7 günün abone farkı, günlük hız ve sıradaki eşiğe (500, sonra 1000) bu hızla kaç gün kaldığı ("📈 Abone hızı").
 - Her kuyruk kaydı artık `theme`, `voice`, `format`, `published_at` taşır: hangi tema/ses/kalıbın tuttuğu ölçülebilir.
 
@@ -130,6 +132,29 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - Rakip rekorları (17 Ara taraması, TR): ilk 8'in 5'i Türk/Osmanlı tarihi ve savaş anısı, 6'sı 60 saniyeden uzun (64-178 sn). Bizim yayın planında (`channels.yaml` `editorial_cycle`)
   20 videonun 2'si tarih, hepsi ~30 sn. Senarist listeyi görüyor (`ideas.OUTLIER`) ama seriyi yayın planı belirliyor.
 - İngilizce kanal: yayınlanmış 1 video var (16 Ara), kuyruğun son 14 kaydında 3 video onay bekliyor. `collect` hâlâ yalnız `demiryolu_yt` için çalışıyor: İngilizce videoların izlenmesi ölçülmüyor.
+
+## 19 Ara ölçümü: son 3 gün geriledi, açılış A/B testi başladı
+
+`step=report` + `step=perf_table` (19 Ara 09:55 TR). Abone 52, 7 günde +10; 48 saatini dolduran 40 videoda 900'ü geçen 12, 1500'ü geçen yok, ölü 6, medyan 387.
+
+| | video | medyan | 900+ | 100-700 | ölü (50 altı) | geçilmeyen |
+|---|---|---|---|---|---|---|
+| 9-15 Ara | 27 | 446 | 10 | 12 | 3 | %26,1 |
+| 16-18 Ara (18 Ara videoları 14-21 saatlik) | 15 | 173 | 1 | 8 | 4 | %26,2 (yalnız 16 Ara) |
+
+- Günlük 900'ü geçen video: 12 Ara 2, 13 Ara 2, 14 Ara 1, 15 Ara 2, 16 Ara 1, 17 Ara 0 (38-45 saatte en iyisi 332), 18 Ara şimdilik 0 (633, 395, 28, 10, 5).
+  16 Ara'nın geçilmeyen oranı düşmedi (%26,2); düşen dağıtım. (unverified) Neden bilinmiyor: 13 Ara gecesi senaryo kuralları ve yayın planı değişti, 14 Ara'dan beri bütün başlıklar tek soru kalıbında.
+- 12 Ara'dan beri belgesel videolarda izlenme ile geçilmeyen oran korelasyonu +0,65 (23 video). %32 ve üstü 6 videonun 5'i ~1.000'e çıktı; %21'in altındaki 7 videonun 6'sı 310'un altında kaldı (istisna: %20,6 ile 908).
+- 18:30 slotu: 12-18 Ara'daki 7 videonun 3'ü 5 izlenmede kaldı (14, 17, 18 Ara); 14:30 ve 16:30 slotlarında aynı günlerde ölü video yok. 18 Ara'da 13:12 (10) ve 20:01 (28) de açılmadı.
+  Yükleme yolu bütün slotlarda aynı (`main.publish`, doğrudan herkese açık yükleme); günlüklerde fark yok. (unverified) Neden bilinmiyor. Slot saatleri Serhat'ın kararı.
+- 12-18 Ara'nın 45 belgesel render'ında ilk saniye hareketi 0,7-3,2 (tek istisna 13 Ara İngilizce, 9,3): açılışlar arasında fark olmadığı için geçilmeyen oranla ilişkisi geçmiş veriden ölçülemiyor.
+  Bu yüzden açılış A/B testi kuruldu ([[sinema-belgesel]]).
+- 18 Ara'da 5 Türkçe videonun 4'ünde öz denetim kanca sahnesinin gerçek çekimini "ilgisiz" diye silip yapay zekâ görseline çevirdi; video "gerçek stok çekim" diye başlıyor ama duran görselle açılıyor.
+- Cloudflare 429 yine günün 6. videosunda (16:00 TR, İngilizce) geldi: ilk fikir 4/10, kalite kapısı yeni fikir istedi, ikincisi 6/10.
+- Rakip rekorları (18 Ara taraması, TR ilk 8): 4'ü Türk/Osmanlı tarihi ve savaş anısı (Mustafa Kemal, Kore Savaşı, Yavuz, Osmanlı-Moğol), 5'i 60 saniyeden uzun (64-178 sn).
+  Bizim 16-18 Ara'nın 15 videosunda 1 tarih var, hepsi 28-36 sn. Belgesel isteminde liste "yalnız konu araştırması için" veriliyor (`ideas._documentary_direction`), seriyi yayın planı belirliyor.
+- İngilizce kanal: kuyruğun son 14 kaydında 4 video onay bekliyor (17 ve 18 Ara). `main._expire_pending` onay bekleyen videoyu 3 günden sonra reddedip siler: bakılmayan videolar
+  üretilip siliniyor. `collect` hâlâ yalnız `demiryolu_yt` için çalışıyor.
 
 ## Bilinen açıklar (15 Ara)
 
