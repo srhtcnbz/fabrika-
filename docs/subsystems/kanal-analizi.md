@@ -12,7 +12,7 @@ sources:
   - code: tests/test_breakdown.py
   - code: tests/test_acilis_testi.py
   - code: tests/test_diger_kanal.py
-verified_at: 4e02780
+verified_at: 810ab72
 ---
 
 # Kanal analizi
@@ -189,6 +189,10 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
   Bizim 19 Ara videoları: gökkuşağı, yağmur damlası, Antikythera, baloncuk, pusula; hepsi ~30 sn, 1 tarih, hayvan yok. Durum 18-19 Ara ile aynı: seriyi yayın planı belirliyor.
 - İngilizce kanal: 19 Ara 15:31'de bekleyen 5 video otomatik onaylandı; 20 Ara sabahı kuyruğun son 14 kaydında 4 video hâlâ "approved" (18 ve 19 Ara), yani yayın üretimin 2-3 gün gerisinden gidiyor
   (günde 2 slot, günde 2 üretim: fark kapanmaz). `publish` yayınladığında günlüğe satır yazmıyor; kaç videonun çıktığı bu tura kadar ölçülemiyordu. Bu turda ölçüm kuruldu (`collect_others`).
+
+- İngilizce kanalın ilk ölçümü (20 Ara 10:10 TR, PR #98 sonrası `step=report` + `step=perf_table`): 0 abone. 19 Ara'da 2 video yayınlandı: 18:01 "What if you never slept tonight?" 16 saatte 2 izlenme,
+  20:01 "What if all the bees vanished tomorrow?" 14 saatte 27 izlenme. 16 Ara videosu ("What if you sank to the ocean floor?") 86 saatte 51 izlenme, geçilmeyen %29,4.
+  Kanalda Fabrika'dan önce yüklenmiş 3 eski video da var (1-21 izlenme). Kuyrukta 5 video "approved" bekliyor. Yeni kanal henüz dağıtım almıyor; karşılaştırma için 48 saat+ video sayısı yetersiz.
 
 ## Bilinen açıklar (15 Ara)
 
