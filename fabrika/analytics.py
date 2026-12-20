@@ -66,10 +66,13 @@ def prune(yt, items, cfg=None, now=None):
     return [i for i, _, _ in out]
 
 
-def collect(account="demiryolu_yt"):
+def collect(account="demiryolu_yt", channel=None):
+    """channel verilirse (ana kanal dışındaki kanal, ör. promptlab_en) yalnız ölçer: kuyruktan o kanalın videoları eşlenir,
+    gizleme (prune) ve seri taraması YAPILMAZ (ikisi de ana kanalın ayarlarını ve Türkçe seri listesini kullanır)."""
     from googleapiclient.discovery import build
     q = storage.load_queue()
-    vids = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")}
+    vids = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")
+            and (channel is None or it.get("channel") == channel)}
     creds = _creds(account)
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
     # Kanaldaki TÜM videolar (Fabrika + diğer sistem): öğrenme ve konu tekrarını önleme ikisini de kapsasın
@@ -91,7 +94,7 @@ def collect(account="demiryolu_yt"):
                          "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika"),
                          "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"]), "acilis": it.get("acilis")}
     try:                                                   # zayıf videoları gizle (silme YOK: geri alınabilir; Serhat onayı 28 Kas)
-        hidden = prune(yt, r.get("items", []))
+        hidden = prune(yt, r.get("items", [])) if channel is None else []
         for vid in hidden:
             perf.pop(vid, None)
     except Exception as e:
@@ -101,7 +104,7 @@ def collect(account="demiryolu_yt"):
         from . import series as seriesmod
         sers = yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"][0].get("series", [])
         meta = storage.load_meta()
-        added = seriesmod.sweep(yt, meta, sers, [(k, p["title"]) for k, p in perf.items()])
+        added = seriesmod.sweep(yt, meta, sers, [(k, p["title"]) for k, p in perf.items()]) if channel is None else 0
         if added:
             print(f"seri listelerine {added} video eklendi")
     except Exception as e:
@@ -244,6 +247,59 @@ def pace_line(hist, targets=(500, 1000)):
     return f"📈 Abone hızı: {span} günde {now - ref[1]:+d} ({rate:.1f}/gün), şimdi {now}{eta}"
 
 
+def other_channels(chans=None):
+    """Ana (ilk) kanal dışındaki, YouTube hesabı tanımlı kanallar: [(kanal kimliği, hesap)]."""
+    if chans is None:
+        import yaml
+        chans = yaml.safe_load(open("channels.yaml", encoding="utf-8"))["channels"]
+    out = []
+    for ch in chans[1:]:
+        acct = ((ch.get("platforms") or {}).get("youtube") or {}).get("account")
+        if acct:
+            out.append((ch["id"], acct))
+    return out
+
+
+def collect_others(meta, today, chans=None, fetch=None):
+    """20 Ara: ana kanal dışındaki kanalların (PromptLab Facts) izlenme ve abone verisi meta["perf_other"][kanal] altına yazılır.
+    14 Ara'dan beri İngilizce kanal hiç ölçülmüyordu; 19 Ara'da otomatik yayın açıldı. Bir kanalın hatası ötekileri ve ana raporu durdurmaz.
+    Yayınlanmış videosu olmayan kanalın eski kaydına dokunulmaz. Dönen: verisi yenilenen kanal kimlikleri."""
+    done = []
+    for cid, acct in other_channels(chans):
+        try:
+            got = (fetch or collect)(acct, cid)
+        except Exception as e:
+            print(f"{cid}: veri alınamadı ({type(e).__name__}: {str(e)[:160]})")
+            continue
+        if not got:
+            print(f"{cid}: kanalda video yok")
+            continue
+        perf, subs = got
+        o = meta.setdefault("perf_other", {}).setdefault(cid, {})
+        hist = o.get("subs_hist") or {}
+        hist[today] = subs
+        o.update(perf=perf, subs=subs, at=today, subs_hist=dict(sorted(hist.items())[-60:]))
+        done.append(cid)
+    return done
+
+
+def other_lines(meta, top=3):
+    """Öteki kanalların rapor satırları: abone, video sayısı, toplam izlenme, dağıtım özeti ve en çok izlenen `top` video."""
+    out = []
+    for cid, o in sorted((meta.get("perf_other") or {}).items()):
+        perf = o.get("perf") or {}
+        if not perf:
+            continue
+        out.append(f"🌍 {cid}: {o.get('subs', 0)} abone, {len(perf)} video, toplam {sum(p.get('views', 0) for p in perf.values())} izlenme")
+        dist = distribution_line(perf)
+        if dist:
+            out.append("   " + dist)
+        for p in sorted(perf.values(), key=lambda p: -p.get("views", 0))[:top]:
+            out.append(f"   • {p.get('views', 0)} izl. ({p.get('age_h', 0)} sa)"
+                       + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "") + f" - {p.get('title', '')[:45]}")
+    return out
+
+
 def prompt_block(meta):
     """Fikir istemine eklenecek gerçek performans özeti. Doymuş (48 saat+) videolar toplam izlenme ve geçilmeyen orana göre sıralanır;
     hiç dağıtılmayanlar kötü örnek sayılmaz. Yeterli doymuş video yoksa en az 24 saatlik videolara düşer."""
@@ -319,6 +375,10 @@ def run(force=False):
     hist = meta.setdefault("subs_hist", {})
     hist[today] = subs
     meta["subs_hist"] = dict(sorted(hist.items())[-60:])
+    try:                                                # öteki kanallar (PromptLab Facts): yalnız ölçüm, ana raporu durdurmaz
+        collect_others(meta, today)
+    except Exception as e:
+        print(f"öteki kanallar atlandı ({type(e).__name__}: {str(e)[:160]})")
     storage.save_meta(meta)
     prev = [v for k, v in sorted(hist.items()) if k < today]
     rows = sorted(perf.values(), key=lambda p: -p["per_day"])
@@ -368,4 +428,8 @@ def run(force=False):
     if not any(p.get("avg_pct") for p in perf.values()):
         lines.append("\nℹ️ İzlenme oranlarını (videonun ne kadarının izlendiği) göremiyorum. YouTube bağlantısını /youtube ile yenileyince "
                      "analiz izni de istenecek; ver ki sistem neyin tuttuğunu daha iyi öğrensin.")
+    ol = other_lines(meta)
+    if ol:                                              # rapor 3900 karakterde kesilir: öteki kanal özeti sona değil, seri tablosundan önceye
+        i = next((k for k, l in enumerate(lines) if l.startswith("\n📚")), len(lines))
+        lines[i:i] = [""] + ol
     notify.info("\n".join(lines)[:3900])
