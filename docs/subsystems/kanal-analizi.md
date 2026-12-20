@@ -12,7 +12,7 @@ sources:
   - code: tests/test_breakdown.py
   - code: tests/test_acilis_testi.py
   - code: tests/test_diger_kanal.py
-verified_at: 85dbc55
+verified_at: 4e02780
 ---
 
 # Kanal analizi
