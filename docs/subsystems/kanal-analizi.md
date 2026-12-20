@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-19
+updated: 2026-12-20
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -11,6 +11,7 @@ sources:
   - code: tests/test_learning_signal.py
   - code: tests/test_breakdown.py
   - code: tests/test_acilis_testi.py
+  - code: tests/test_diger_kanal.py
 verified_at: 85dbc55
 ---
 
@@ -31,6 +32,15 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
 - `opening` (19 Ara): açılış A/B testinin kolları (`acilis`: hizli / sakin), 48 saatini dolduran videolarda `_group` özeti; kol başına 3 video dolmadan satır çıkmaz. Ayrıntı [[sinema-belgesel]].
 - `pace_line`: `meta["subs_hist"]` içinden son 7 günün abone farkı, günlük hız ve sıradaki eşiğe (500, sonra 1000) bu hızla kaç gün kaldığı ("📈 Abone hızı").
 - Her kuyruk kaydı artık `theme`, `voice`, `format`, `published_at` taşır: hangi tema/ses/kalıbın tuttuğu ölçülebilir.
+- `collect_others` / `other_lines` (20 Ara): ana kanal dışındaki, YouTube hesabı tanımlı kanallar (şu an `promptlab_en` → `facts_yt`) aynı `collect` ile
+  ölçülür ve `meta["perf_other"][kanal]` altına yazılır (`perf`, `subs`, `subs_hist`, `at`). Günlük raporda "🌍 promptlab_en" satırları (abone, video sayısı,
+  toplam izlenme, dağıtım özeti, en çok izlenen 3 video), `step=perf_table` çıktısında `PERF_DIGER` ve `PERF_DIGER_OZET` satırları.
+  Senariste henüz verilmez (`ideas.PERF` yalnız ana kanal); İngilizce kanalda 48 saatini dolduran video birikince bağlanabilir.
+
+> ⚠️ `collect(account, channel)` öteki kanalda gizleme (`prune`) ve seri taraması (`sweep`) YAPMAZ: ikisi de `channels.yaml` içindeki ilk kanalın
+> ayarını ve Türkçe seri listesini kullanır; koşulsuz çalışırsa İngilizce kanalda Türkçe adlı oynatma listeleri açar. Öteki kanal için yeni bir
+> yan etki eklerken `channel is None` koşulunu koru. Öteki kanalın verisi `meta["perf"]`e karışmamalı: senaristin "ne tuttu" listesi, seri seçimi
+> ve budama oradan okur.
 
 > ⚠️ Videoları günlük izlenmeyle (`per_day`) sıralama: Shorts izlenmesi ilk 1-2 günde doyuyor (14 Ara, 27 video: izlenme ile yaş korelasyonu -0,11),
 > bu yüzden günlük izlenme yalnız videonun yaşını ölçer. 14 Ara'ya kadar senariste "en iyi" diye hep dünkü videolar, "en kötü" diye
@@ -155,6 +165,30 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
   Bizim 16-18 Ara'nın 15 videosunda 1 tarih var, hepsi 28-36 sn. Belgesel isteminde liste "yalnız konu araştırması için" veriliyor (`ideas._documentary_direction`), seriyi yayın planı belirliyor.
 - İngilizce kanal: kuyruğun son 14 kaydında 4 video onay bekliyor (17 ve 18 Ara). `main._expire_pending` onay bekleyen videoyu 3 günden sonra reddedip siler: bakılmayan videolar
   üretilip siliniyor. `collect` hâlâ yalnız `demiryolu_yt` için çalışıyor.
+
+## 20 Ara ölçümü: düşüş sürüyor, İngilizce kanal ölçüme alındı
+
+`step=report` + `step=perf_table` (20 Ara 09:55 TR). Abone 55, 7 günde +11; 48 saatini dolduran 40 videoda 900'ü geçen 11, 1500'ü geçen yok, ölü 4, medyan 339.
+
+| gün | izlenmeler (yayın sırasıyla) | 900+ | ölü |
+|---|---|---|---|
+| 15 Ara | 305, 125, 1.002, 196, 999 | 2 | 0 |
+| 16 Ara | 982, 461, 164, 306, 261 | 1 | 0 |
+| 17 Ara (62-69 saatlik) | 87, 339, 197, 5, 71 | 0 | 1 |
+| 18 Ara (38-45 saatlik) | 11, 841, 454, 11, 411 | 0 | 2 |
+| 19 Ara (14-21 saatlik) | 261, 109, 187, 17, 75 | - | - |
+
+- 17 Ara'da geçilmeyen oranı %33 üstü olan iki video (%33,5 → 197, %33,7 → 339) 900'e çıkmadı; 12-16 Ara'da %32 ve üstü 6 videonun 5'i ~1.000'e çıkıyordu.
+  Yani son üç günde düşen açılış değil, YouTube'un ilk dağıtımı. (unverified) Neden bilinmiyor.
+- 18:30 slotu: 14, 17, 18 Ara videoları 5-11 izlenmede kaldı, 19 Ara videosu 15 saatte 17. 13:00 slotunda 18 Ara videosu 11. Aynı günlerin 14:30, 16:30 ve 20:00 videoları dağıtıldı.
+  `collect` `videos.list` çağrısında `status` parçasını istiyor ama kaydetmiyor: ölü videoların yükleme durumu (`uploadStatus`, `privacyStatus`, `rejectionReason`) ve süresi hiç ölçülmedi.
+- Açılış A/B testi: ilk gün 19 Ara, kollar sakin 3 / hızlı 2 video; hiçbiri 48 saatini doldurmadı, satır henüz çıkmıyor.
+- 19 Ara üretimi: Türkçe 5 üretildi, 5 yayınlandı (öz puan 6, 6, 8, 6, 7). 5 videonun 4'ünde öz denetim yine gerçek çekimi silip yapay zekâ görseline çevirdi (18 Ara'daki gibi).
+  4. videoda ilk fikir 5/10 aldı, kalite kapısı yenisini istedi. Cloudflare 429 görülmedi. İngilizce 2 üretildi (6 ve 7 puan); ilkinde stok seçimi JSON hatasıyla ilk adaylara düştü.
+- Rakip rekorları (19 Ara taraması, TR ilk 8): 3 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydunuz" (20-28 sn), 1 "neden eğri" (45 sn); 4'ü 58 saniyeden uzun.
+  Bizim 19 Ara videoları: gökkuşağı, yağmur damlası, Antikythera, baloncuk, pusula; hepsi ~30 sn, 1 tarih, hayvan yok. Durum 18-19 Ara ile aynı: seriyi yayın planı belirliyor.
+- İngilizce kanal: 19 Ara 15:31'de bekleyen 5 video otomatik onaylandı; 20 Ara sabahı kuyruğun son 14 kaydında 4 video hâlâ "approved" (18 ve 19 Ara), yani yayın üretimin 2-3 gün gerisinden gidiyor
+  (günde 2 slot, günde 2 üretim: fark kapanmaz). `publish` yayınladığında günlüğe satır yazmıyor; kaç videonun çıktığı bu tura kadar ölçülemiyordu. Bu turda ölçüm kuruldu (`collect_others`).
 
 ## Bilinen açıklar (15 Ara)
 

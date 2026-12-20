@@ -572,6 +572,13 @@ def perf_table():
     print("PERF_OZET", analytics.distribution_line(meta.get("perf")))
     for line in filter(None, analytics.breakdown_lines(meta.get("perf")) + [analytics.pace_line(hist)]):     # 16 Ara: biçim, yayın saati, abone hızı
         print("PERF_KIYAS", line)
+    for cid, o in sorted((meta.get("perf_other") or {}).items()):                                            # 20 Ara: öteki kanallar (PromptLab Facts)
+        print("PERF_DIGER|kanal|id|yayın(TR)|yaş_s|izlenme|ort%|takılan%|öz_puan|kalıp|başlık")
+        for vid, p in sorted((o.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
+            it = by.get(vid, {})
+            print("PERF_DIGER|" + "|".join(str(x) for x in (cid, vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""),
+                                                           p.get("avg_pct", ""), p.get("engaged_pct", ""), it.get("score", ""), p.get("format", ""), p.get("title", ""))))
+        print("PERF_DIGER_OZET", cid, "| abone:", o.get("subs"), "| veri:", o.get("at"), "|", analytics.distribution_line(o.get("perf")))
     print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")
     for it in q[-14:]:
         print("KUYRUK|" + "|".join(str(x) for x in (it.get("day"), it.get("status"), it.get("score"), it.get("low", ""), it.get("series"), it.get("format"),
