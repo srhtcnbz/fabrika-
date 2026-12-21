@@ -565,13 +565,15 @@ def perf_table():
         it = by.get(vid, {})
         print("PERF|" + "|".join(str(x) for x in (
             vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
-            p.get("engaged_pct", ""), it.get("duration", p.get("duration", "")), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""), it.get("acilis") or "")))
+            p.get("engaged_pct", ""), p.get("dur", ""), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""), it.get("acilis") or "")))
     hist = meta.get("subs_hist") or {}
     print("PERF_SON abone:", hist[max(hist)] if hist else None, "| perf_at:", meta.get("perf_at"))   # 14 Ara: meta["subs"] diye alan yok, hep None yazıyordu
     from . import analytics
     print("PERF_OZET", analytics.distribution_line(meta.get("perf")))
     for line in filter(None, analytics.breakdown_lines(meta.get("perf")) + [analytics.pace_line(hist)]):     # 16 Ara: biçim, yayın saati, abone hızı
         print("PERF_KIYAS", line)
+    for line in analytics.tech_lines(meta.get("perf")):                                                      # 21 Ara: ölü videoların YouTube tarafındaki teknik durumu
+        print("PERF_TEKNIK", line)
     for cid, o in sorted((meta.get("perf_other") or {}).items()):                                            # 20 Ara: öteki kanallar (PromptLab Facts)
         print("PERF_DIGER|kanal|id|yayın(TR)|yaş_s|izlenme|ort%|takılan%|öz_puan|kalıp|başlık")
         for vid, p in sorted((o.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
@@ -579,6 +581,8 @@ def perf_table():
             print("PERF_DIGER|" + "|".join(str(x) for x in (cid, vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""),
                                                            p.get("avg_pct", ""), p.get("engaged_pct", ""), it.get("score", ""), p.get("format", ""), p.get("title", ""))))
         print("PERF_DIGER_OZET", cid, "| abone:", o.get("subs"), "| veri:", o.get("at"), "|", analytics.distribution_line(o.get("perf")))
+        for line in analytics.tech_lines(o.get("perf")):
+            print("PERF_DIGER_TEKNIK", cid, line)
     print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")
     for it in q[-14:]:
         print("KUYRUK|" + "|".join(str(x) for x in (it.get("day"), it.get("status"), it.get("score"), it.get("low", ""), it.get("series"), it.get("format"),

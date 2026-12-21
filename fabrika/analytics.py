@@ -28,6 +28,59 @@ def _tr_hour(pub):
     return (dt.datetime.fromisoformat(pub.replace("Z", "+00:00")) + dt.timedelta(hours=3)).hour
 
 
+def _iso_sec(d):
+    """YouTube süre biçimi (ISO 8601, ör. PT29S, PT1M2S) -> saniye; okunamazsa None."""
+    import re
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", d or "")
+    if not m or not any(m.groups()):
+        return None
+    dd, h, mi, sec = (int(x or 0) for x in m.groups())
+    return dd * 86400 + h * 3600 + mi * 60 + sec
+
+
+def tech(v):
+    """21 Ara: bir videonun YouTube tarafındaki teknik durumu (videos.list status + contentDetails). Dönen: (süre sn, işaretler).
+    İşaret = dağıtımı kesebilecek, YouTube'un kendi bildirdiği durum: yükleme işlenmedi/reddedildi, herkese açık değil, çocuklara özel,
+    bölge engeli (telif talebi böyle görünür), yaş kısıtı, SD çözünürlük. Temiz videoda işaret listesi boştur."""
+    st, cd = v.get("status") or {}, v.get("contentDetails") or {}
+    flags = []
+    up = st.get("uploadStatus")
+    if up and up != "processed":
+        flags.append("yükleme: " + up + (f" ({st.get('rejectionReason') or st.get('failureReason')})" if st.get("rejectionReason") or st.get("failureReason") else ""))
+    if st.get("privacyStatus") and st["privacyStatus"] != "public":
+        flags.append("gizlilik: " + st["privacyStatus"])
+    if st.get("madeForKids"):
+        flags.append("çocuklara özel")
+    rr = cd.get("regionRestriction") or {}
+    if rr.get("blocked"):
+        flags.append(f"{len(rr['blocked'])} ülkede engelli")
+    if "allowed" in rr:
+        flags.append(f"yalnız {len(rr['allowed'])} ülkede açık")
+    if (cd.get("contentRating") or {}).get("ytRating"):
+        flags.append("yaş kısıtı")
+    if cd.get("definition") == "sd":
+        flags.append("SD çözünürlük")
+    return _iso_sec(cd.get("duration")), flags
+
+
+def tech_lines(perf):
+    """Ölü videoların (48 saat+, 50 izlenme altı) teknik durumu dağıtılanlardan farklı mı? İlk satır özet; sonrakiler işaretli videolar (her yaştan).
+    Yalnız ölçer. Süre verisi olmayan (bu ölçümden önce toplanmış) kayıtlar sayılmaz."""
+    ps = [p for p in (perf or {}).values() if p.get("dur") is not None]
+    if not ps:
+        return []
+    med = lambda xs: sorted(xs)[len(xs) // 2] if xs else None
+    old = [p for p in ps if p.get("age_h", 0) >= MATURE_H and p.get("source", "fabrika") == "fabrika"]
+    dead, live = [p for p in old if p.get("views", 0) < DEAD_VIEWS], [p for p in old if p.get("views", 0) >= DEAD_VIEWS]
+    flagged = [p for p in ps if p.get("tech")]
+    head = (f"🔧 Teknik durum: ölü {len(dead)} videonun {sum(1 for p in dead if p.get('tech'))} tanesinde, dağıtılan {len(live)} videonun "
+            f"{sum(1 for p in live if p.get('tech'))} tanesinde YouTube işareti var")
+    if dead and live:
+        head += f"; süre medyanı ölü {med([p['dur'] for p in dead])} sn / dağıtılan {med([p['dur'] for p in live])} sn"
+    return [head] + [f"   • {p.get('views', 0)} izl. ({p.get('age_h', 0)} sa) {', '.join(p['tech'])} - {p.get('title', '')[:45]}"
+                     for p in sorted(flagged, key=lambda p: p.get("age_h", 0))[:8]]
+
+
 def _is_belgesel(it):
     return bool(it.get("belgesel") or it.get("theme") == "tema_belgesel" or (it.get("spec") or {}).get("brand_id") == "tema_belgesel")
 
@@ -82,7 +135,7 @@ def collect(account="demiryolu_yt", channel=None):
     if not ids:
         return None
     perf = {}
-    r = yt.videos().list(part="statistics,snippet,status", id=",".join(ids)).execute()
+    r = yt.videos().list(part="statistics,snippet,status,contentDetails", id=",".join(ids)).execute()   # 21 Ara: contentDetails (süre, bölge engeli); videos.list parça sayısından bağımsız 1 birim
     for v in r.get("items", []):
         st, it = v.get("statistics", {}), vids.get(v["id"], {"source": "diğer"})
         age = _age_h(v["snippet"]["publishedAt"])
@@ -93,6 +146,11 @@ def collect(account="demiryolu_yt", channel=None):
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
                          "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika"),
                          "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"]), "acilis": it.get("acilis")}
+        dur, flags = tech(v)
+        if dur is not None:
+            perf[v["id"]]["dur"] = dur
+        if flags:
+            perf[v["id"]]["tech"] = flags
     try:                                                   # zayıf videoları gizle (silme YOK: geri alınabilir; Serhat onayı 28 Kas)
         hidden = prune(yt, r.get("items", [])) if channel is None else []
         for vid in hidden:
@@ -391,6 +449,9 @@ def run(force=False):
     if dist:
         lines.append("🚦 Dağıtım: " + dist)
     lines += breakdown_lines(perf)
+    tl = tech_lines(perf)
+    if len(tl) > 1:                                     # 21 Ara: rapora yalnız işaretli video varsa girer (temiz günlerde yer tutmasın); özet her zaman perf_table'da
+        lines += tl
     pace = pace_line(meta["subs_hist"])
     if pace:
         lines.append(pace)
