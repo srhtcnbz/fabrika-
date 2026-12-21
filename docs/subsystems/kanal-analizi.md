@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-20
+updated: 2026-12-21
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -12,7 +12,8 @@ sources:
   - code: tests/test_breakdown.py
   - code: tests/test_acilis_testi.py
   - code: tests/test_diger_kanal.py
-verified_at: 810ab72
+  - code: tests/test_teknik.py
+verified_at: f0fea80
 ---
 
 # Kanal analizi
@@ -36,6 +37,11 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
   ölçülür ve `meta["perf_other"][kanal]` altına yazılır (`perf`, `subs`, `subs_hist`, `at`). Günlük raporda "🌍 promptlab_en" satırları (abone, video sayısı,
   toplam izlenme, dağıtım özeti, en çok izlenen 3 video), `step=perf_table` çıktısında `PERF_DIGER` ve `PERF_DIGER_OZET` satırları.
   Senariste henüz verilmez (`ideas.PERF` yalnız ana kanal); İngilizce kanalda 48 saatini dolduran video birikince bağlanabilir.
+
+- `tech` / `tech_lines` (21 Ara): `collect` her videoya süreyi (`dur`, sn) ve YouTube'un kendi bildirdiği işaretleri (`tech`: yükleme işlenmedi/reddedildi,
+  herkese açık değil, çocuklara özel, bölge engeli, yaş kısıtı, SD) yazar; `videos.list` bunun için `contentDetails` parçasını da ister (kota aynı, 1 birim).
+  `step=perf_table` çıktısında `PERF_TEKNIK` (ölü ve dağıtılan videolarda işaret sayısı, süre medyanları) ve dolu `süre` sütunu; günlük rapora yalnız işaretli video varsa girer.
+  İşaret yok = API'nin gösterdiği bir engel yok demek; (unverified) telif talebi ya da YouTube'un iç değerlendirmesi burada görünmeyebilir.
 
 > ⚠️ `collect(account, channel)` öteki kanalda gizleme (`prune`) ve seri taraması (`sweep`) YAPMAZ: ikisi de `channels.yaml` içindeki ilk kanalın
 > ayarını ve Türkçe seri listesini kullanır; koşulsuz çalışırsa İngilizce kanalda Türkçe adlı oynatma listeleri açar. Öteki kanal için yeni bir
@@ -193,6 +199,39 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - İngilizce kanalın ilk ölçümü (20 Ara 10:10 TR, PR #98 sonrası `step=report` + `step=perf_table`): 0 abone. 19 Ara'da 2 video yayınlandı: 18:01 "What if you never slept tonight?" 16 saatte 2 izlenme,
   20:01 "What if all the bees vanished tomorrow?" 14 saatte 27 izlenme. 16 Ara videosu ("What if you sank to the ocean floor?") 86 saatte 51 izlenme, geçilmeyen %29,4.
   Kanalda Fabrika'dan önce yüklenmiş 3 eski video da var (1-21 izlenme). Kuyrukta 5 video "approved" bekliyor. Yeni kanal henüz dağıtım almıyor; karşılaştırma için 48 saat+ video sayısı yetersiz.
+
+## 21 Ara ölçümü: ölü videolar teknik olarak temiz, öz puan izlenmeyi öngörmüyor
+
+`step=report` + `step=perf_table` (21 Ara 09:50 ve 10:25 TR). Abone 57 (dün 55), 7 günde +11; 48 saatini dolduran 40 videoda 900'ü geçen 10, 1500'ü geçen yok, ölü 5, medyan 306.
+
+| | video | medyan | 900+ | 100-700 | ölü (50 altı) | geçilmeyen |
+|---|---|---|---|---|---|---|
+| 12-17 Ara | 30 | 284 | 8 | 16 | 3 | %26,6 |
+| 18-20 Ara (20 Ara videoları 14-21 saatlik) | 15 | 190 | 2 | 7 | 3 | %28,5 (yalnız 18 Ara) |
+
+| gün | izlenmeler (yayın sırasıyla) |
+|---|---|
+| 18 Ara (62-69 saatlik) | 11, 1.011, 474, 11, 484 |
+| 19 Ara (38-45 saatlik) | 445, 126, 190, 26, 82 |
+| 20 Ara (14-21 saatlik) | 561, 1.110, 73, 57, 302 |
+
+- **Teknik durum** (bu turda kurulan ölçüm, `PERF_TEKNIK`): ölü 5 videonun ve dağıtılan 32 videonun hiçbirinde YouTube işareti yok (yükleme "processed", herkese açık, bölge engeli ve
+  yaş kısıtı yok, HD); süre medyanı ölü 31 sn / dağıtılan 31 sn. Ölü videoların nedeni yükleme hatası, API'de görünen bir engel ya da süre değil.
+- **18:30 slotu**: 12 Ara'dan beri 9 videonun 5'i 60 izlenmenin altında (155, 948, 5, 196, 306, 5, 11, 26, 57; medyan 57). Aynı dönemde öteki slotların medyanı: 13:00 376, 14:30 417, 16:30 248, 20:00 302.
+  Tetikleme günlüklerinde fark yok: 18:31 yüklemesi her gün aynı `workflow_dispatch` çalışmasından çıkıyor, yedek `schedule` çalışmalarının saatiyle ölü günler örtüşmüyor.
+  (unverified) Neden bilinmiyor; saat mi, günün 4. yüklemesi olmak mı ayırt edilemiyor. Slot saatleri Serhat'ın kararı.
+- **Öz puan izlenmeyi öngörmüyor**: 48 saatini dolduran 37 Fabrika videosunda öz puan ile izlenme korelasyonu -0,04 (puan 5: 2 video, medyan ~1.000; 6: 19 video, 197; 7: 14 video, 393; 8: 2 video, 493).
+  Geçilmeyen oran ile izlenme +0,42 (32 video). 20 Ara'nın en çok izlenen videosu (1.110, 19 saatte; son 5 günün en iyisi) günün en düşük puanlısı (5/10) ve Cloudflare 429 alan videoydu.
+  Kalite kapısı (son 5'in en iyisinin 1 altı) 20 Ara'da ilk videonun fikrini 6/10 diye atıp yenisini üretti (yine 6/10). Kapıya dokunulmadı: görüntü kalitesi Serhat'ın ayrı bir isteği, örnek küçük.
+- "Ya Böyle Olsaydı?" 12 Ara'dan beri en az 38 saatlik 11 videoda medyan 164 (982, 1.002, 908 ilk günlerde; son altısı 340, 5, 11, 11, 126, 82) ve 5 ölü videonun 3'ü bu seride;
+  yayın planı 20 videonun 8'ini bu seriye veriyor. 20 Ara'da aynı seriden 1.110 ve 57 çıktı. (unverified, iki tepeli dağılım; seri mi slot mu ayrılamıyor: ölülerin ikisi 18:30'da.)
+- Açılış A/B testi: satır henüz çıkmıyor (kol başına 48 saat+ 3 video yok). Ham: 19 Ara sakin 445, 190, 82 / hızlı 126, 26; 20 Ara hızlı 561, 73, 302 / sakin 1.110, 57.
+  Render günlüklerinde ilk saniye hareketi hızlı kolda 2,7 / 2,6 / 5,0, sakin kolda 1,7 / 1,2.
+- 20 Ara üretimi: Türkçe 5 üretildi, 5 yayınlandı (öz puan 6, 5, 6, 7, 7). Cloudflare 429 günün 2. videosunda (13:30 TR) geldi, sonraki videolarda görülmedi. Bütün çalışmalar başarılı, takılan iş yok.
+- Rakip rekorları (20 Ara taraması, TR ilk 8): 3 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydunuz" (20-28 sn), 1 "neden eğri" (45 sn). Bizim 20 Ara videoları: Satürn halkası, buzullar,
+  altın, yıldırım, kedinin dili; hepsi 30-35 sn, tarih yok, 1 hayvan (302, 14 saatte). Durum aynı: seriyi yayın planı belirliyor, senarist listeyi yalnız konu araştırması için görüyor.
+- İngilizce kanal: 2 abone (dün 0). 20 Ara'da 2 video yayınlandı: 18:01 "What if we caught one hour of sunlight?" 16 saatte 70, 20:01 "What if a wave stood taller than a skyscraper?" 14 saatte 280
+  (kanalın şimdiye kadarki en iyisi). 19 Ara videoları 38-40 saatte 4 ve 56. Kuyrukta 4 video "approved" bekliyor (19 ve 20 Ara üretimi): yayın üretimin 2 gün gerisinden gidiyor.
 
 ## Bilinen açıklar (15 Ara)
 
