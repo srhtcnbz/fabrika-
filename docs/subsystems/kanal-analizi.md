@@ -233,6 +233,13 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - İngilizce kanal: 2 abone (dün 0). 20 Ara'da 2 video yayınlandı: 18:01 "What if we caught one hour of sunlight?" 16 saatte 70, 20:01 "What if a wave stood taller than a skyscraper?" 14 saatte 280
   (kanalın şimdiye kadarki en iyisi). 19 Ara videoları 38-40 saatte 4 ve 56. Kuyrukta 4 video "approved" bekliyor (19 ve 20 Ara üretimi): yayın üretimin 2 gün gerisinden gidiyor.
 
+## 21 Ara kararı: bir hafta günde 4 video
+
+Serhat onayladı (21 Ara 23:25 TR). Türkçe kanal 22 Ara'dan itibaren günde 4 video, slotlar 13:00 / 15:30 / 18:00 / 20:00 (`channels.yaml`; önce 5 video, 12:30-20:00).
+Dayanak: 12-20 Ara'da 50 izlenmenin altında kalan videoların hepsi, sonraki yükleme 1,5 saat (12 Ara'da 30 dk) içinde gelen videolardı; en az 2 saat tek kalan
+16:30 ve 20:00 videolarında ölü yok. 48 saat+ medyanlar: 13:00 221, 14:30 416, 16:30 250, 18:30 155 (3 ölü), 20:00 484. (unverified) Neden-sonuç değil: saat ile
+"sonraki yüklemeye yakınlık" ayrılamıyor. Ölçüt (~29 Ara): ölü video oranı, video başına medyan ve günlük toplam izlenme, 12-16 Ara ile karşılaştırılarak.
+
 ## Bilinen açıklar (15 Ara)
 
 - (18 Ara'da düzeltildi) `main._due` günlük kotayı ham sayıyla hesaplıyordu, düşük puanlı videonun yerine yenisi üretilmiyordu; ayrıntı [[calisma-akisi]].
