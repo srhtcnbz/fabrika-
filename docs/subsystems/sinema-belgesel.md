@@ -2,7 +2,7 @@
 title: Sinematik belgesel modu ve stok video (Pexels)
 type: subsystem
 created: 2026-12-09
-updated: 2026-12-19
+updated: 2026-12-22
 sources:
   - code: fabrika/stock.py
   - code: brands/tema_belgesel.json
@@ -17,7 +17,7 @@ sources:
   - code: fabrika/belgesel.py
   - code: fabrika/video.py
   - code: tests/test_acilis_testi.py
-verified_at: 85dbc55
+verified_at: a4eadd2
 ---
 
 # Sinematik belgesel modu
@@ -82,6 +82,17 @@ gerçek çekim de olsa yapay zekâ görseli de olsa video neredeyse duran bir ka
 
 > ⚠️ Motoru yerelde ölçerken spec'e `ritim: "sinema"` ver (`standartlar.motor_ayarlari`). Verilmezse kinetik katman açık kalır, yazı da kayar ve
 > ilk saniye hareketi 5 ölçülür; üretimdeki değer 1,2.
+
+## Gerçek çekim oranı (22 Ara)
+
+Türkçe kanal 12 Ara'dan beri hikâye modunda yazılıyor (`belgesel.STORY`, `ideas._story_mode`): "konuyu stok bolluğu değil hikâye belirlesin", "stock yalnızca gerçekten uygun görüntü bulunabilirse".
+Sonuç: senaryo video başına 0-3 sahneye `stock` yazıyor, öz denetim (`ideas.CRITIC_CINE`: "uyumsuz stok yerine ortak tarife uygun prompt ver") bunların çoğunu siliyor. 21 Ara'nın 5 Türkçe videosu
+gerçek çekimsiz, yavaş kamera hareketli yapay zekâ görselleriyle çıktı; günlük yine "sinematik belgesel (gerçek stok çekim)" yazıyor. İngilizce kanal (hikâye modu yok) 4-6 sahneye `stock` yazıyor.
+Render edilen videoda kalan gerçek çekim sahnesi sayısı 22 Ara'dan beri kaydediliyor (`analytics.footage`, günlükte `gerçek çekim: k/n sahne`); ayrıntı ve rapor satırı [[kanal-analizi]].
+(unverified) Gerçek çekimin izlenmeye etkisi ölçülmedi; hikâye modunu ya da öz denetimi bu yüzden değiştirme, önce `🎥 Gerçek çekim` satırı dolsun.
+
+> ⚠️ Günlükteki "bu video: sinematik belgesel (gerçek stok çekim)" satırı yalnız modu söyler, videoda gerçek çekim olduğunu göstermez. Gerçek sayı için
+> `gerçek çekim: k/n sahne` satırına ya da `perf_table`'ın `gerçek` sütununa bak.
 
 ## Ölçüm
 
