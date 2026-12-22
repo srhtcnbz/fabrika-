@@ -424,7 +424,7 @@ def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None)
         LAST_FORMAT[0] = "belgesel"
         return "\n".join([f"Yalnız konu seçimi için kanal bilgisi (biçim talimatlarını yok say): {ch.get('niche', '')}", f"Tekrar etme: {history}",
                           _series_note(ch), _gundem_note(history), _theme_note(ch), _documentary_direction(), PERF[0],
-                          _extras(notes, best, scores), _cinema_rules(), belgesel.STORY,
+                          _extras(notes, best, scores), _cinema_rules(), belgesel.STORY, belgesel.stock_rule(),
                           f"Önceki taslağı düzelt: {err}" if err else ""])
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.
@@ -526,7 +526,7 @@ def critique(spec, sheet_path, notes=None):
         if spec.get("story_locked") and belgesel.enabled():
             nt += ("\nYalnız görselleri düzelt. Sahne sırasını, süreleri ve doğrulanmış anlatımı değiştirme."
                    "\nYan yana karelerde dönem, coğrafya, malzeme, kıyafet, ışık ve renk uyumunu kontrol et."
-                   " Uyumsuz stok yerine ortak tarife uygun prompt ver. Devamlılık: " + spec.get("visual_anchor", ""))
+                   + belgesel.critic_stock_note() + " Devamlılık: " + spec.get("visual_anchor", ""))
         raw = _ask(prompt.format(img=sheet_path, notes=nt, spec=json.dumps(view, ensure_ascii=False)), image=sheet_path)
         res = _json(raw)
         global LAST_SCORE
@@ -547,6 +547,9 @@ def critique(spec, sheet_path, notes=None):
                         new[field] = old_scene[field]
                 if old_scene.get("gecmis"):
                     new["gecmis"] = True
+            back = belgesel.keep_stock(fixed["scenes"], spec["scenes"])
+            if back:
+                print(f"öz denetim gerçek çekimi azalttı: {back} stok sahne geri kondu")
         fixed["lang"] = spec.get("lang", "tr")
         for k, v in spec.items():                       # voice_style vb. üst alanlar düzeltmede kaybolmasın (belgesel sesi gidiyordu)
             if k != "scenes" and k not in fixed:

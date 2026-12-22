@@ -7,7 +7,7 @@ class OpeningTest(unittest.TestCase):
     def test_short_question_and_retry(self):
         scenes = [dict(type="hook", say="Ahtapotun üç kalbi neden var?", dur=4, prompt="octopus")]
         for i in range(4):
-            scenes.append(dict(type="outro" if i == 3 else "illus", dur=6, prompt="ocean",
+            scenes.append(dict(type="outro" if i == 3 else "illus", dur=6, prompt="ocean", stock="octopus underwater",
                                say=f"Bu sahnede {i} numaralı örneği yakından ve dikkatle tekrar inceleyelim."))
         self.assertIsNone(belgesel.issue(scenes))
         scenes[0]["say"] = "Bir ahtapotun neden tam üç kalbi var?"
