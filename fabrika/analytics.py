@@ -85,6 +85,16 @@ def _is_belgesel(it):
     return bool(it.get("belgesel") or it.get("theme") == "tema_belgesel" or (it.get("spec") or {}).get("brand_id") == "tema_belgesel")
 
 
+def footage(it):
+    """22 Ara: kuyruk kaydındaki son spec'te (öz denetimden SONRA, render edilen hâli) kaç sahne gerçek hareketli çekim?
+    Dönen: (gerçek çekim sahnesi, toplam hook/illus/outro sahnesi) ya da spec yoksa None. Gerçek çekim = sahnede "frames" var
+    (stock.resolve doldurur; öz denetim "stock"u silerse spec.validate kareleri de taşımaz)."""
+    scenes = [sc for sc in ((it or {}).get("spec") or {}).get("scenes") or [] if isinstance(sc, dict) and sc.get("type") in ("hook", "illus", "outro")]
+    if not scenes:
+        return None
+    return sum(1 for sc in scenes if sc.get("frames")), len(scenes)
+
+
 PRUNE = dict(days=7, min_views=300, max_per_run=3)
 
 
@@ -146,6 +156,9 @@ def collect(account="demiryolu_yt", channel=None):
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
                          "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika"),
                          "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"]), "acilis": it.get("acilis")}
+        fg = footage(it)
+        if fg:
+            perf[v["id"]]["real"], perf[v["id"]]["shots"] = fg
         dur, flags = tech(v)
         if dur is not None:
             perf[v["id"]]["dur"] = dur
@@ -274,6 +287,16 @@ def opening(perf):
     return {k: _group(arms[k]) for k in ("hizli", "sakin")}
 
 
+def footage_groups(perf):
+    """22 Ara: 48 saatini dolduran belgesel videolar, render edilen hâlindeki gerçek çekim sahnesi sayısına göre (0 / 1-2 / 3+).
+    "Gerçek stok çekim" diye üretilen videoların kaçı gerçekten çekimle çıkıyor ve izlenme farkı var mı? MIN_GROUP'tan küçük grup girmez."""
+    gs = {}
+    for p in (perf or {}).values():
+        if p.get("age_h", 0) >= MATURE_H and p.get("source", "fabrika") == "fabrika" and p.get("belgesel") and p.get("real") is not None:
+            gs.setdefault("hiç yok" if p["real"] == 0 else ("1-2 sahne" if p["real"] <= 2 else "3+ sahne"), []).append(p)
+    return {k: _group(gs[k]) for k in ("hiç yok", "1-2 sahne", "3+ sahne") if len(gs.get(k, [])) >= MIN_GROUP}
+
+
 def breakdown_lines(perf):
     fmt, slot = breakdown(perf)
     cell = lambda g: (f"{g['n']} video, medyan {g['median']}, {g['seed']} tanesi 900+, {g['dead']} ölü"
@@ -286,6 +309,9 @@ def breakdown_lines(perf):
     arms = opening(perf)
     if arms:
         out.append("🎬 Açılış testi (48 saat+): " + " | ".join(f"{'hızlı' if k == 'hizli' else 'sakin'}: {cell(g)}" for k, g in arms.items()))
+    fg = footage_groups(perf)
+    if fg:                                              # tek grup da yazılır: "hepsi çekimsiz çıkıyor" da bir bulgu
+        out.append("🎥 Gerçek çekim (48 saat+, belgesel): " + " | ".join(f"{k}: {cell(g)}" for k, g in fg.items()))
     return out
 
 
