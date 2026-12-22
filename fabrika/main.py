@@ -555,17 +555,22 @@ def mascot_off(ch, n, today):
     return bool(until) and str(today) <= until and n % 2 == 1
 
 
+def _fg(p):
+    """perf_table 'gerçek' sütunu: render edilen videoda gerçek çekim sahnesi / toplam sahne (analytics.footage); veri yoksa boş."""
+    return f"{p['real']}/{p['shots']}" if p.get("real") is not None else ""
+
+
 def perf_table():
     """Tanı (yan etkisiz): günlük analizde toplanan izleyici verisini kuyruk kayıtlarıyla (seri, öz puan, yayın saati) birleştirip günlüğe yaz.
     Hangi seri/başlık kalıbı tutuyor, hiç dağıtılmayan videoların ortak yanı ne sorularına bakmak için (6 Ara)."""
     meta, q = storage.load_meta(), storage.load_queue()
     by = {it["results"]["youtube"]: it for it in q if isinstance(it.get("results"), dict) and it["results"].get("youtube")}
-    print("PERF|id|yayın(TR)|yaş_s|izlenme|ort%|ort_sn|takılan%|süre|öz_puan|seri|kalıp|başlık|açılış")
+    print("PERF|id|yayın(TR)|yaş_s|izlenme|ort%|ort_sn|takılan%|süre|öz_puan|seri|kalıp|başlık|açılış|gerçek")
     for vid, p in sorted((meta.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
         it = by.get(vid, {})
         print("PERF|" + "|".join(str(x) for x in (
             vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""), p.get("avg_pct", ""), p.get("avg_sec", ""),
-            p.get("engaged_pct", ""), p.get("dur", ""), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""), it.get("acilis") or "")))
+            p.get("engaged_pct", ""), p.get("dur", ""), it.get("score", ""), it.get("series", "") + (" [belgesel]" if it.get("belgesel") or (it.get("spec") or {}).get("brand_id") == BELGESEL_TEMA else ""), p.get("format", ""), p.get("title", ""), it.get("acilis") or "", _fg(p))))
     hist = meta.get("subs_hist") or {}
     print("PERF_SON abone:", hist[max(hist)] if hist else None, "| perf_at:", meta.get("perf_at"))   # 14 Ara: meta["subs"] diye alan yok, hep None yazıyordu
     from . import analytics
@@ -575,11 +580,11 @@ def perf_table():
     for line in analytics.tech_lines(meta.get("perf")):                                                      # 21 Ara: ölü videoların YouTube tarafındaki teknik durumu
         print("PERF_TEKNIK", line)
     for cid, o in sorted((meta.get("perf_other") or {}).items()):                                            # 20 Ara: öteki kanallar (PromptLab Facts)
-        print("PERF_DIGER|kanal|id|yayın(TR)|yaş_s|izlenme|ort%|takılan%|öz_puan|kalıp|başlık")
+        print("PERF_DIGER|kanal|id|yayın(TR)|yaş_s|izlenme|ort%|takılan%|öz_puan|kalıp|başlık|gerçek")
         for vid, p in sorted((o.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
             it = by.get(vid, {})
             print("PERF_DIGER|" + "|".join(str(x) for x in (cid, vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""),
-                                                           p.get("avg_pct", ""), p.get("engaged_pct", ""), it.get("score", ""), p.get("format", ""), p.get("title", ""))))
+                                                           p.get("avg_pct", ""), p.get("engaged_pct", ""), it.get("score", ""), p.get("format", ""), p.get("title", ""), _fg(p))))
         print("PERF_DIGER_OZET", cid, "| abone:", o.get("subs"), "| veri:", o.get("at"), "|", analytics.distribution_line(o.get("perf")))
         for line in analytics.tech_lines(o.get("perf")):
             print("PERF_DIGER_TEKNIK", cid, line)
