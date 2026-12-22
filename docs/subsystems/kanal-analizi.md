@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-21
+updated: 2026-12-22
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -13,7 +13,8 @@ sources:
   - code: tests/test_acilis_testi.py
   - code: tests/test_diger_kanal.py
   - code: tests/test_teknik.py
-verified_at: f0fea80
+  - code: tests/test_gercek_cekim.py
+verified_at: a4eadd2
 ---
 
 # Kanal analizi
@@ -42,6 +43,15 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
   herkese açık değil, çocuklara özel, bölge engeli, yaş kısıtı, SD) yazar; `videos.list` bunun için `contentDetails` parçasını da ister (kota aynı, 1 birim).
   `step=perf_table` çıktısında `PERF_TEKNIK` (ölü ve dağıtılan videolarda işaret sayısı, süre medyanları) ve dolu `süre` sütunu; günlük rapora yalnız işaretli video varsa girer.
   İşaret yok = API'nin gösterdiği bir engel yok demek; (unverified) telif talebi ya da YouTube'un iç değerlendirmesi burada görünmeyebilir.
+
+- `footage` / `footage_groups` (22 Ara): videonun render edilen hâlinde (öz denetimden sonra) kaç sahne gerçek hareketli çekim (`frames` taşıyan hook/illus/outro sahnesi).
+  `main.generate` sayıyı üretim anında kuyruk kaydına `real` / `shots` diye yazar ve günlüğe `gerçek çekim: k/n sahne` basar; `collect` bunu videoya taşır.
+  Günlük raporda ve `PERF_KIYAS`'ta "🎥 Gerçek çekim (48 saat+, belgesel)" satırı (hiç yok / 1-2 sahne / 3+ sahne; tek grup da yazılır), `perf_table`'da `PERF` ve `PERF_DIGER` satırlarının `gerçek` sütunu (ör. `0/6`).
+  Ölçüm 22 Ara üretimiyle başlar; önceki videolarda sütun boştur. Neden kuruldu: [[sinema-belgesel]].
+
+> ⚠️ `review()` yayınlanan ya da reddedilen videonun `spec`'ini kuyruktan siler ("kuyruğu şişirme", `main.py` review sonu). Yayınlanmış bir video hakkında
+> `it["spec"]`'ten bir şey ölçmeye çalışma: #103 gerçek çekimi oradan saydı, birleştirdikten sonraki `perf_table`'da sütun bütün videolarda boş geldi (#104 düzeltti).
+> Sonradan ölçülecek her şey üretim anında kuyruk kaydına ayrı, küçük bir alan olarak yazılmalı (`acilis`, `real`, `shots` gibi).
 
 > ⚠️ `collect(account, channel)` öteki kanalda gizleme (`prune`) ve seri taraması (`sweep`) YAPMAZ: ikisi de `channels.yaml` içindeki ilk kanalın
 > ayarını ve Türkçe seri listesini kullanır; koşulsuz çalışırsa İngilizce kanalda Türkçe adlı oynatma listeleri açar. Öteki kanal için yeni bir
@@ -232,6 +242,36 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
   altın, yıldırım, kedinin dili; hepsi 30-35 sn, tarih yok, 1 hayvan (302, 14 saatte). Durum aynı: seriyi yayın planı belirliyor, senarist listeyi yalnız konu araştırması için görüyor.
 - İngilizce kanal: 2 abone (dün 0). 20 Ara'da 2 video yayınlandı: 18:01 "What if we caught one hour of sunlight?" 16 saatte 70, 20:01 "What if a wave stood taller than a skyscraper?" 14 saatte 280
   (kanalın şimdiye kadarki en iyisi). 19 Ara videoları 38-40 saatte 4 ve 56. Kuyrukta 4 video "approved" bekliyor (19 ve 20 Ara üretimi): yayın üretimin 2 gün gerisinden gidiyor.
+
+## 22 Ara ölçümü: Türkçe videolar gerçek çekimsiz çıkıyor, İngilizce kanal kıpırdadı
+
+`step=report` + `step=perf_table` (22 Ara 09:50 TR). Abone 59 (dün 57), 7 günde +12; 48 saatini dolduran 40 videoda 900'ü geçen 8, 1500'ü geçen yok, ölü 5, medyan 306.
+
+| | video | medyan | 900+ | 100-700 | ölü (50 altı) | toplam izlenme |
+|---|---|---|---|---|---|---|
+| 12-16 Ara | 22 | 347 | 7 | 13 | 1 | 10.716 |
+| 17-21 Ara (21 Ara videoları 14-21 saatlik) | 25 | 103 | 2 | 10 | 6 | 6.671 |
+
+| gün | izlenmeler (yayın sırasıyla) |
+|---|---|
+| 19 Ara (62-69 saatlik) | 443, 126, 190, 26, 82 |
+| 20 Ara (38-45 saatlik) | 743, 1.372, 78, 57, 307 |
+| 21 Ara (14-21 saatlik) | 40, 52, 341, 103, 11 |
+
+- **Gerçek çekim** (bu turda kurulan ölçüm; geçmiş için kaynak 12-21 Ara'nın 67 üretim günlüğü): Türkçe belgesel senaryosu 13 Ara'dan beri video başına ortalama 0-3 sahneye `stock` yazıyor
+  (12 Ara 5,2; 13 Ara 3,4; 14 Ara 0,4; 15-16 Ara 2,0-2,4; 17 Ara 0,6; 18-20 Ara 1,6-2,6; 21 Ara 1,0), öz denetim bunların çoğunu "ilgisiz / uyumsuz" diye silip yapay zekâ görseline çeviriyor.
+  21 Ara'nın 5 Türkçe videosunun 5'inde tek stok sahne vardı ve beşinde de silindi: videolar "sinematik belgesel (gerçek stok çekim)" diye üretilip gerçek çekimsiz çıktı
+  (kalite günlüğü: 0-1 kesim, ortalama hareket 2,1-4,3). İngilizce videolar aynı günlerde 4-6 sahneye `stock` yazıyor (hikâye modu `belgesel.STORY` yalnız Türkçe: "stock yalnızca gerçekten uygun görüntü bulunabilirse").
+  (unverified) İzlenmeyle ilişkisi bilinmiyor: 14-16 Ara videoları da az çekimliydi ve 900'ü geçenler oradaydı; günlükten yalnız istenen/çekilen sahne sayılabiliyor, render'da kalan sayı değil. Bu yüzden sayı artık üretim anında kaydediliyor.
+- 17-21 Ara'da medyan 103 (12-16 Ara 347), ölü 6 (önce 1). 20 Ara'nın iki videosu (1.372 ve 743) son 6 günün en iyileri; 21 Ara yine zayıf. (unverified) Neden bilinmiyor.
+- Açılış A/B testi (satır henüz çıkmıyor; ham, 14-69 saatlik): hızlı 126, 26, 743, 78, 307, 52, 103 (medyan 103) / sakin 443, 190, 82, 1.372, 57, 40, 341, 11 (medyan 136). Fark görünmüyor; kol başına ~10 doymuş video bekleniyor.
+- 21 Ara üretimi: Türkçe 5 üretildi, 5 yayınlandı (öz puan 6, 7, 6, 6, 7); İngilizce 2 üretildi (6, 6), 2 yayınlandı. 13:30 TR çalışması "Belgesel senaryosu doğrulanamadı; genel yedek metin yayınlanmayacak" ile durdu
+  (koruma çalıştı, sonraki çalışma videoyu üretti). 18:00 TR'de `review` Telegram bağlantı kopmasıyla (`notify.poll`, ConnectionResetError) düştü; sonraki çalışma temiz. Cloudflare 429 günün 6. videosunda (16:00 TR, İngilizce).
+- Rakip rekorları (21 Ara taraması, TR ilk 8): 3 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydun" (20-28 sn), 1 "neden eğri" (45 sn); liste 20 Ara ile aynı. Bizim 21 Ara videoları: Ay, Roma betonu,
+  Dünya'nın çekirdeği, uzayda metal, kahve halkası; hepsi 31-33 sn, 1 tarih, hayvan yok. Durum aynı: seriyi yayın planı belirliyor.
+- İngilizce kanal: 3 abone. 21 Ara 18:31 "What if you tried to sink in the Dead Sea?" 15 saatte 761 (kanalın en iyisi; aynı saatlerde Türkçe kanalın en iyisi 341), 20:01 "What if every city went dark tonight?" 14 saatte 223.
+  20 Ara videoları 38-40 saatte 80 ve 293. Kuyrukta 4 video "approved" bekliyor (20 ve 21 Ara üretimi): yayın üretimin 2 gün gerisinden gidiyor.
+- Günde 4 video denemesinin ilk günü 22 Ara; ölçülecek veri yok.
 
 ## 21 Ara kararı: bir hafta günde 4 video
 
