@@ -14,7 +14,7 @@ from . import spec as specmod
 MAX = 60              # depo sınırı (kuyruk/meta şişmesin)
 MAX_AGE_DAYS = 21
 MIN_IZLENME = 100     # alan kanalın medyanı çok düşükse bile bundan az izlenmiş video "iyi gitti" sayılmaz
-METIN = ("lines", "sub", "say", "caption", "text", "title", "items", "big")
+METIN = ("lines", "sub", "say", "caption", "text", "title", "items", "big", "bilgi")
 ATLA_SERI = {"Gökyüzü Takvimi", "Yapay Zekâ Gündemi"}    # tarihe bağlı içerik: ertesi güne taşınmaz
 # render sırasında eklenen alanlar: kareler çalışmadan çalışmaya kaybolur, yeniden indirilir
 GECICI = ("frames", "fps_v", "t0f", "src", "bg_src", "words", "shot", "_stock_id")
@@ -90,7 +90,8 @@ Rules:
 - Return the SAME number of scenes in the same order, and in each scene the SAME keys with the same number of list items.
 - "say": plain narration, about the same length as the original line or shorter. No filler. Keep every number, unit and fact exactly; add nothing.
 - The first scene's "say" and "lines" stay one curiosity question.
-- "lines": each at most 18 characters. "caption" items: at most 28 characters. "big" items: at most 14 characters. Keep *asterisks* around the
+- "lines": each at most 18 characters. "caption" items: at most 28 characters. "big" items: at most 14 characters.
+  "bilgi" (on-screen fact card): at most 40 characters. Keep *asterisks* around the
   emphasized words, if the original has them.
 - "title": a curiosity question, at most 55 characters, no "did you know", no hashtag. "description": 1-3 sentences. "hashtags": 4-6 tags in the target language.
 - If the text depends on one culture or on wordplay and makes no sense to a viewer of the target language, return {{"skip": "short reason"}} instead.

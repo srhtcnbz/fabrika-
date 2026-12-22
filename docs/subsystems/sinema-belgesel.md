@@ -104,3 +104,6 @@ geri çevirir (ikinci deneme serbest, video düşmesin). Öz denetim notu uyumsu
 
 `perf_table` çıktısında belgesel videolar `seri [belgesel]` diye işaretlenir; aynı gün, aynı saatlerdeki diğer videolarla izlenme ve
 izlenme oranı karşılaştırılır. Önizleme adımı (`step=preview`) belgesel modu açıksa belgesel üretir.
+
+> ⚠️ YouTube Shorts ekranında y ~1450'den aşağısını kanal adı, başlık ve düğmeler kapatır (1920 üzerinden). Buraya yazı koyma: bilgi kartı
+> (`cineFact`) 1457'deydi ve hiç okunmuyordu (22 Ara, Serhat fark etti); artık altyazının üstünde (`CAP_Y - 146`). Altyazı 1392'de.
