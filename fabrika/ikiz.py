@@ -1,18 +1,19 @@
 """İkiz video (22 Ara 2026, Serhat: "neden kanallardaki videolar farklı, aynı videoları kullansak ya?").
 
-Türkçe kanalda üretilen videonun tarifi (sahneler + SEÇİLMİŞ stok çekim kimlikleri) meta["ikiz"] deposunda saklanır. İngilizce kanal
-kendi senaryosunu yazmak yerine depodaki en iyi videoyu alır: aynı sahneler, aynı çekimler; yalnız metin İngilizceye çevrilir ve
-seslendirme İngilizce yapılır. Türkçede izlenmiş video öne geçer (konu izleyicide denenmiş olur). Uygun video yoksa ya da çeviri
-bozuksa kanal eskisi gibi kendi videosunu üretir."""
+Her kanalın kendi yazdığı videonun tarifi (sahneler + SEÇİLMİŞ stok çekim kimlikleri) meta["ikiz"] deposunda saklanır. Öteki kanal
+aynı sahneleri ve çekimleri kendi dilinde yayınlar. "Hangisi iyi gidiyorsa diğerini ona uydur, fifty fifty de olabilir" (aynı gün):
+iki yön de açık, kanalın en çok yarısı ikiz; ikiz yalnız kaynağı ALAN kanalın medyanından çok izlendiyse yapılır, yoksa kanal kendi
+videosunu üretir."""
 import copy
 import datetime as dt
 import json
+import statistics
 
 from . import spec as specmod
 
 MAX = 60              # depo sınırı (kuyruk/meta şişmesin)
 MAX_AGE_DAYS = 21
-VARSAYILAN = 300      # henüz ölçülmemiş video, kanal medyanı kadar izlenmiş sayılır (22 Ara medyan 306)
+MIN_IZLENME = 100     # alan kanalın medyanı çok düşükse bile bundan az izlenmiş video "iyi gitti" sayılmaz
 METIN = ("lines", "sub", "say", "caption", "text", "title", "items", "big")
 ATLA_SERI = {"Gökyüzü Takvimi", "Yapay Zekâ Gündemi"}    # tarihe bağlı içerik: ertesi güne taşınmaz
 # render sırasında eklenen alanlar: kareler çalışmadan çalışmaya kaybolur, yeniden indirilir
@@ -37,34 +38,43 @@ def aciklama(cap):
 
 
 def sakla(meta, item, t):
-    """Türkçe video kuyruğa girince tarifini depoya koy. Düşük puanlı, yedek metinli, haber, fragman ve tarihe bağlı video saklanmaz."""
-    if not t or item.get("low") or item.get("fallback") or item.get("haber") or item.get("fragman") or item.get("series") in ATLA_SERI:
+    """Video kuyruğa girince tarifini depoya koy. İkizin ikizi yapılmaz; düşük puanlı, yedek metinli, haber, fragman ve tarihe bağlı
+    video saklanmaz."""
+    if not t or item.get("ikiz") or item.get("low") or item.get("fallback") or item.get("haber") or item.get("fragman") or item.get("series") in ATLA_SERI:
         return False
     d = [x for x in meta.get("ikiz", []) if x["id"] != item["id"]]
-    d.append({**t, "id": item["id"], "day": item["day"], "title": item["title"], "hashtags": item.get("hashtags", []),
+    d.append({**t, "id": item["id"], "channel": item["channel"], "day": item["day"], "title": item["title"], "hashtags": item.get("hashtags", []),
               "claims": item.get("claims", []), "score": item.get("score"), "used": False})
-    meta["ikiz"] = d[-MAX:]
+    meta["ikiz"] = [x for ch in dict.fromkeys(y["channel"] for y in d) for x in [z for z in d if z["channel"] == ch][-MAX:]]   # kanal başına sınır
     return True
 
 
-def deger(kayit, q, perf):
-    it = next((i for i in q if i["id"] == kayit["id"]), None)
-    if not it or it.get("status") == "rejected":
-        return None                                            # reddedilen video ikizlenmez
-    p = (perf or {}).get((it.get("results") or {}).get("youtube")) or {}
-    return p.get("views", 0) if p.get("age_h", 0) >= 24 else VARSAYILAN
+def perf_of(meta, channel, primary):
+    return (meta.get("perf") if channel == primary else ((meta.get("perf_other") or {}).get(channel) or {}).get("perf")) or {}
 
 
-def sec(meta, q, today):
-    """En değerli kullanılmamış tarif: önce Türkçede en çok izlenen, eşitlikte öz puanı yüksek ve yeni olan."""
-    out = []
+def esik(meta, channel, primary):
+    """Alan kanalın son 10 gündeki (48 saatini doldurmuş) medyan izlenmesi: ikiz bunu geçen videodan yapılır."""
+    v = [p.get("views", 0) for p in perf_of(meta, channel, primary).values() if 48 <= p.get("age_h", 0) <= 240]
+    return max(MIN_IZLENME, statistics.median(v) if v else 0)
+
+
+def sirasi(made):
+    """Yarı yarıya: günün 2., 4. ... videosu ikiz sırasıdır (made = bugün üretilmiş sayı)."""
+    return made % 2 == 1
+
+
+def sec(meta, q, today, source, target, primary):
+    """source kanalının target kanalın medyanından çok izlenmiş, kullanılmamış videolarından en çok izleneni; yoksa None."""
+    perf, sinir, out = perf_of(meta, source, primary), esik(meta, target, primary), []
     for k in meta.get("ikiz", []):
-        if k.get("used") or (today - dt.date.fromisoformat(k["day"][:10])).days > MAX_AGE_DAYS:
+        if k.get("channel") != source or k.get("used") or (today - dt.date.fromisoformat(k["day"][:10])).days > MAX_AGE_DAYS:
             continue
-        v = deger(k, q, meta.get("perf"))
-        if v is not None:
-            out.append((v, k.get("score") or 0, k["day"], k))
-    return max(out, key=lambda x: x[:3])[3] if out else None
+        it = next((i for i in q if i["id"] == k["id"]), None)
+        p = perf.get(((it or {}).get("results") or {}).get("youtube")) or {}
+        if p.get("age_h", 0) >= 24 and p.get("views", 0) > sinir:
+            out.append((p["views"], k["day"], k))
+    return max(out, key=lambda x: x[:2])[2] if out else None
 
 
 def kullanildi(meta, kid):
@@ -73,17 +83,18 @@ def kullanildi(meta, kid):
             k["used"] = True
 
 
-CEVIRI = """Translate this Turkish YouTube Shorts documentary into natural, spoken American English. The footage stays exactly the same, so every
+DIL = {"en": "natural, spoken American English", "tr": "natural, spoken Turkish (Türkçe, doğal belgesel anlatımı; use correct Turkish letters)"}
+CEVIRI = """Translate this YouTube Shorts documentary into {dil}. The footage stays exactly the same, so every
 scene must still say the same thing at the same moment.
 Rules:
 - Return the SAME number of scenes in the same order, and in each scene the SAME keys with the same number of list items.
-- "say": plain narration, about the same length as the Turkish line or shorter. No filler. Keep every number, unit and fact exactly; add nothing.
+- "say": plain narration, about the same length as the original line or shorter. No filler. Keep every number, unit and fact exactly; add nothing.
 - The first scene's "say" and "lines" stay one curiosity question.
 - "lines": each at most 18 characters. "caption" items: at most 28 characters. "big" items: at most 14 characters. Keep *asterisks* around the
-  emphasized words, if the Turkish has them.
-- "title": a curiosity question, at most 55 characters, no "did you know", no hashtag. "description": 1-3 sentences. "hashtags": 4-6 English tags.
-- If the text depends on Turkish culture or wordplay and makes no sense to an American viewer, return {{"skip": "short reason"}} instead.
-Turkish video:
+  emphasized words, if the original has them.
+- "title": a curiosity question, at most 55 characters, no "did you know", no hashtag. "description": 1-3 sentences. "hashtags": 4-6 tags in the target language.
+- If the text depends on one culture or on wordplay and makes no sense to a viewer of the target language, return {{"skip": "short reason"}} instead.
+Original video:
 {src}
 Return only JSON: {{"title": "...", "description": "...", "hashtags": ["#..."], "claims": ["..."], "scenes": [{{...only the text keys...}}]}}"""
 
@@ -107,17 +118,17 @@ def birlestir(scenes, ceviri):
 
 
 def cevir(kayit, ask, lang="en"):
-    """Tarif -> üretime hazır İngilizce fikir. Kültüre bağlı içerikte None; iki denemede de yapı bozuksa hata."""
+    """Tarif -> hedef dilde üretime hazır fikir. Kültüre bağlı içerikte None; iki denemede de yapı bozuksa hata."""
     src = {"title": kayit["title"], "description": kayit.get("caption", ""), "claims": kayit.get("claims", []),
            "scenes": [{k: sc[k] for k in METIN if sc.get(k)} for sc in kayit["scenes"]]}
-    prompt = CEVIRI.format(src=json.dumps(src, ensure_ascii=False))
+    prompt = CEVIRI.format(dil=DIL[lang], src=json.dumps(src, ensure_ascii=False))
     err = None
     for _ in range(2):
         try:
             raw = ask(prompt + (f"\nYour previous answer was rejected: {err}" if err else ""))
             res = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
             if res.get("skip"):
-                print("ikiz: bu video İngilizceye taşınmadı:", str(res["skip"])[:120])
+                print("ikiz: bu video öteki dile taşınmadı:", str(res["skip"])[:120])
                 return None
             sp = specmod.validate({"scenes": birlestir(kayit["scenes"], res["scenes"]), "brand_id": kayit["brand_id"], "muzik": kayit.get("muzik")})
             if len(sp["scenes"]) != len(kayit["scenes"]):

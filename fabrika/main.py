@@ -156,7 +156,7 @@ def generate():
                 print("bu video: sinematik belgesel (gerçek stok çekim)")
             elif os.environ.get("FABRIKA_THEME") == BELGESEL_TEMA:
                 os.environ.pop("FABRIKA_THEME")
-            twin = _ikiz_idea(ch, meta, q, now.date()) if cin else None
+            twin = _ikiz_idea(ch, meta, q, now.date(), made) if cin else None
             with phase("idea"):
                 ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format") not in (None, "", "ikiz")), None)   # ikiz bir anlatım kalıbı değil: dönüşüm kaldığı yerden sürer
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
@@ -221,7 +221,7 @@ def generate():
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
                         theme=ideas.theme_of(ch), belgesel=cin, acilis=idea.get("acilis"), format="ikiz" if idea.get("ikiz") else ideas.LAST_FORMAT[0], ikiz=idea.get("ikiz"), voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
-                        editorial_target=ideas.TARGET[0][0] if ch.get("editorial_cycle") and ideas.TARGET[0] else None,
+                        editorial_target=ideas.TARGET[0][0] if ch.get("editorial_cycle") and ideas.TARGET[0] and not idea.get("ikiz") else None,
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
             fg = analytics.footage(item)                       # 22 Ara: gerçek çekim sahnesi sayısı; spec yayından sonra kuyruktan silinir, sayı kalsın
@@ -240,7 +240,7 @@ def generate():
             item["low"] = low                                 # düşük puanlı (yayınlanmayan) video günlük kotadan sayılmaz: made_today
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
-            if ch["id"] == primary and ikiz.sakla(meta, item, idea.get("tarif")):
+            if ikiz.sakla(meta, item, idea.get("tarif")):
                 storage.save_meta(meta)
             with phase("notify"):
                 notify.send_for_review(item, clip, auto=auto)
@@ -248,18 +248,19 @@ def generate():
             storage.save_queue(q)
 
 
-def _ikiz_idea(ch, meta, q, today):
-    """Kanal başka bir kanalın ikizini yayınlıyorsa (channels.yaml ikiz: true) sıradaki tarifin çevirisi; yoksa/bozuksa None (kendi videosu)."""
-    if not ch.get("ikiz"):
-        return None
+def _ikiz_idea(ch, meta, q, today, made):
+    """Sıra ikizdeyse kaynak kanalın (channels.yaml ikiz: <kanal>) bu kanaldan iyi gitmiş videosunun çevirisi; yoksa/bozuksa None (kendi videosu)."""
     from . import ideas, ikiz
-    for _ in range(3):                                         # çevrilemeyen (Türkçeye özgü) video atlanır, sıradakine bakılır
-        k = ikiz.sec(meta, q, today)
+    if not ch.get("ikiz") or not ikiz.sirasi(made):
+        return None
+    primary = load_channels()[0]["id"]
+    for _ in range(3):                                         # çevrilemeyen (kültüre özgü) video atlanır, sıradakine bakılır
+        k = ikiz.sec(meta, q, today, ch["ikiz"], ch["id"], primary)
         if not k:
-            print("ikiz: depoda uygun video yok, kanal kendi videosunu üretiyor")
+            print(f"ikiz: {ch['ikiz']} kanalında {ikiz.esik(meta, ch['id'], primary):.0f} izlenmeyi geçen yeni video yok, kanal kendi videosunu üretiyor")
             return None
         try:
-            idea = ikiz.cevir(k, ideas._ask, ch.get("language", "en"))
+            idea = ikiz.cevir(k, ideas._ask, ch.get("language", "tr"))
         except Exception as e:
             print(f"ikiz atlandı ({type(e).__name__}: {str(e)[:160]})")
             return None
