@@ -7,24 +7,27 @@ sources:
   - code: fabrika/ikiz.py
   - code: fabrika/main.py
   - code: fabrika/video.py
+  - code: fabrika/belgesel.py
   - code: channels.yaml
   - code: tests/test_ikiz.py
-verified_at: 506945a
+verified_at: 252cc3c
 ---
 
 # İkiz video
 
-Serhat (22 Ara): "neden kanallardaki videolar farklı, aynı videoları kullansak ya?" İngilizce kanal ([[kanal-yapisi]], `ikiz: true`)
-artık önce Türkçe kanalın videosunu taşır: aynı sahneler, aynı stok çekimler, İngilizce seslendirme ve metin.
+Serhat (22 Ara): "neden kanallardaki videolar farklı, aynı videoları kullansak ya?" ve ardından "hangisi iyi gidiyorsa diğerini ona
+uydur, fifty fifty de olabilir". İki kanal ([[kanal-yapisi]]) birbirinin iyi giden videosunu aynı sahneler ve aynı stok çekimlerle,
+kendi dilinde yayınlar. Kaynak kanal `channels.yaml` içindeki `ikiz: <kanal>` alanıdır.
 
-1. Türkçe video üretilirken `ikiz.tarif` seslendirmeden önceki son senaryoyu alır, stok sorgusunu seçilmiş çekimin kimliğiyle
-   (`pexels:<id>` / `pixabay:<id>`) değiştirir; `ikiz.sakla` bunu `meta["ikiz"]` deposuna koyar (en çok 60 kayıt, 21 gün).
-   Düşük puanlı, haber, fragman ve tarihe bağlı (Gökyüzü Takvimi) videolar saklanmaz.
-2. İngilizce üretimde `ikiz.sec` en değerli kullanılmamış kaydı seçer: 24 saatini dolduran video izlenmesiyle, ölçülmemiş video 300 (kanal
-   medyanı) sayılarak sıralanır. Yani tutmuş video öne geçer, ölmüş video sona kalır.
-3. `ikiz.cevir` yalnız metin alanlarını çevirir; çekim, süre ve hareket koddan kopyalanır. Çeviri bozuksa, depo boşsa ya da LLM cevap
-   vermezse kanal kendi videosunu üretir. Türkçeye özgü içeriği çevirmen `skip` ile atlatır.
-4. İkizde öz denetim çalışmaz (Türkçesi denetlendi); puan kaynaktan gelir. `perf_table`'da kalıp sütunu `ikiz` yazar.
+1. Her kanal kendi yazdığı videonun tarifini saklar: `ikiz.tarif` seslendirmeden önceki son senaryoyu alır, stok sorgusunu seçilmiş
+   çekimin kimliğiyle (`pexels:<id>` / `pixabay:<id>`) değiştirir; `ikiz.sakla` `meta["ikiz"]` deposuna koyar (kanal başına 60, 21 gün).
+   İkizin ikizi yapılmaz; düşük puanlı, haber, fragman ve tarihe bağlı (Gökyüzü Takvimi) videolar saklanmaz.
+2. Yarı yarıya: günün 2. ve 4. üretimi ikiz sırasıdır (`ikiz.sirasi`). `ikiz.sec` kaynak kanalda 24 saatini doldurmuş ve ALAN kanalın
+   medyanını (son 10 gün, 48 saat+; en az 100) geçmiş videolardan en çok izleneni seçer. Yoksa sıra kanalın kendi videosuna kalır.
+   Böylece iyi giden kanal kendiliğinden ötekini besler.
+3. `ikiz.cevir` yalnız metin alanlarını çevirir; çekim, süre ve hareket koddan kopyalanır. Çeviri bozuksa, uygun video yoksa ya da LLM cevap
+   vermezse kanal kendi videosunu üretir. Tek kültüre özgü içeriği çevirmen `skip` ile atlatır.
+4. İkizde öz denetim çalışmaz (kaynağı denetlendi); puan kaynaktan gelir. `perf_table`'da kalıp sütunu `ikiz` yazar.
 
 > ⚠️ Yayınlanan videonun `spec`'i kuyruktan silinir ve videonun kendisi depodan kalkar: 22 Ara öncesi videoların tarifi yok, ikizlenemez.
 
@@ -32,3 +35,9 @@ artık önce Türkçe kanalın videosunu taşır: aynı sahneler, aynı stok çe
 > ikinci kez bölünür.
 
 > ⚠️ Kare yolları (`frames`, `src`) başka çalışmada yoktur; saklanırsa sahne siyah kalır. `ikiz.GECICI` listesi bunları atar.
+
+> ⚠️ `belgesel.prepare_visuals` geçmiş sahnelerinde (`gecmis`) stok sorgusunu siler; kimliği sabitlenmiş çekim (`pexels:` / `pixabay:`) hariç.
+> Bu istisna kalkarsa ikizin geçmiş sahneleri kaynaktan farklı çıkar.
+
+> ⚠️ 29 Aralık'taki Türkçe kanal ölçümünde (günde 4 video, en az 4 gerçek çekim) kalıbı `ikiz` olan videoları ayrı say: 24 Aralık'tan
+> sonra Türkçe kanala da ikiz girebilir.
