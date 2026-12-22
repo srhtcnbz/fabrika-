@@ -120,7 +120,7 @@ def test_bilgi_lower_third_and_rehook_note():
         {"type": "outro", "dur": 3, "text": "Son."}]})
     assert sp["scenes"][1]["bilgi"] == "65.000 km · Atlas Okyanusu"
     eng = (pathlib.Path(__file__).resolve().parent.parent / "fabrika" / "engine.html").read_text(encoding="utf-8")
-    assert "function cineFact(" in eng and "if (sc.bilgi) cineFact(" in eng
+    assert "function cineFact(" in eng and "cineFact(sc.bilgi" in eng
     ideas.CINEMA[0] = True
     try:
         note = ideas._cinema_note()

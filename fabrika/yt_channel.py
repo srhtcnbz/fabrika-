@@ -54,13 +54,16 @@ def show():
                       ("kapak", (c["brandingSettings"].get("image", {}).get("bannerExternalUrl") or ""))):
         if url:
             f = f"{name}_{ACCT.lower()}.jpg"
-            open(f, "wb").write(requests.get(url + ("=w1707" if name == "kapak" else ""), timeout=60).content)
+            open(f, "wb").write(requests.get(url + ("=w2560" if name == "kapak" else ""), timeout=60).content)
             subprocess.run(["gh", "release", "upload", "logs", f, "-R", os.environ["GITHUB_REPOSITORY"], "--clobber"], check=True)
     print(json.dumps({k: v for k, v in data.items() if k != "videos"}, ensure_ascii=False), len(data["videos"]), "video")
 
 
 def apply():
-    cfg = json.load(open("channel_setup.json", encoding="utf-8"))
+    own = f"channel_setup_{ACCT.lower()}.json"              # kanal başına ayar; ana kanal eski dosyayı kullanır
+    if ACCT != "DEMIRYOLU_YT" and not os.path.exists(own):
+        sys.exit(f"{own} yok: başka kanalın ayarı bu kanala yazılmaz")
+    cfg = json.load(open(own if os.path.exists(own) else "channel_setup.json", encoding="utf-8"))
     yt = _yt()
     c = yt.channels().list(part="brandingSettings,snippet,contentDetails", mine=True).execute()["items"][0]
     ch = c["brandingSettings"].setdefault("channel", {})
