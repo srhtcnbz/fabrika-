@@ -13,7 +13,7 @@ def active(spec):
 
 
 STORY = """Türkçe kısa sinema belgeseli yaz. Kendi başına ilginç, doğrulanabilir TEK bir ayrıntı seç.
-Konu insan, doğa, bilim veya kültür olabilir. Konuyu stok bolluğu değil hikâye belirlesin.
+Konu insan, doğa, bilim veya kültür olabilir.
 İlk üç saniye için üç kısa soru düşün, yalnız en güçlü olanı yaz. 4-6 kelime hedefle.
 İlk iki kelimede somut nesneyi veya eylemi adlandır. Örneğin "Ahtapotun üç kalbi neden var?"
 İlk karenin prompt alanında aynı nesneyi hareket halinde yakın planda göster. Genel manzarayla başlama.
@@ -37,7 +37,51 @@ Başlık cevabı ele vermesin. Sadece JSON döndür:
 {"type":"illus","say":"...","dur":5,"prompt":"English cinematic shot description","caption":["kısa başlık"]},
 {"type":"outro","text":"cevap","say":"...","dur":4,"prompt":"English cinematic shot description"}]}
 Şemadaki illus sahnesini 3-5 ayrı plana genişlet. hook.lines: 1-4 satır, satır başına en fazla 18 karakter.
-Her planda İngilizce prompt zorunlu, stock yalnızca gerçekten uygun görüntü bulunabilirse eklenir."""
+Her planda İngilizce prompt zorunlu."""
+
+
+def min_stock():
+    """22 Ara (Serhat: "Şimdi 4-6 çekime geç"): Türkçe belgeselde en az kaç plan gerçek çekim (stock) taşısın.
+    FABRIKA_MIN_STOCK=0 eski hikâye modu: stok yalnız gerçekten uygunsa, denetçi uyumsuz stoğu prompt'a çevirir."""
+    try:
+        return max(0, int(os.getenv("FABRIKA_MIN_STOCK", "4")))
+    except ValueError:
+        return 4
+
+
+def stock_rule():
+    n = min_stock()
+    if not n:
+        return ("Konuyu stok bolluğu değil hikâye belirlesin. "
+                "stock yalnızca gerçekten uygun görüntü bulunabilirse eklenir.")
+    return (f"GERÇEK ÇEKİM: planların en az {n}'üne (tercihen 4-6) \"stock\" ekle: Pexels'te dikey bulunabilecek gerçek hareketli bir çekimi "
+            "anlatan 2-4 somut İngilizce kelime (nesne, doğa, insan, mekân). Konuyu, gerçek çekimle gösterilebilecek planları olan bir hikâyeden seç. "
+            "Yalnız geçmişin canlandırması ve hiç çekilemeyen anlar (yerin içi, atom, uzay olayı) stock'suz kalsın.")
+
+
+def stock_count(scenes):
+    return sum(1 for s in scenes if s.get("stock"))
+
+
+def critic_stock_note():
+    n = min_stock()
+    if not n:
+        return " Uyumsuz stok yerine ortak tarife uygun prompt ver."
+    return (f" Uyumsuz stoğu önce daha somut 2-4 İngilizce kelimelik bir stock sorgusuyla değiştir; en az {n} planda stock kalsın."
+            " Yalnız hiç çekilemeyen planı prompt'a çevir.")
+
+
+def keep_stock(new_scenes, old_scenes):
+    """Denetçi gerçek çekimi en az sayının altına indirdiyse, sildiği stok sorgularını (geçmiş sahne hariç) sırayla geri koyar."""
+    n = min_stock()
+    restored = 0
+    for new, old in zip(new_scenes, old_scenes):
+        if stock_count(new_scenes) >= n:
+            break
+        if old.get("stock") and not new.get("stock") and not old.get("gecmis"):
+            new["stock"] = old["stock"]
+            restored += 1
+    return restored
 
 
 def prepare_visuals(spec):
@@ -105,6 +149,9 @@ def issue(scenes, strict=True):
     # Son düzeltmede küçük sapma yüzünden iyi bir anlatımı kaybetme.
     if not (42 <= count <= 48 if strict else 39 <= count <= 51):
         return f"Anlatım {count} kelime. Anlamı koruyarak 42-48 kelimeye getir."
+    if strict and stock_count(scenes) < min_stock():
+        return (f"Gerçek çekim az: {stock_count(scenes)} planda stock var. En az {min_stock()} plana 2-4 İngilizce kelimelik "
+                "gerçek çekim sorgusu (stock) ekle; gerekirse aynı soruyu gerçek çekimle gösterilebilecek planlarla anlat.")
     duration = sum(s["dur"] for s in scenes)
     if not (28 <= duration <= 32 if strict else 26 <= duration <= 34):
         return "Plan sürelerinin toplamı 28-32 saniye olsun."

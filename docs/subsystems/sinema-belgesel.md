@@ -91,6 +91,12 @@ gerçek çekimsiz, yavaş kamera hareketli yapay zekâ görselleriyle çıktı; 
 Render edilen videoda kalan gerçek çekim sahnesi sayısı 22 Ara'dan beri kaydediliyor (`analytics.footage`, günlükte `gerçek çekim: k/n sahne`); ayrıntı ve rapor satırı [[kanal-analizi]].
 (unverified) Gerçek çekimin izlenmeye etkisi ölçülmedi; hikâye modunu ya da öz denetimi bu yüzden değiştirme, önce `🎥 Gerçek çekim` satırı dolsun.
 
+**22 Ara kararı (Serhat: "Şimdi 4-6 çekime geç")**: Türkçe hikâye modunda en az 4 plan gerçek çekim (`belgesel.min_stock`, varsayılan 4, `FABRIKA_MIN_STOCK=0` eski yol).
+Senaryo istemine `belgesel.stock_rule()` eklenir ("stok yalnız gerçekten uygunsa" cümlesi bu kurala taşındı); ilk denemede 4'ten az `stock` varsa `belgesel.issue` taslağı
+geri çevirir (ikinci deneme serbest, video düşmesin). Öz denetim notu uyumsuz stoğu önce daha somut sorguyla değiştirmeyi ister; denetçi yine de 4'ün altına indirirse
+`belgesel.keep_stock` sildiği sorguları (geçmiş canlandırması hariç) geri koyar, çekilmiş kareler de geri bağlanır. `tests/test_min_stock.py`.
+(unverified) Bedel: denetçinin "ilgisiz" bulduğu bir çekim geri gelebilir.
+
 > ⚠️ Günlükteki "bu video: sinematik belgesel (gerçek stok çekim)" satırı yalnız modu söyler, videoda gerçek çekim olduğunu göstermez. Gerçek sayı için
 > `gerçek çekim: k/n sahne` satırına ya da `perf_table`'ın `gerçek` sütununa bak.
 

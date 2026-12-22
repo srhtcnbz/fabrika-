@@ -279,6 +279,8 @@ Serhat onayladı (21 Ara 23:25 TR). Türkçe kanal 22 Ara'dan itibaren günde 4 
 Dayanak: 12-20 Ara'da 50 izlenmenin altında kalan videoların hepsi, sonraki yükleme 1,5 saat (12 Ara'da 30 dk) içinde gelen videolardı; en az 2 saat tek kalan
 16:30 ve 20:00 videolarında ölü yok. 48 saat+ medyanlar: 13:00 221, 14:30 416, 16:30 250, 18:30 155 (3 ölü), 20:00 484. (unverified) Neden-sonuç değil: saat ile
 "sonraki yüklemeye yakınlık" ayrılamıyor. Ölçüt (~29 Ara): ölü video oranı, video başına medyan ve günlük toplam izlenme, 12-16 Ara ile karşılaştırılarak.
+> ⚠️ 22 Ara'da Türkçe videolar ayrıca en az 4 gerçek çekim planına geçti ([[sinema-belgesel]]). 22 Ara'dan sonraki videolarda iki değişiklik birlikte:
+> 29 Ara karşılaştırması video sayısının ve gerçek çekimin etkisini ayıramaz. Ayrım için `🎥 Gerçek çekim` satırı ve yayın saati satırı ayrı okunmalı.
 
 ## Bilinen açıklar (15 Ara)
 
