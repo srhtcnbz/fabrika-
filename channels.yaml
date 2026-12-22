@@ -1,6 +1,7 @@
 # Her kanal = bir hesap seti. Yeni hesap eklemek için buraya blok eklemek yeterli.
 channels:
   - id: demiryolu_tr
+    ikiz: promptlab_en           # 22 Ara: günün 2. ve 4. videosu, İngilizce kanalda bu kanaldan iyi gitmiş videonun ikizi; yoksa kendi videosu
     niche: >-
       şaşırtıcı ve doğrulanabilir bilgiler, "bunu biliyor muydun?" tadında: uzay (gezegenler, yıldızlar, kara delikler,
       uzay görevleri), bilim (fizik, kimya, biyoloji, insan vücudu, teknoloji ve mühendislik harikaları), okyanus (derin deniz
@@ -78,7 +79,7 @@ channels:
     language: en
     tone: "curious, confident, plain American English; first sentence is the question, no filler, no 'did you know'"
     videos_per_day: 2
-    ikiz: true                   # 22 Ara (Serhat: "aynı videoları kullansak ya"): Türkçe kanalın en iyi videosu aynı çekimlerle, İngilizce ses ve metinle; depo boşsa kendi videosu
+    ikiz: demiryolu_tr           # 22 Ara (Serhat: "hangisi iyi gidiyorsa diğerini ona uydur, fifty fifty"): günün 2. videosu, Türkçe kanalda bu kanaldan iyi gitmiş videonun ikizi; yoksa kendi videosu
     generate_hour: 16            # TR saati: Türkçe kanalın günlük üretimi bittikten sonra
     publish_hours: []
     publish_slots: ["18:00", "20:00"]   # TR saati = ABD doğu yakası 10:00 ve 12:00

@@ -16,8 +16,11 @@ def _spec():
         {"type": "outro", "dur": 3, "text": "Güneş yüzeyinin *beş katı.*", "say": "Güneş yüzeyinin beş katı."}]}
 
 
+TR, EN = "demiryolu_tr", "promptlab_en"
+
+
 def _item(i, day="2026-12-22", **k):
-    return dict(dict(id=i, day=day, title=f"Video {i}", hashtags=[], claims=[], score=6, status="published", results={"youtube": "yt" + i}), **k)
+    return dict(dict(id=i, channel=TR, day=day, title=f"Video {i}", hashtags=[], claims=[], score=6, status="published", results={"youtube": "yt" + i}), **k)
 
 
 def _ceviri():
@@ -42,23 +45,37 @@ def test_tarif_pins_chosen_footage():
 
 def test_sakla_skips_unfit_videos():
     t = ikiz.tarif({}, _spec())
-    for bad in ({"low": True}, {"fallback": True}, {"haber": {"url": "x"}}, {"fragman": "f"}, {"series": "Gökyüzü Takvimi"}):
+    for bad in ({"low": True}, {"fallback": True}, {"haber": {"url": "x"}}, {"fragman": "f"}, {"series": "Gökyüzü Takvimi"}, {"ikiz": "x"}):
         assert not ikiz.sakla({}, _item("a", **bad), t)
 
 
-def test_sec_prefers_watched_and_skips_used_rejected_old():
-    meta = {}
-    t = ikiz.tarif({}, _spec())
-    q = [_item("cok"), _item("az"), _item("yeni", score=9), _item("red", status="rejected"), _item("eski", day="2026-11-01")]
-    for it in q:
-        ikiz.sakla(meta, it, t)
-    meta["perf"] = {"ytcok": {"views": 1018, "age_h": 40}, "ytaz": {"views": 12, "age_h": 60}, "ytyeni": {"views": 5, "age_h": 3},
-                    "ytred": {"views": 9999, "age_h": 60}, "yteski": {"views": 9999, "age_h": 900}}
+def _depo(perf_tr, perf_en=None, **items):
+    """perf: {video: (izlenme, yaş)}"""
+    meta, q, t = {}, [], ikiz.tarif({}, _spec())
+    for i, ch in [(i, TR) for i in perf_tr] + [(i, EN) for i in perf_en or {}]:
+        q.append(_item(i, **{"channel": ch, **items.get(i, {})}))
+        ikiz.sakla(meta, q[-1], t)
+    meta["perf"] = {"yt" + i: {"views": v, "age_h": a} for i, (v, a) in perf_tr.items()}
+    meta["perf_other"] = {EN: {"perf": {"yt" + i: {"views": v, "age_h": a} for i, (v, a) in (perf_en or {}).items()}}}
+    return meta, q
+
+
+def test_sec_takes_only_what_beats_the_target_channel():
+    meta, q = _depo({"t1": (1018, 40), "t2": (400, 60), "t3": (120, 60), "t4": (9000, 5), "t5": (9999, 60)},
+                    {"e1": (761, 30), "e2": (293, 60), "e3": (57, 70)}, t5={"day": "2026-11-01"})
+    assert ikiz.esik(meta, EN, TR) == 175 and ikiz.esik(meta, TR, TR) == 400
     sira = []
-    while (k := ikiz.sec(meta, q, BUGUN)):
+    while (k := ikiz.sec(meta, q, BUGUN, TR, EN, TR)):
         sira.append(k["id"])
         ikiz.kullanildi(meta, k["id"])
-    assert sira == ["cok", "yeni", "az"]
+    assert sira == ["t1", "t2"]                    # t3 eşik altı, t4 ölçülmemiş, t5 eski
+    assert ikiz.sec(meta, q, BUGUN, EN, TR, TR)["id"] == "e1"      # ters yön: İngilizcede iyi giden Türkçeye
+    ikiz.kullanildi(meta, "e1")
+    assert ikiz.sec(meta, q, BUGUN, EN, TR, TR) is None
+
+
+def test_half_and_half():
+    assert [ikiz.sirasi(n) for n in range(4)] == [False, True, False, True]
 
 
 def test_cevir_changes_only_text():
@@ -82,23 +99,31 @@ def test_cevir_retries_then_fails_and_can_skip():
     assert ikiz.cevir(k, lambda p: '{"skip": "Turkish idiom"}') is None
 
 
+def test_translate_to_turkish_uses_turkish_story_mode():
+    from fabrika import belgesel
+    p = []
+    idea = ikiz.cevir(_kayit(), lambda x: p.append(x) or json.dumps(_ceviri()), "tr")
+    assert "Turkish" in p[0] and "American English" not in p[0]
+    assert idea["spec"]["lang"] == "tr" and belgesel.active(idea["spec"])
+
+
 def test_ikiz_idea_falls_back(monkeypatch):
     from fabrika import ideas
     monkeypatch.setattr(M.storage, "save_meta", lambda m: None)
-    en = next(c for c in M.load_channels() if c["id"] == "promptlab_en")
-    tr = M.load_channels()[0]
-    meta = {}
-    _kayit(meta, "a"), _kayit(meta, "b")
-    q = [_item("a"), _item("b")]
-    assert en["ikiz"] and M._ikiz_idea(tr, meta, q, BUGUN) is None                      # ana kanal ikiz üretmez
-    assert M._ikiz_idea(en, {}, q, BUGUN) is None                                       # depo boş: kendi videosu
+    chans = {c["id"]: c for c in M.load_channels()}
+    assert chans[TR]["ikiz"] == EN and chans[EN]["ikiz"] == TR
+    meta, q = _depo({"a": (900, 40), "b": (800, 40)})
+    en = chans[EN]
+    assert M._ikiz_idea(en, meta, q, BUGUN, 0) is None                                  # günün 1. videosu kendi videosu
+    assert M._ikiz_idea(en, {}, q, BUGUN, 1) is None                                    # depo boş
+    assert M._ikiz_idea(chans[TR], meta, q, BUGUN, 1) is None                           # İngilizcede iyi giden yok
     cevap = iter(['{"skip": "x"}', json.dumps(_ceviri())])
     monkeypatch.setattr(ideas, "_ask", lambda p: next(cevap))
-    assert M._ikiz_idea(en, meta, q, BUGUN)["title"] == "How hot is lightning inside?"
-    assert sum(k["used"] for k in meta["ikiz"]) == 1                                    # atlanan bir daha denenmez
+    assert M._ikiz_idea(en, meta, q, BUGUN, 1)["ikiz"] == "b"
+    assert [k["used"] for k in meta["ikiz"]] == [True, False]                           # atlanan bir daha denenmez
     def dead(p): raise RuntimeError("kota")
     monkeypatch.setattr(ideas, "_ask", dead)
-    assert M._ikiz_idea(en, meta, q, BUGUN) is None
+    assert M._ikiz_idea(en, meta, q, BUGUN, 1) is None
 
 
 def test_twin_render_skips_self_review(monkeypatch):
@@ -112,3 +137,11 @@ def test_twin_render_skips_self_review(monkeypatch):
     monkeypatch.setattr(render_scenes, "render_spec", lambda spec, out, audio: out)
     ch = {"video": {"voice": True, "music": False, "mascot": False, "quality_gate": "off"}}
     assert video.render(ch, idea).endswith("final.mp4")
+
+
+def test_past_scene_keeps_pinned_footage():
+    from fabrika import belgesel
+    sp = ikiz.cevir(_kayit(), lambda p: json.dumps(_ceviri()))["spec"]
+    sp["scenes"][0].update(gecmis=True, stock="old castle")
+    belgesel.prepare_visuals(sp)
+    assert sp["scenes"][1]["stock"] == "pixabay:22" and "stock" not in sp["scenes"][0]

@@ -91,7 +91,7 @@ def prepare_visuals(spec):
     routes = ("push", "track", "rise", "push", "drift", "rise")
     for i, scene in enumerate(spec["scenes"]):
         scene["cine_path"] = "reveal" if scene["type"] == "outro" else routes[i % len(routes)]
-        if scene.get("gecmis") and not scene.get("frames"):
+        if scene.get("gecmis") and not scene.get("frames") and not str(scene.get("stock", "")).startswith(("pexels:", "pixabay:")):   # ikizde seçilmiş çekim kalır
             scene.pop("stock", None)
 
 
