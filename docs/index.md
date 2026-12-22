@@ -29,6 +29,7 @@ Wiki çalıştıkça büyür: yeni bir bölümde çalışıldığında o bölüm
 - [[sinema-belgesel]] -- sinematik belgesel modu: gerçek Pexels çekimi, yapay zekâ stok seçimi, çapraz geçiş, günde 2 belgesel
 - [[rekor-rakipler]] -- rekor kıran rakip Shorts taraması: günlük, kanal büyüklüğüne göre kat, kalıplar senaryo istemine
 - [[kanal-yapisi]] -- seriler, oynatma listeleri, Fabrika + Grokbot ortak yapı
+- [[ikiz-video]] -- İngilizce kanal Türkçe kanalın en iyi videosunu aynı çekimlerle İngilizce yayınlar
 - [[kanal-analizi]] -- YouTube verisiyle günlük rapor ve izleyiciden öğrenme
 - [[kalite-standartlari]] -- viral Shorts ölçülebilir kalite eşikleri + render sonrası otomatik kalite kontrol
 - [[gorsel-temalar]] -- her gün farklı görsel tema (poster, radar, hologram, arşiv, blueprint)
