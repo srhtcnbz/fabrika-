@@ -221,6 +221,10 @@ def generate():
                         editorial_target=ideas.TARGET[0][0] if ch.get("editorial_cycle") and ideas.TARGET[0] else None,
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
                         video_key=key, created=dt.datetime.now(TR).isoformat())
+            fg = analytics.footage(item)                       # 22 Ara: gerçek çekim sahnesi sayısı; spec yayından sonra kuyruktan silinir, sayı kalsın
+            if fg:
+                item["real"], item["shots"] = fg
+                print(f"gerçek çekim: {fg[0]}/{fg[1]} sahne")
             if haber:                                          # işlenen duyuru bir daha seçilmesin
                 item["haber"] = idea.get("haber")
                 meta.setdefault("ai_haber_used", []).append(haber["url"])

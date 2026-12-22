@@ -86,10 +86,14 @@ def _is_belgesel(it):
 
 
 def footage(it):
-    """22 Ara: kuyruk kaydındaki son spec'te (öz denetimden SONRA, render edilen hâli) kaç sahne gerçek hareketli çekim?
-    Dönen: (gerçek çekim sahnesi, toplam hook/illus/outro sahnesi) ya da spec yoksa None. Gerçek çekim = sahnede "frames" var
-    (stock.resolve doldurur; öz denetim "stock"u silerse spec.validate kareleri de taşımaz)."""
-    scenes = [sc for sc in ((it or {}).get("spec") or {}).get("scenes") or [] if isinstance(sc, dict) and sc.get("type") in ("hook", "illus", "outro")]
+    """22 Ara: videonun render edilen hâlinde (öz denetimden SONRA) kaç sahne gerçek hareketli çekim?
+    Dönen: (gerçek çekim sahnesi, toplam hook/illus/outro sahnesi) ya da bilinmiyorsa None. Gerçek çekim = sahnede "frames" var
+    (stock.resolve doldurur; öz denetim "stock"u silerse kareler de gider). Kuyruk kaydı üretim anında "real"/"shots" taşır
+    (main.generate): yayınlanan videonun spec'i kuyruktan silindiği için sonradan sayılamaz."""
+    it = it or {}
+    if it.get("real") is not None and it.get("shots"):
+        return int(it["real"]), int(it["shots"])
+    scenes = [sc for sc in (it.get("spec") or {}).get("scenes") or [] if isinstance(sc, dict) and sc.get("type") in ("hook", "illus", "outro")]
     if not scenes:
         return None
     return sum(1 for sc in scenes if sc.get("frames")), len(scenes)
