@@ -158,8 +158,8 @@ jobs:
               tts_compare) FABRIKA_TTS_COMPARE=1 python -u -m fabrika.main voice ;;
               imgtest) python -u -m fabrika.imggen ;;
               diag) python -u -m fabrika.diag ;;
-              channel_show) python -u -m fabrika.yt_channel show ;;
-              channel_apply) python -u -m fabrika.yt_channel apply ;;
+              channel_show) YT_ACCOUNT="${STOK_Q:-demiryolu_yt}" python -u -m fabrika.yt_channel show ;;
+              channel_apply) YT_ACCOUNT="${STOK_Q:-demiryolu_yt}" python -u -m fabrika.yt_channel apply ;;
               *) python -u -m fabrika.main "$STEP" ;;
             esac
           else

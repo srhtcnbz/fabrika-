@@ -48,6 +48,14 @@ def show():
             "madeForKids": c.get("status", {}).get("madeForKids"),
             "videos": _videos(yt, c["contentDetails"]["relatedPlaylists"]["uploads"])}
     _upload("channel.json", data)
+    import requests                                      # logo ve kapak: iki kanalın görünümünü karşılaştırmak için
+    th = c["snippet"].get("thumbnails", {})
+    for name, url in (("logo", (th.get("high") or th.get("default") or {}).get("url")),
+                      ("kapak", (c["brandingSettings"].get("image", {}).get("bannerExternalUrl") or ""))):
+        if url:
+            f = f"{name}_{ACCT.lower()}.jpg"
+            open(f, "wb").write(requests.get(url + ("=w1707" if name == "kapak" else ""), timeout=60).content)
+            subprocess.run(["gh", "release", "upload", "logs", f, "-R", os.environ["GITHUB_REPOSITORY"], "--clobber"], check=True)
     print(json.dumps({k: v for k, v in data.items() if k != "videos"}, ensure_ascii=False), len(data["videos"]), "video")
 
 

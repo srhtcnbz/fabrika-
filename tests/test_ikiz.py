@@ -145,3 +145,20 @@ def test_past_scene_keeps_pinned_footage():
     sp["scenes"][0].update(gecmis=True, stock="old castle")
     belgesel.prepare_visuals(sp)
     assert sp["scenes"][1]["stock"] == "pixabay:22" and "stock" not in sp["scenes"][0]
+
+
+def test_fact_card_is_translated():
+    k = _kayit()
+    k["scenes"][1]["bilgi"] = "30.000 °C"
+    with pytest.raises(ValueError):                              # kart çevrilmediyse Türkçe kart İngilizce videoda kalmasın
+        ikiz.cevir(k, lambda p: json.dumps(_ceviri()))
+    c = _ceviri(); c["scenes"][1]["bilgi"] = "54,000 °F"
+    assert ikiz.cevir(k, lambda p: json.dumps(c))["spec"]["scenes"][1]["bilgi"] == "54,000 °F"
+
+
+def test_fact_card_stays_above_youtube_overlay():
+    import re
+    from pathlib import Path
+    s = Path("fabrika/engine.html").read_text(encoding="utf-8")
+    cap, up = int(re.search(r"const CAP_Y = (\d+)", s)[1]), int(re.search(r"y = CAP_Y - (\d+);", s)[1])
+    assert cap - up + 68 < cap - 30 and cap + 30 < 1450          # y ~1450'den aşağısını YouTube kanal adı ve başlığı kapatır
