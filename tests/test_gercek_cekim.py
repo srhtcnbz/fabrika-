@@ -17,6 +17,16 @@ def test_counts_scenes_that_kept_their_frames():
     assert footage({}) is None and footage(None) is None and footage({"spec": None}) is None and footage({"spec": {"scenes": ["x"]}}) is None
 
 
+def test_recorded_count_survives_spec_removal():
+    """review() yayınlanan videonun spec'ini kuyruktan siler: sayı üretim anında kayda yazılır ve oradan okunur."""
+    assert footage({"real": 0, "shots": 6}) == (0, 6) and footage({"real": 3, "shots": 5, "spec": None}) == (3, 5)
+    assert footage({"real": 1, "shots": 6, "spec": {"scenes": [{"type": "hook", "frames": ["a"]}] * 2}}) == (1, 6)   # kayıt önce gelir
+    import inspect
+    from fabrika import main
+    src = inspect.getsource(main.generate)
+    assert 'item["real"], item["shots"] = fg' in src and src.index("analytics.footage(item)") < src.index("q.append(item)")
+
+
 def _p(views, real, age=100, belgesel=True, source="fabrika", engaged=None):
     p = dict(title="t", views=views, age_h=age, belgesel=belgesel, source=source, pub_h=16)
     if real is not None:
