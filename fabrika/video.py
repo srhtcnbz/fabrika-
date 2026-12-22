@@ -125,7 +125,7 @@ def _render_blueprint(ch, idea):
         spec["fps"] = int(ch["video"]["fps"])
     _illus_step(idea, spec)                                   # yapay zekâ illüstrasyonları (öz denetim de görsün)
     _photos_step(ch, idea, spec)                              # öz denetim fotoğrafları da görsün: önce indir
-    if ch["video"].get("self_review", True) and not idea.get("fallback"):     # öz denetim: kareleri gör, düzelt
+    if ch["video"].get("self_review", True) and not idea.get("fallback") and not idea.get("ikiz"):     # ikiz video Türkçede denetlendi, çekimleri değişmesin; öz denetim: kareleri gör, düzelt
         try:
             rounds = int(ch["video"].get("review_rounds", 3))     # düzelt -> yeniden bak -> yeniden puanla (puan DÜZELTİLMİŞ hâle verilsin)
             rejected_stock = set()
@@ -167,6 +167,8 @@ def _render_blueprint(ch, idea):
             raise
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
+    from . import ikiz
+    idea["tarif"] = ikiz.tarif(idea, spec)                    # öteki dildeki ikizi için: süre uzatma ve çekim bölmeden önceki son hâl
     with phase("tts"):
         audio = tts.synth(spec, ch["video"].get("voice_name")) if ch["video"].get("voice") else None   # süreleri konuşmaya göre uzatabilir
         if not audio and ch["video"].get("voice") and belgesel.active(spec):

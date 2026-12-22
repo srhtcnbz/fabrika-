@@ -156,10 +156,11 @@ def generate():
                 print("bu video: sinematik belgesel (gerçek stok çekim)")
             elif os.environ.get("FABRIKA_THEME") == BELGESEL_TEMA:
                 os.environ.pop("FABRIKA_THEME")
+            twin = _ikiz_idea(ch, meta, q, now.date()) if cin else None
             with phase("idea"):
-                ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format")), None)
+                ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format") not in (None, "", "ikiz")), None)   # ikiz bir anlatım kalıbı değil: dönüşüm kaldığı yerden sürer
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
-                idea = ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + (meta.get("channel_titles", []) if ch["id"] == primary else []))[-80:],
+                idea = twin or ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + (meta.get("channel_titles", []) if ch["id"] == primary else []))[-80:],
                                        notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             haber = ideas.HABER[0]
             if haber:
@@ -195,7 +196,8 @@ def generate():
                 storage.save_meta(meta)
                 notify.info(f"⚠️ Bugünkü video durduruldu ({type(e).__name__}: {str(e)[:160]}). Kötü video yayınlamak yerine sonraki çalışmada yeniden denenecek.")
                 raise
-            _record_score(meta, idea, today)
+            if not idea.get("ikiz"):                           # ikizin puanı kaynağınındır, ikinci kez sayılmaz
+                _record_score(meta, idea, today)
             from . import series as seriesmod
             names = [x["name"] for x in ch.get("series", [])]
             sname = idea.get("series") if idea.get("series") in names else seriesmod.classify(ch.get("series", []), idea["title"])
@@ -209,14 +211,15 @@ def generate():
                 notify.info(f"⚠️ Bugünkü video öz denetimde {idea.get('score')}/10 aldı (alt sınır {ch['min_score']}), yeniden denemede de geçemedi. "
                             "Yayınlamadım; beğenirsen videoyu bota ilet, yayınlarım.")
             if idea.get("ai_images"):                          # dürüstlük: illüstrasyonlar yapay zekâ ile üretildi
-                idea["caption"] = idea.get("caption", "") + "\n\nİllüstrasyonlar yapay zekâ ile üretilmiştir; bilgiler kaynaklarla doğrulanmıştır."
+                idea["caption"] = idea.get("caption", "") + ("\n\nİllüstrasyonlar yapay zekâ ile üretilmiştir; bilgiler kaynaklarla doğrulanmıştır."
+                                                             if ch.get("language", "tr") == "tr" else "\n\nSome illustrations are AI-generated.")
             item = dict(id=uuid.uuid4().hex[:8], channel=ch["id"], day=today,
                         status="approved" if auto else "pending", notified=False,
                         title=idea["title"], caption=idea["caption"], hashtags=idea["hashtags"],
                         claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                         fixes=idea.get("fixes", []), fact_fixes=idea.get("fact_fixes", []), spec=idea.get("spec"), lang=ch.get("language", "tr"),
                         score=idea.get("score"), prev_score=idea.get("prev_score"), ses_farki_db=idea.get("ses_farki_db"),
-                        theme=ideas.theme_of(ch), belgesel=cin, acilis=idea.get("acilis"), format=ideas.LAST_FORMAT[0], voice=_voice(),
+                        theme=ideas.theme_of(ch), belgesel=cin, acilis=idea.get("acilis"), format="ikiz" if idea.get("ikiz") else ideas.LAST_FORMAT[0], ikiz=idea.get("ikiz"), voice=_voice(),
                         engine=os.environ.get("GITHUB_SHA", "")[:7], retried=bool(idea.get("retried")),
                         editorial_target=ideas.TARGET[0][0] if ch.get("editorial_cycle") and ideas.TARGET[0] else None,
                         series=sname, series_no=sno, ritim=idea.get("ritim"), fragman=fr["id"] if fr else None,
@@ -230,13 +233,42 @@ def generate():
                 meta.setdefault("ai_haber_used", []).append(haber["url"])
                 meta["ai_haber_used"] = meta["ai_haber_used"][-60:]
                 storage.save_meta(meta)
+            from . import ikiz
+            if idea.get("ikiz"):
+                ikiz.kullanildi(meta, idea["ikiz"])
+                storage.save_meta(meta)
             item["low"] = low                                 # düşük puanlı (yayınlanmayan) video günlük kotadan sayılmaz: made_today
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
+            if ch["id"] == primary and ikiz.sakla(meta, item, idea.get("tarif")):
+                storage.save_meta(meta)
             with phase("notify"):
                 notify.send_for_review(item, clip, auto=auto)
             item["notified"] = True
             storage.save_queue(q)
+
+
+def _ikiz_idea(ch, meta, q, today):
+    """Kanal başka bir kanalın ikizini yayınlıyorsa (channels.yaml ikiz: true) sıradaki tarifin çevirisi; yoksa/bozuksa None (kendi videosu)."""
+    if not ch.get("ikiz"):
+        return None
+    from . import ideas, ikiz
+    for _ in range(3):                                         # çevrilemeyen (Türkçeye özgü) video atlanır, sıradakine bakılır
+        k = ikiz.sec(meta, q, today)
+        if not k:
+            print("ikiz: depoda uygun video yok, kanal kendi videosunu üretiyor")
+            return None
+        try:
+            idea = ikiz.cevir(k, ideas._ask, ch.get("language", "en"))
+        except Exception as e:
+            print(f"ikiz atlandı ({type(e).__name__}: {str(e)[:160]})")
+            return None
+        if idea:
+            print(f"ikiz video: {k['title']} -> {idea['title']}")
+            return idea
+        ikiz.kullanildi(meta, k["id"])
+        storage.save_meta(meta)
+    return None
 
 
 def _voice():
