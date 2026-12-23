@@ -30,6 +30,11 @@ def available():
 
 
 CF_DEAD = [False]
+_CF_DEAD_AT = [0.0]
+# 23 Ara: "daily free allocation" 429'u geçici çıkıyor. 22 Ara'da 33 görselden sonra geldi (11:03 UTC), 30 dk sonraki çalışmadan itibaren
+# aynı gün 42 görsel daha Cloudflare'den üretildi; 15-22 Ara'da her gün tek videoyu vurdu ve o videonun bütün görselleri Pollinations'a düştü.
+# Bu yüzden kota hatasından CF_RETRY_S saniye sonra Cloudflare yeniden yoklanır. 0 = eski yol (çalışma boyunca bir daha deneme).
+CF_RETRY_S = int(os.environ.get("FABRIKA_CF_RETRY_S", "120") or 0)
 _LAST_POLL = [0.0]
 POLL = os.environ.get("FABRIKA_POLLINATIONS", "1") not in ("0", "false", "no")
 
@@ -37,6 +42,12 @@ POLL = os.environ.get("FABRIKA_POLLINATIONS", "1") not in ("0", "false", "no")
 def slow():
     """Görsel üretimi yavaş yolda mı: Cloudflare yok/kota bitti, yalnız Pollinations (IP başına ~47 sn/görsel)."""
     return POLL and (not available() or CF_DEAD[0])
+
+
+def cf_retry_due(now=None):
+    """Kota hatasından sonra Cloudflare'i yeniden yoklama zamanı geldi mi."""
+    import time
+    return bool(CF_DEAD[0] and CF_RETRY_S > 0 and (now or time.time()) - _CF_DEAD_AT[0] >= CF_RETRY_S)
 
 
 def _pollinations(prompt, path, style, size=(768, 1344)):
@@ -65,16 +76,23 @@ def _pollinations(prompt, path, style, size=(768, 1344)):
 
 def generate(prompt, path, style=STYLE, size=(768, 1344)):
     """prompt -> jpg/png dosyası. Sıra: Cloudflare (hızlı, günlük kota) -> Pollinations (kotasız, yavaş). Hepsi düşerse RuntimeError."""
+    import time
     prompt = clean(prompt)
     errs = []
-    if available() and not CF_DEAD[0]:
+    if available() and (not CF_DEAD[0] or cf_retry_due()):
+        probe = CF_DEAD[0]
         try:
-            return _cloudflare(prompt, path, style, size)
+            m = _cloudflare(prompt, path, style, size)
+            if probe:
+                print(f"görsel: Cloudflare geri geldi ({time.time() - _CF_DEAD_AT[0]:.0f} sn sonra)")
+                CF_DEAD[0] = False
+            return m
         except Exception as e:
             errs.append(str(e)[:200])
-            print("görsel: Cloudflare olmadı ->", str(e)[:120])
+            print("görsel: Cloudflare yoklandı, hâlâ yok ->" if probe else "görsel: Cloudflare olmadı ->", str(e)[:120])
             if "daily free allocation" in str(e):
-                CF_DEAD[0] = True                            # günlük kota bitti: bu çalışmada bir daha deneme
+                CF_DEAD[0] = True                            # kota hatası: CF_RETRY_S sn Pollinations, sonra yeniden yokla
+                _CF_DEAD_AT[0] = time.time()
     if POLL:
         try:
             m = _pollinations(prompt, path, style, size)
