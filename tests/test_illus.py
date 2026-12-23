@@ -133,3 +133,68 @@ def test_photo_fallback_query_drops_adjectives():
     sp = {"scenes": [{"type": "illus", "prompt": "tall giraffe standing alert in African savanna", "caption": ["Zürafa"]}]}
     assert illus.to_photo_fallback(sp) == 1
     assert sp["scenes"][0]["bg_photo"].split()[0] == "giraffe"
+
+
+def _cf_setup(monkeypatch, cf, retry=120):
+    """Cloudflare sahte, Pollinations sahte; saat elle ilerletilir."""
+    import time
+    clock = [1000.0]
+    monkeypatch.setattr(time, "time", lambda: clock[0])
+    monkeypatch.setattr(imggen, "CF_DEAD", [False])
+    monkeypatch.setattr(imggen, "_CF_DEAD_AT", [0.0])
+    monkeypatch.setattr(imggen, "CF_RETRY_S", retry)
+    monkeypatch.setattr(imggen, "available", lambda: True)
+    monkeypatch.setattr(imggen, "POLL", True)
+    monkeypatch.setattr(imggen, "_cloudflare", cf)
+    monkeypatch.setattr(imggen, "_pollinations", lambda p, path, st, size=None: "pollinations/flux")
+    return clock
+
+
+def test_cloudflare_retried_after_cooldown(monkeypatch, tmp_path, capsys):
+    """22 Ara: kota 429'u 33 görselden sonra geldi, 30 dk sonra aynı gün 42 görsel daha üretildi. Hata geçici:
+    bekleme süresi dolunca Cloudflare yeniden yoklanır, çalışıyorsa çalışmanın kalanı ona döner."""
+    calls, fail = [], [True]
+    def cf(*a):
+        calls.append(1)
+        if fail[0]:
+            raise RuntimeError("Cloudflare HTTP 429 you have used up your daily free allocation of 10,000 neurons")
+        return "cf"
+    clock = _cf_setup(monkeypatch, cf)
+    out = str(tmp_path / "a.jpg")
+    assert imggen.generate("a", out) == "pollinations/flux" and imggen.CF_DEAD[0] and imggen.slow()
+    clock[0] += 60                                           # süre dolmadı: Cloudflare'e hiç gidilmez
+    assert imggen.generate("b", out) == "pollinations/flux" and len(calls) == 1
+    clock[0] += 60                                           # süre doldu ama hâlâ kota hatası: sayaç yeniden başlar
+    assert imggen.generate("c", out) == "pollinations/flux" and len(calls) == 2 and imggen.CF_DEAD[0]
+    clock[0] += 119
+    assert imggen.generate("d", out) == "pollinations/flux" and len(calls) == 2
+    clock[0] += 1
+    fail[0] = False                                          # Cloudflare geri geldi
+    assert imggen.generate("e", out) == "cf" and not imggen.CF_DEAD[0] and not imggen.slow()
+    assert "Cloudflare geri geldi (120 sn sonra)" in capsys.readouterr().out
+    assert imggen.generate("f", out) == "cf" and len(calls) == 4
+
+
+def test_cloudflare_retry_off_keeps_old_behaviour(monkeypatch, tmp_path):
+    """FABRIKA_CF_RETRY_S=0: eski yol, kota hatasından sonra çalışma boyunca Cloudflare denenmez."""
+    calls = []
+    def cf(*a):
+        calls.append(1)
+        raise RuntimeError("Cloudflare HTTP 429 you have used up your daily free allocation")
+    clock = _cf_setup(monkeypatch, cf, retry=0)
+    out = str(tmp_path / "a.jpg")
+    imggen.generate("a", out)
+    clock[0] += 5000
+    assert imggen.generate("b", out) == "pollinations/flux" and len(calls) == 1 and not imggen.cf_retry_due()
+
+
+def test_cloudflare_other_error_does_not_start_cooldown(monkeypatch, tmp_path):
+    """Kota dışı hata (ör. 500) Cloudflare'i kapatmaz: sonraki görsel yine Cloudflare'i dener."""
+    calls = []
+    def cf(*a):
+        calls.append(1)
+        raise RuntimeError("Cloudflare HTTP 500 internal")
+    _cf_setup(monkeypatch, cf)
+    out = str(tmp_path / "a.jpg")
+    imggen.generate("a", out); imggen.generate("b", out)
+    assert len(calls) == 2 and not imggen.CF_DEAD[0]

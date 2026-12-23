@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-22
+updated: 2026-12-23
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -272,6 +272,39 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - İngilizce kanal: 3 abone. 21 Ara 18:31 "What if you tried to sink in the Dead Sea?" 15 saatte 761 (kanalın en iyisi; aynı saatlerde Türkçe kanalın en iyisi 341), 20:01 "What if every city went dark tonight?" 14 saatte 223.
   20 Ara videoları 38-40 saatte 80 ve 293. Kuyrukta 4 video "approved" bekliyor (20 ve 21 Ara üretimi): yayın üretimin 2 gün gerisinden gidiyor.
 - Günde 4 video denemesinin ilk günü 22 Ara; ölçülecek veri yok.
+
+## 23 Ara ölçümü: Türkçe kanal geriliyor, Cloudflare 429'u geçici
+
+`step=report` + `step=perf_table` (23 Ara 09:50 TR). Abone 60 (dün 59), 7 günde +12; 48 saatini dolduran 41 videoda 900'ü geçen 8, 1500'ü geçen yok, ölü 5, medyan 261.
+
+| | video | medyan | 900+ | 100-700 | ölü (50 altı) | toplam izlenme | geçilmeyen (dağıtılanlar) |
+|---|---|---|---|---|---|---|---|
+| 13-19 Ara | 35 | 261 | 7 | 19 | 5 | 13.107 | %26,7 |
+| 20-22 Ara (21 Ara 38-45, 22 Ara 14-21 saatlik) | 14 | 85 | 1 | 4 | 3 | 3.861 | %29,6 (yalnız 20 Ara) |
+
+| gün | izlenmeler (yayın sırasıyla) | toplam |
+|---|---|---|
+| 20 Ara (62-69 saatlik) | 768, 1.392, 78, 56, 307 | 2.601 |
+| 21 Ara (38-45 saatlik) | 40, 66, 360, 134, 11 | 611 |
+| 22 Ara (14-21 saatlik, günde 4 videonun ilk günü) | 82, 31, 87, 449 | 649 |
+
+- Günlük toplam izlenme 13-16 Ara'da 2.000-2.700 idi; 17, 19, 21 ve 22 Ara'da 600-900. Geçilmeyen oran düşmedi (%27 → %30): düşen YouTube'un ilk dağıtımı. (unverified) Neden bilinmiyor.
+- 12 Ara'dan beri en az 38 saatlik videolarda seri medyanları: Uzayın Sırları 6 video 454; "Ya Böyle Olsaydı?" 15 video 164 (dördü 900+, beşi 60'ın altında); Bilim Şokları 7 video 136; Gündelik Bilim 5 video 71.
+  Yayın planı 20 videonun 8'ini "Ya Böyle Olsaydı?" serisine veriyor. (unverified, iki tepeli dağılım, seri ile yayın saati ayrılamıyor.) Planı değiştirmek Serhat'ın kararı.
+- **Cloudflare 429 geçici** (22 Ara günlükleri): 13:38 TR'ye kadar 33 görsel Cloudflare'den geldi; 14:03 TR'de "daily free allocation" 429'u geldi ve o videonun 19 görseli Pollinations'tan üretildi
+  (iki fikir 5→4 ve 3→4 puan aldı, video 4/10 ile yayınlanmadı, yerine yenisi üretildi); 14:33 TR'deki çalışmadan itibaren aynı gün 42 görsel daha Cloudflare'den geldi (günde toplam 75; [[illustrasyonlar]] sayfasındaki "~60 görsel" hesabının üstü).
+  15, 17, 18, 20, 21 Ara'da da aynı hata günde tek videoyu vurmuştu. Bu turda `imggen` kota hatasından 120 sn sonra Cloudflare'i yeniden yoklar hâle getirildi ([[illustrasyonlar]]).
+- 22 Ara üretimi: Türkçe 5 üretildi (biri 4/10, bekliyor), 4 yayınlandı (öz puan 5, 6, 7, 5); İngilizce 2 üretildi (6, 6), 2 yayınlandı. Bütün çalışmalar başarılı. Kalite kapısı 5 Türkçe üretimin 4'ünde ilk fikri atıp yenisini istedi.
+  Bir İngilizce üretimde Claude "max turns" hatası verdi, Gemini devraldı.
+- Gerçek çekim (ilk gün, `gerçek` sütunu): yayınlanan Türkçe videolar 3/6, 1/6, 2/6, 5/6 sahne. En az 4 kuralı dörtte üçünde tutmadı: senarist sorguyu yazıyor ama Pexels'te uyan aday çıkmıyor
+  ("stok video uygun değil, görsele dönülüyor": kamçı, sıcak tava, vakum göstergesi). 14-21 saatte en çok izlenen 5/6 olan (449); (unverified) tek gün, dört video.
+- Açılış A/B testi (satır ilk kez çıktı, kol başına 5 video, 48 saat+): hızlı medyan 126, geçilmeyen %34,0 / sakin medyan 189, geçilmeyen %22,7. Geçilmeyen oranda 11 puan fark var ama izlenmeye yansımadı; kol başına ~10 video dolmadan karar yok.
+- Rakip rekorları (22 Ara taraması, TR ilk 8): 3 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydun" (20-28 sn), 1 "neden eğri" (45 sn); liste 20-21 Ara ile aynı. Bizim 22 Ara videoları: uzayda mum,
+  tavada su damlası, vakumda marshmallow, tüylerin diken diken olması; hepsi 31-33 sn, tarih ve hayvan yok. Durum aynı: seriyi yayın planı belirliyor.
+- İngilizce kanal: 5 abone (dün 3). 22 Ara 18:01 "What if Earth suddenly stopped spinning?" 16 saatte 877 (kanalın en iyisi; aynı saatlerde Türkçe kanalın en iyisi 449), 20:01 "What if you fell into freezing water?" 14 saatte 8.
+  21 Ara videoları 38-39 saatte 758 ve 220. 48 saatini dolduran 8 videonun 4'ü ölü (üçü Fabrika'dan önceki eski videolar). Kuyrukta 4 video "approved" bekliyor: yayın üretimin 2 gün gerisinde, ikiz video ve ölçüm de 2 gün gecikiyor.
+- Ölçülmeyen (bu turun sorusu): YPP'nin Shorts izlenme koşuluna uzaklık. `pace_line` yalnız aboneyi sayıyor. (unverified, elle) Türkçe kanal son 10 günde ~17.000 izlenme aldı, yani 90 günde ~150.000;
+  koşulun güncel sayıları bu turda doğrulanmadı. Ölçüm kurulmadı.
 
 ## 21 Ara kararı: bir hafta günde 4 video
 

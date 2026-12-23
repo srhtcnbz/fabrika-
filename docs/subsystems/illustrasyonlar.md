@@ -2,7 +2,7 @@
 title: Yapay zekâ illüstrasyonları ve kalite kapıları
 type: subsystem
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-23
 sources:
   - code: fabrika/illus.py
   - code: fabrika/imggen.py
@@ -14,7 +14,7 @@ sources:
   - code: channels.yaml
   - code: tests/test_illus.py
   - ext: https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/
-verified_at: 76c3cdf
+verified_at: 967bdf9
 ---
 
 # Yapay zekâ illüstrasyonları ve kalite kapıları
@@ -39,6 +39,12 @@ motor `sIllus` ile tam ekran + yavaş kamera (zoom_in/zoom_out/pan_*) + ışık 
 > ⚠️ FLUX.1 schnell en-boy almaz, hep 1024x1024 kare verir: dikey videoda ortası kırpılıp ~576x1024 büyütülüyordu (bulanık). FLUX.2 klein
 > `multipart/form-data` ister (JSON değil), adım sayısı sabit (4); 864x1536 (2x3 karo, ~156 nöron/görsel, günlük 10.000 ücretsiz nöronla ~60 görsel).
 > FLUX.2 kota dışı bir hata verirse aynı çağrıda FLUX.1'e döner; kota dolunca eskisi gibi Pollinations. Eski yol: `FABRIKA_CF_IMG_MODEL=@cf/black-forest-labs/flux-1-schnell`.
+
+> ⚠️ Cloudflare'in "daily free allocation" 429'u günün kalanı için geçerli değil, geçici (23 Ara ölçümü, [[kanal-analizi]]): 22 Ara'da 33 görselden sonra geldi,
+> 30 dakika sonraki çalışmadan itibaren aynı gün 42 görsel daha üretildi. `imggen.generate` bu hatadan sonra `CF_RETRY_S` (120 sn, `FABRIKA_CF_RETRY_S`; 0 = eski yol)
+> boyunca Pollinations kullanır, sonra sıradaki görselde Cloudflare'i bir kez yoklar (`cf_retry_due`); çalışıyorsa `CF_DEAD` kalkar. `CF_DEAD`'i "bu çalışmada bitti" diye okuma:
+> `imggen.slow()` (öz denetim ve kalite kapısı gevşetmeleri, `review_stall`) bu yüzden çalışma içinde yeniden kapanabilir. Günlükte "Cloudflare geri geldi (N sn sonra)" / "yoklandı, hâlâ yok".
+> (unverified) Hatanın kaç saniyede geçtiği bilinmiyor; bu günlük satırları onu ölçer.
 
 > ⚠️ Gemini görsel modelleri ücretsiz anahtarla hep 429 / limit 0 verdi; yedek olarak eklenmedi.
 
