@@ -335,7 +335,7 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - 23 Ara üretimi: Türkçe 5 üretildi (spagetti videosu 4/10, bekliyor), 4 yayınlandı; dördünün de öz puanı 5 (önceki günler 5-7). İngilizce 2 üretildi (9 ve 6), 2 yayınlandı. Bütün çalışmalar başarılı.
   Cloudflare 429 günün 2. videosunda (13:30 TR) geldi; o videoda yalnız 2 görsel Pollinations'tan üretildi (5/6 gerçek çekim), video 5/10 ile yayınlandı ve günün en çok izleneni oldu (823).
   Kalite kapısı 5 Türkçe üretimin 2'sinde ilk fikri atıp yenisini istedi.
-- Rakip rekorları (23 Ara taraması, TR ilk 8): 2 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydun" (20-28 sn), 1 "neden eğri" (45 sn), 1 dağ keçisi (64 sn); 5'i 58 saniyeden uzun. Bizim 23 Ara videoları: ıslak kum,
+- Rakip rekorları (23 Ara taraması, TR ilk 8): 3 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydun" (20-28 sn), 1 "neden eğri" (45 sn); 5'i 58 saniye ve üstü. Bizim 23 Ara videoları: ıslak kum,
   deniz tuzu, Tutankamon mezarı, havadaki toz; hepsi 29-33 sn, 1 tarih (Mısır), hayvan yok. Durum aynı: seriyi yayın planı belirliyor.
 - İngilizce kanal: 6 abone (dün 5). 23 Ara 18:01 "What if you sliced a giant tree in half?" 16 saatte 295, 20:01 "What if Earth lost its magnetic field?" 14 saatte 103. 22 Ara videoları 38-40 saatte 890 ve 9;
   21 Ara videolarında geçilmeyen %45,5 (758 izlenme) ve %33,0 (220). Kuyrukta 4 video "approved" bekliyor (22 ve 23 Ara üretimi): yayın üretimin 2 gün gerisinde.
