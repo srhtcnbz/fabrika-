@@ -159,7 +159,8 @@ def collect(account="demiryolu_yt", channel=None):
                          "age_h": round(age), "per_day": round(views / max(1, age / 24), 1),
                          "theme": it.get("theme"), "voice": it.get("voice"), "format": it.get("format"),
                          "series": it.get("series"), "fragman": it.get("fragman"), "ritim": it.get("ritim"), "source": it.get("source", "fabrika"),
-                         "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"]), "acilis": it.get("acilis")}
+                         "belgesel": _is_belgesel(it), "pub_h": _tr_hour(v["snippet"]["publishedAt"]), "acilis": it.get("acilis"),
+                         "nesil": it.get("nesil"), "hook_real": it.get("hook_real")}
         fg = footage(it)
         if fg:
             perf[v["id"]]["real"], perf[v["id"]]["shots"] = fg
@@ -301,6 +302,20 @@ def footage_groups(perf):
     return {k: _group(gs[k]) for k in ("hiç yok", "1-2 sahne", "3+ sahne") if len(gs.get(k, [])) >= MIN_GROUP}
 
 
+NESIL = "25ara"       # üretim yönteminin sürümü: büyük bir değişiklikte yeni ad ver, rapor önceki ve yeni videoları ayrı gösterir
+
+
+def nesil_groups(perf):
+    """25 Ara: 24-25 Ara gecesinin değişiklikleri (açılış yarışı, ilk karede sonuç, ölü hava, en az 4 gerçek çekim, renk) işe yaradı mı?
+    Son 14 gün, 48 saat+, belgesel, ikiz hariç: önceki yöntem ile NESIL. Ayrıca yeni videolarda açılış karesi gerçek çekim mi yapay görsel mi."""
+    son = [p for p in (perf or {}).values() if MATURE_H <= p.get("age_h", 0) <= 336 and p.get("source", "fabrika") == "fabrika"
+           and p.get("belgesel") and p.get("format") != "ikiz"]
+    yeni = [p for p in son if p.get("nesil") == NESIL]
+    gs = {"önceki yöntem": [p for p in son if p.get("nesil") != NESIL], "yeni yöntem": yeni,
+          "yeni, ilk kare gerçek": [p for p in yeni if p.get("hook_real") is True], "yeni, ilk kare yapay": [p for p in yeni if p.get("hook_real") is False]}
+    return {k: _group(v) for k, v in gs.items() if len(v) >= MIN_GROUP} if len(yeni) >= MIN_GROUP else {}
+
+
 def breakdown_lines(perf):
     fmt, slot = breakdown(perf)
     cell = lambda g: (f"{g['n']} video, medyan {g['median']}, {g['seed']} tanesi 900+, {g['dead']} ölü"
@@ -316,6 +331,9 @@ def breakdown_lines(perf):
     fg = footage_groups(perf)
     if fg:                                              # tek grup da yazılır: "hepsi çekimsiz çıkıyor" da bir bulgu
         out.append("🎥 Gerçek çekim (48 saat+, belgesel): " + " | ".join(f"{k}: {cell(g)}" for k, g in fg.items()))
+    ng = nesil_groups(perf)
+    if ng:
+        out.append(f"🆕 Yöntem {NESIL} (48 saat+): " + " | ".join(f"{k}: {cell(g)}" for k, g in ng.items()))
     return out
 
 
