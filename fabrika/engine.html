@@ -738,7 +738,7 @@ function cineShot(sc, u, alpha) {
   const im = (sc.frames && ILL[frameSrc(sc, u)]) || ILL[sc.src] || ILL[sc.bg_src]; if (!im) return false;
   if (sc.cine_path) {
     ctx.save(); ctx.globalAlpha = alpha;
-    ctx.filter = sc.gecmis ? 'sepia(.26) contrast(1.06) saturate(.85) brightness(.97)' : 'contrast(1.06) saturate(1.08) brightness(1.06)';
+    ctx.filter = sc.gecmis ? 'sepia(.26) contrast(1.06) saturate(.95) brightness(1.04)' : 'contrast(1.06) saturate(1.08) brightness(1.06)';
     ctx.drawImage(im, ...cineCamera(sc, u, im.width, im.height));
     ctx.restore(); return true;
   }
@@ -751,7 +751,7 @@ function cineShot(sc, u, alpha) {
     ctx.filter = `sepia(.8) contrast(1.1) brightness(${(.9 + .06 * Math.abs(n)).toFixed(3)}) saturate(.8)`;
     ctx.translate(0, 2 * Math.sin(fr * 2.7));
   } else if ((TH().post || {}).grade === 'cinema') {
-    ctx.filter = 'contrast(1.06) saturate(1.08) brightness(1.06)'   // 25 Ara: .88/.97 telefonda akışın geri kalanı yanında sönük kalıyordu;
+    ctx.filter = 'contrast(1.06) saturate(1.08) brightness(1.06)';   // 25 Ara: .88/.97 telefonda akışın geri kalanı yanında sönük kalıyordu
   }
   const oy = mv === 'pan_up' ? (dh - H) * .35 * (2 * e - 1) : 0;
   ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2 + oy, dw, dh); ctx.restore(); return true;

@@ -31,11 +31,11 @@ Serhat'ın isteği (8-9 Ara): "daha sinematik, daha belgesel film gibi". Belgese
 
 ## Akış
 
-1. `main.belgesel_due`: `channels.yaml` → `belgesel.slots` (0 tabanlı; şu an `[1, 3]` = günün 2. ve 4. videosu). Haber ve fragman videoları hariç.
+1. `main.belgesel_due`: `channels.yaml` → `belgesel.slots` (şu an `all`: iki kanalda da bütün videolar). Haber ve fragman videoları hariç.
    Belgesel videoda `FABRIKA_THEME=tema_belgesel`, `ideas.CINEMA[0]=True` (senaryoya `_cinema_note`), `spec.voice_style="belgesel"` (Charon, yavaş anlatıcı; [[seslendirme]]).
 2. Senarist her hook/illus/outro sahnesine `"stock": "2-4 İngilizce kelime"` yazar; `prompt` yine verilir (yedek).
-3. `stock.resolve(spec, ideas._ask)`: sahne başına Pexels'ten 4 dikey aday → numaralı ızgara (`_stok_aday.jpg`) → yapay zekâ anlatıyı gösteren adayı seçer
-   (0 = hiçbiri). Hiçbiri uymazsa seçici daha genel bir arama önerir (`yeni`), bir kez daha aranır; yine uymazsa sahne görsele döner. Seçilen klipten 720x1280, 30 fps kareler çıkarılır (`_photos/v_<hash>/`), açıklamaya Pexels kaynak satırı eklenir.
+3. `stock.resolve(spec, ideas._ask)`: sahne başına Pexels'ten (anahtar girilirse Pixabay'den de) en çok 6 dikey aday → numaralı ızgara (`_stok_aday.jpg`) → yapay zekâ anlatıyı gösteren adayı seçer
+   (0 = hiçbiri). Hiçbiri uymazsa seçici daha genel bir arama önerir (`yeni`), bir kez daha aranır; yine uymazsa sahne görsele döner. Seçilen klipten 1080x1920, 30 fps kareler çıkarılır (`_photos/v_<hash>/`), açıklamaya Pexels kaynak satırı eklenir.
    24 Ara'dan beri dikey adayların yanına en çok 3 **yatay** aday eklenir (`stock._file_yatay`, en az 1440 satır, ortadan 9:16 kırpılır; `FABRIKA_STOCK_YATAY=0` kapatır). Seçici ızgarası adayları videodaki kadrajla gösterir.
 4. Motor kareleri `window.prep(t)` ile çizimden hemen önce tek tek yükler (en fazla 8 bellekte).
 5. Kalite kapısı sinema modunda hareket kurallarını yalnız uyarı sayar; sahne tavanı 8 sn ([[kalite-standartlari]]).
@@ -110,7 +110,7 @@ gerçek çekim de olsa yapay zekâ görseli de olsa video neredeyse duran bir ka
 
 Türkçe kanal 12 Ara'dan beri hikâye modunda yazılıyor (`belgesel.STORY`, `ideas._story_mode`): "konuyu stok bolluğu değil hikâye belirlesin", "stock yalnızca gerçekten uygun görüntü bulunabilirse".
 Sonuç: senaryo video başına 0-3 sahneye `stock` yazıyor, öz denetim (`ideas.CRITIC_CINE`: "uyumsuz stok yerine ortak tarife uygun prompt ver") bunların çoğunu siliyor. 21 Ara'nın 5 Türkçe videosu
-gerçek çekimsiz, yavaş kamera hareketli yapay zekâ görselleriyle çıktı; günlük yine "sinematik belgesel (gerçek stok çekim)" yazıyor. İngilizce kanal (hikâye modu yok) 4-6 sahneye `stock` yazıyor.
+gerçek çekimsiz, yavaş kamera hareketli yapay zekâ görselleriyle çıktı; günlük yine "sinematik belgesel (gerçek stok çekim)" yazıyor. İngilizce kanal (hikâye modu yok) o gün 4-6 sahneye `stock` yazıyordu; 25 Ara denemesinde 1'e düştü, o günden beri en az 4 kuralı orada da var (`ideas._cinema_note`, `_blueprint_idea`).
 Render edilen videoda kalan gerçek çekim sahnesi sayısı 22 Ara'dan beri kaydediliyor (`analytics.footage`, günlükte `gerçek çekim: k/n sahne`); ayrıntı ve rapor satırı [[kanal-analizi]].
 (unverified) Gerçek çekimin izlenmeye etkisi ölçülmedi; hikâye modunu ya da öz denetimi bu yüzden değiştirme, önce `🎥 Gerçek çekim` satırı dolsun.
 
