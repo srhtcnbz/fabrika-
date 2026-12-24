@@ -78,3 +78,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-24] "Stokta bol konu" kuralı Türkçe belgesel isteminde yoktu, eklendi (`ideas._stock_topics`); uzay konuları çekimi olan görüntülerle sınırlandı; açılış yarışında 8 ayrı konu şartı; deneme adımı üretimle aynı seri ve gündem ayarını kullanır; Telegram video yüklemesi 3 kez dener. `tests/test_konu_stok.py`. Sayfa: `subsystems/sinema-belgesel`.
 - [2026-12-25] İlk kare sorunun sonucunu göstersin (senaryo ve denetçi istemi) ve sinema renk ayarı aydınlatıldı (`engine.html` filtre 1.08/1.06, vinyet 0,35, üst geçiş hafif). Sayfa: `subsystems/sinema-belgesel`.
 - [2026-12-25] Sahne sınırı gerçek kelime zamanından (`tts._cuts_from_words`), bölüm başlığı 34 → 46 px, belgeselde soru olmayan başlık bir kez geri çevrilir. Sayfa: `subsystems/sinema-belgesel`.
+- [2026-12-25] `preview` adımı `inputs.arg` ile kanal seçer (ör. `promptlab_en`). Sayfa: `calisma-akisi`.

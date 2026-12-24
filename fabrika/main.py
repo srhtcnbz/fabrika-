@@ -319,9 +319,10 @@ def _record_score(meta, idea, day):
 
 
 def preview():
-    """Test: ilk kanal için bir video üretir, kuyruğa koymadan yalnızca Telegram'a gönderir (motor denemeleri için)."""
+    """Test: ilk kanal (ya da inputs.arg'daki kanal kimliği) için bir video üretir, kuyruğa koymadan yalnızca Telegram'a gönderir."""
     from . import ideas, video, analytics
-    ch = load_channels()[0]
+    chs = load_channels()
+    ch = next((c for c in chs if c["id"] == os.environ.get("OZET_ID")), chs[0])
     th = ch.get("themes") or []
     cin = bool((ch.get("belgesel") or {}).get("enabled"))          # 9 Ara: önizleme, yeni sinematik belgesel biçimini gösterir
     ideas.CINEMA[0] = cin
@@ -331,7 +332,7 @@ def preview():
         os.environ["FABRIKA_THEME"] = th[(dt.date.today().toordinal() + 1) % len(th)]
     meta = storage.load_meta()
     q = storage.load_queue()
-    ideas.PERF[0] = analytics.learn_block(meta, ch["id"], ch["id"])
+    ideas.PERF[0] = analytics.learn_block(meta, ch["id"], chs[0]["id"])
     from . import outliers
     ideas.OUTLIER[0] = outliers.note(meta, ch.get("language", "tr"))
     ideas.GUNDEM[0] = [] if ch.get("editorial_cycle") else meta.get("gundem", [])      # üretimle aynı istem (24 Ara: iki deneme de gündem yüzünden aynı konuya gitti)
