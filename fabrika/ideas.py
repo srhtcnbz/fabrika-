@@ -635,6 +635,8 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             draft = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
             if _story_mode(ch):
                 issue = belgesel.issue(draft["scenes"], strict=attempt == 0)
+                if not issue and attempt == 0 and "?" not in str(idea.get("title", "")):      # 25 Ara: "Antik Mısır'ın Kayıp Sırrı" 19 izlenme
+                    issue = "Başlık soru değil. Videoyu koru, başlığı somut nesneyi adıyla söyleyen tek bir soru yap; sır, gizem, kayıp gibi boş sözler kullanma."
                 if issue:
                     err = issue + " Taslak: " + json.dumps(idea, ensure_ascii=False)[:6500]
                     print("belgesel senaryo kontrolü:", issue)
