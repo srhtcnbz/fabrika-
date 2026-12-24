@@ -414,6 +414,30 @@ def prompt_block(meta):
 
 
 
+def acilis_ligi(perf, n=8):
+    """24 Ara: açılışların gerçek tutma sıralaması (izlenip geçilmeyen oran). 35 dağıtılan videoda izlenmeyle ilişkisi +0,41, ortalama izlenme
+    yüzdesininki -0,03; yazar bunu yalnız 3 iyi / 3 kötü örnekten görüyordu. 10'dan az ölçülmüş video varsa boş."""
+    p = [x for x in (perf or {}).values() if x.get("engaged_pct") and x.get("views", 0) >= DEAD_VIEWS and x.get("age_h", 0) >= 24]
+    if len(p) < 10:
+        return ""
+    p.sort(key=lambda x: -x["engaged_pct"])
+    n = min(n, len(p) // 2)
+    row = lambda x: f"%{x['engaged_pct']:.0f} · {x.get('views', 0)} izl. · {x['title']}"
+    return ("\nAÇILIŞ LİGİ (izleyicinin kaydırmayıp kaldığı oran):\nTUTAN AÇILIŞLAR:\n" + "\n".join(map(row, p[:n]))
+            + "\nKAYDIRILAN AÇILIŞLAR:\n" + "\n".join(map(row, p[-n:])) + "\n")
+
+
+def learn_block(meta, ch_id, primary):
+    """Yazara verilecek izleyici verisi. Öteki kanal kendi verisinden öğrenir; kendi ligi dolana kadar ana kanalın açılış ligini de görür."""
+    if ch_id == primary:
+        return prompt_block(meta) + acilis_ligi(meta.get("perf"))
+    own = ((meta.get("perf_other") or {}).get(ch_id) or {}).get("perf") or {}
+    lig = acilis_ligi(own)
+    if not lig and (ana := acilis_ligi(meta.get("perf"))):
+        lig = "\nAynı konuları işleyen kardeş kanalın verisi (dili farklı, konuyu ve soru biçimini örnek al):" + ana
+    return prompt_block({"perf": own}) + lig
+
+
 def _changes(a, b):
     """İki motor sürümü arasındaki değişikliklerin ilk satırları (GitHub karşılaştırma API'si)."""
     import subprocess

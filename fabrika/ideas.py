@@ -433,12 +433,22 @@ temsili görüntüden çıkarma. Kısa bir duraklama için cümle sınırı kull
             + OUTLIER[0] + "\nRakip verisi sonu.\n" + guidance)
 
 
+def _yaris():
+    """24 Ara: tek konu yazıp geçmek yerine 8 açılış yarışır. Kanalın kaderi ilk saniyede belli oluyor (kaydırılmama oranı)."""
+    return """
+AÇILIŞ YARIŞI: Sahneleri yazmadan önce 8 FARKLI konu ve açılış sorusu düşün. Her biri için kendine sor: parmağı kaydırmak üzere olan, konuyu
+hiç merak etmeyen biri ilk karede ve ilk 1 saniyede durur mu? Varsa AÇILIŞ LİGİ'ndeki tutan örneklere yakın, kaydırılanlardan uzak olanı seç.
+Güçlü açılış: herkesin tanıdığı büyük veya somut bir şey, tek bakışta anlaşılan çarpıcı görüntü, cevabı tahmin edilemeyen ama hemen anlaşılan tek soru.
+Zayıf açılış: bilinmeyen terim, küçük teknik ayrıntı, "ilginç bilgi" havası, cevabı kimsenin merak etmediği soru, ilk karede görülemeyen konu.
+8 adayı JSON'da "adaylar" alanına güçlüden zayıfa yaz: [{"soru":"...","ilk_kare":"3-6 kelime","tutar":0-100}]. Videoyu 1. aday için yaz."""
+
+
 def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
     if _story_mode(ch):
         LAST_FORMAT[0] = "belgesel"
         return "\n".join([f"Yalnız konu seçimi için kanal bilgisi (biçim talimatlarını yok say): {ch.get('niche', '')}", f"Tekrar etme: {history}",
                           _series_note(ch), _gundem_note(history), _theme_note(ch), _documentary_direction(), PERF[0],
-                          _extras(notes, best, scores), _cinema_rules(), belgesel.STORY, belgesel.stock_rule(),
+                          _extras(notes, best, scores), _cinema_rules(), _yaris(), belgesel.STORY, belgesel.stock_rule(),
                           f"Önceki taslağı düzelt: {err}" if err else ""])
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.
@@ -455,7 +465,7 @@ Daha önce kullanılan başlıklar (tekrar etme): {history}
 
 ÖRNEK (yalnızca biçim için, konuyu kopyalama):
 {ex}
-{_series_note(ch)}{_variety(history)}{OUTLIER[0] if not HABER[0] else ""}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_cinema_note()}{_theme_note(ch)}{PERF[0]}{_extras(notes, best, scores)}
+{_series_note(ch)}{_variety(history)}{OUTLIER[0] if not HABER[0] else ""}{_gundem_note(history) if not HABER[0] else ""}{_haber_note()}{_cinema_note()}{_theme_note(ch)}{PERF[0]}{_yaris() if not HABER[0] and not FRAGMAN[0] else ""}{_extras(notes, best, scores)}
 Sadece JSON döndür:
 {{"series":"seri adı (aşağıdaki listeden)","ritim":"sakin | dengeli | enerjik | gerilim (KONUYA GÖRE seç: huzur/hayranlık uyandıran uzay, okyanus, doğa = sakin; nasıl çalışır/açıklama = dengeli; hız, spor, rekor, patlama = enerjik; gizem, tehlike, felaket, varsayım = gerilim)","title":"≤55 karakter kanca başlığı (kalıbı aşağıdaki BAŞLIK KALIBI satırı belirler; ilk 3 kelime merak uyandırsın, mühendislik/araba gibi niş konu değil uzay-okyanus-Dünya ölçeğinde şaşırtıcı olgu; seri adını ve #Shorts yazma, açıklamaya otomatik eklenir)","caption":"açıklama 1-2 cümle","hashtags":["#..."],
   "points":["özet maddeler (3-4)"],
@@ -594,6 +604,9 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             print(f"fikir üretimi başarısız (deneme {attempt + 1}): {type(e).__name__}: {str(e)[:300]} | çıktı: {raw[:400]!r}")
             continue
         last = idea
+        ad = [a for a in (idea.pop("adaylar", None) or []) if isinstance(a, dict)]
+        if ad:
+            print("açılış yarışı: " + " | ".join(f"{a.get('tutar', '?')} {str(a.get('soru', ''))[:60]}" for a in ad[:8]))
         dup = _duplicate_of(str(idea.get("title", "")), history)
         if dup and attempt == 0 and not FRAGMAN[0] and not HABER[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)
             err = f"KONU TEKRARI: '{idea.get('title')}' daha önce yapılan '{dup}' ile aynı konu. Tamamen FARKLI bir konu seç; 'X değil, Y!' ve 'Dünyanın en ...' kalıplarını da kullanma."

@@ -110,7 +110,7 @@ def generate():
                 break
             busy[0] = True
             notes = meta.get("notes", []) if ch["id"] == primary else []
-            ideas.PERF[0] = analytics.prompt_block(meta) if ch["id"] == primary else ""
+            ideas.PERF[0] = analytics.learn_block(meta, ch["id"], primary)
             ideas.GUNDEM[0] = meta.get("gundem", []) if ch["id"] == primary and not ch.get("editorial_cycle") else []
             from . import fragman, spec as specmod
             fr = None if ch.get("editorial_cycle") else fragman.pick(ch, q, today)
@@ -331,7 +331,7 @@ def preview():
         os.environ["FABRIKA_THEME"] = th[(dt.date.today().toordinal() + 1) % len(th)]
     meta = storage.load_meta()
     q = storage.load_queue()
-    ideas.PERF[0] = analytics.prompt_block(meta)
+    ideas.PERF[0] = analytics.learn_block(meta, ch["id"], ch["id"])
     from . import outliers
     ideas.OUTLIER[0] = outliers.note(meta, ch.get("language", "tr"))
     ideas.GUNDEM[0] = meta.get("gundem", [])
@@ -354,6 +354,10 @@ def preview():
                 hashtags=idea["hashtags"], claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                 fixes=idea.get("fixes", []), score=idea.get("score"))
     notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
+    try:
+        _kart(clip, {**item, "spec": idea.get("spec")})             # 24 Ara: deneme videosu da kare kare incelenebilsin
+    except Exception as e:
+        print(f"inceleme kartı çıkarılamadı ({type(e).__name__}: {str(e)[:120]})")
 
 
 def vitrin():
@@ -740,15 +744,19 @@ def _uzun():
 def ozet():
     """İnceleme kartı (10 Ara): son kuyruk videosundan 16 kare + ses spektrogramı + sahne listesi, tek görsel. 'logs' release'ine
     ozet.jpg olarak yüklenir (şifresiz: yalnız yayına hazırlanan videonun kareleri). Videolar şifreli olduğu için dışarıdan izlenemiyordu."""
+    q = [it for it in storage.load_queue() if it.get("video_key")]
+    want = os.environ.get("OZET_ID", "")
+    it = next((x for x in q if x["id"] == want), None) if want else max(q, key=lambda x: x.get("created", ""))
+    _kart(storage.get_file(it["video_key"]), it)
+
+
+def _kart(src, it):
+    """src videosunun inceleme kartını çıkarıp 'logs' release'ine yükler (ozet ve preview kullanır)."""
     import re, subprocess, subprocess as _sp, tempfile as _tf, wave as _wave
     import numpy as np
     from PIL import Image, ImageDraw
     from .publish_yt import _ffmpeg
-    q = [it for it in storage.load_queue() if it.get("video_key")]
-    want = os.environ.get("OZET_ID", "")
-    it = next((x for x in q if x["id"] == want), None) if want else max(q, key=lambda x: x.get("created", ""))
     d = _tf.mkdtemp()
-    src = storage.get_file(it["video_key"])
     ff = _ffmpeg()
     dur = float(re.search(r"Duration: (\d+):(\d+):([\d.]+)", _sp.run([ff, "-i", src], capture_output=True, text=True).stderr).groups()[2]) + 0.0
     tiles = []
