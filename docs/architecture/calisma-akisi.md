@@ -2,7 +2,7 @@
 title: Çalışma akışı (review → publish → generate → publish)
 type: architecture
 created: 2026-11-16
-updated: 2026-12-18
+updated: 2026-12-25
 sources:
   - code: fabrika/storage.py
   - code: requirements-poll.txt
@@ -130,7 +130,10 @@ Telegram'a "📚 Bilgi doğrulaması düzeltti" olarak gelir. Doğrulama ~3-5 dk
 `_record_score` bunu `meta["scores"]` içinde son 30 video olarak saklar. Sonraki fikir isteminde önceki puan ve
 zayıf yönler "bu video önceki videodan daha iyi olmalı" hedefiyle verilir. Otomatik yayında `meta["best"]`, son 10
 videonun en yüksek puanlısından seçilir. Videolar birbirine benzemesin diye `fabrika/ideas.py` `FORMATS` listesinden her gün sırayla farklı bir anlatım kalıbı
-(mit/gerçek, boyut karşılaştırma, zaman çizelgesi…) zorunlu tutulur. `step=preview` bir test videosunu yayınlamadan sadece Telegram'a gönderir.
+(mit/gerçek, boyut karşılaştırma, zaman çizelgesi…) zorunlu tutulur. `step=preview` bir test videosunu yayınlamadan sadece Telegram'a gönderir (`inputs.arg` ile kanal seçilir, ör. `promptlab_en`; kare kartı `logs` release'ine `ozet.jpg` diye çıkar).
+Yayında sıra: önce güncel yöntemin (`analytics.NESIL`) videoları, eskiler yedek (`main.yayin_sirasi`).
+
+> ⚠️ Tam deneme üretimle aynı günlük kotayı yer (Cloudflare görsel, Gemini ses). 24 Ara gecesi 4 denemeden sonra görsel kotası bitti (03:00'te yenilenir).
 
 > ⚠️ Telegram'a yazılan her komut olmayan mesaj kalıcı not olur ve fikir istemine "hepsine MUTLAKA uy" diye girer.
 > 20 Kasım'da tek not "Durdur" idi; Claude bu yüzden senaryo yazmayı reddetti ve her gün yedek şablon üretildi.
