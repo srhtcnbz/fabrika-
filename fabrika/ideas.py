@@ -628,11 +628,11 @@ def critique(spec, sheet_path, notes=None):
 
 
 def soru_baslik(title, scenes):
-    """25 Ara: başlık tek soru değilse açılış sorusunu başlık yap. "Antik Mısır'ın Kayıp Sırrı" 19 izlenmede kaldı (soru olmayan tek başlık);
+    """25 Ara: başlık, yarışı kazanan açılış sorusudur. "Antik Mısır'ın Kayıp Sırrı" 19 izlenmede kaldı (soru olmayan tek başlık);
     İngilizcede "Is the sky really blue? Take away the air" kendi açılışından ("What if the sky turned black at noon?") zayıftı."""
     title = str(title or "").strip()
     say = str((scenes or [{}])[0].get("say") or "").strip()
-    if title.endswith("?") or not say.endswith("?") or len(say) > 70:
+    if title == say or not say.endswith("?") or len(say) > 60:     # yarışı kazanan soru hep başlık: "Ya Cebelitarık Boğazı Kapansaydı?" < "Akdeniz kurusa geriye ne kalır?"
         return title
     print(f"başlık açılış sorusu yapıldı: {title} -> {say}")
     return say
