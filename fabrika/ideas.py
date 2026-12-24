@@ -26,6 +26,8 @@ def _claude_cli(prompt, image=None, web=False):
     claude_creds.apply_env()                                   # 12 Ara: telefondan yenilenen anahtar depoda
     for retry in (False, True):
         cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", str(_turns(image, web, retry))]
+        if not web:                                            # 25 Ara: düz istekte Claude depodaki dosyaları okumaya kalkıp tur hakkını bitiriyordu; aracı yoksa doğrudan yazar
+            cmd += ["--tools", "Read" if image else ""]
         if image:
             cmd += ["--allowedTools", "Read"]
         if web:
@@ -688,7 +690,9 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
     return _finish(idea)
 
 
-_STOPW = {"dünyanın", "neden", "nasıl", "değil", "peki", "hangisi", "olsaydı", "bir", "daha", "olur", "için", "kadar", "shorts", "gerçekten", "aslında", "olan", "olduğu", "yok", "var"}
+_STOPW = {"dünyanın", "neden", "nasıl", "değil", "peki", "hangisi", "olsaydı", "bir", "daha", "olur", "için", "kadar", "shorts", "gerçekten", "aslında", "olan", "olduğu", "yok", "var",
+          # 25 Ara: "What if Earth lost its atmosphere" ile "What if all of Earth's ice melted" aynı konu sayılıyordu
+          "what", "would", "could", "happens", "happen", "earth", "earths", "world", "suddenly", "never", "ever", "every", "your", "with", "from", "that", "this", "does", "just", "were", "into", "really"}
 
 
 def _keys(title):

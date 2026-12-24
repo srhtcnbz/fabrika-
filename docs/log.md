@@ -80,3 +80,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-25] Sahne sınırı gerçek kelime zamanından (`tts._cuts_from_words`), bölüm başlığı 34 → 46 px, belgeselde soru olmayan başlık bir kez geri çevrilir. Sayfa: `subsystems/sinema-belgesel`.
 - [2026-12-25] `preview` adımı `inputs.arg` ile kanal seçer (ör. `promptlab_en`). Sayfa: `calisma-akisi`.
 - [2026-12-25] İngilizce belgeselde de en az 4 gerçek çekim (`ideas._cinema_note`, `_blueprint_idea`); soru olmayan başlık yerine açılış sorusu (`ideas.soru_baslik`). `tests/test_soru_baslik.py`. Sayfa: `subsystems/sinema-belgesel`.
+- [2026-12-25] Düz Claude isteklerinde araçlar kapalı (`--tools ""`, görselde yalnız `Read`): tur sınırına takılıp flash-lite'a düşme kökten çözülür. İngilizce konu tekrarı kontrolüne boş sözcükler eklendi. `tests/test_claude_tur.py`.
