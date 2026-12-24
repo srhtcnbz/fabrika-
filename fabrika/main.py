@@ -334,7 +334,9 @@ def preview():
     ideas.PERF[0] = analytics.learn_block(meta, ch["id"], ch["id"])
     from . import outliers
     ideas.OUTLIER[0] = outliers.note(meta, ch.get("language", "tr"))
-    ideas.GUNDEM[0] = meta.get("gundem", [])
+    ideas.GUNDEM[0] = [] if ch.get("editorial_cycle") else meta.get("gundem", [])      # üretimle aynı istem (24 Ara: iki deneme de gündem yüzünden aynı konuya gitti)
+    if ch.get("editorial_cycle"):
+        ideas.TARGET[0] = editorial_target(ch, [i for i in q if i["channel"] == ch["id"]])
     yon = os.path.join(os.path.dirname(__file__), "yonetmen.json")   # elle yazılmış senaryoyu denemek için: bu dosyayı dala ekle (ana dalda yok)
     if os.path.exists(yon):
         import json as _json
@@ -353,11 +355,11 @@ def preview():
     item = dict(id="test", channel=ch["id"], title="🧪 TEST: " + idea["title"], caption=idea["caption"],
                 hashtags=idea["hashtags"], claims=idea.get("claims", []), fallback=idea.get("fallback", False),
                 fixes=idea.get("fixes", []), score=idea.get("score"))
-    notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
     try:
         _kart(clip, {**item, "spec": idea.get("spec")})             # 24 Ara: deneme videosu da kare kare incelenebilsin
     except Exception as e:
         print(f"inceleme kartı çıkarılamadı ({type(e).__name__}: {str(e)[:120]})")
+    notify.send_for_review(item, clip, auto=True, label="🧪 Test videosu (yayınlanmayacak)")
 
 
 def vitrin():
