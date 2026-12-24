@@ -2,7 +2,7 @@
 title: Sinematik belgesel modu ve stok video (Pexels)
 type: subsystem
 created: 2026-12-09
-updated: 2026-12-22
+updated: 2026-12-24
 sources:
   - code: fabrika/stock.py
   - code: brands/tema_belgesel.json
@@ -17,6 +17,7 @@ sources:
   - code: fabrika/belgesel.py
   - code: fabrika/video.py
   - code: tests/test_acilis_testi.py
+  - code: tests/test_cekim_koru.py
 verified_at: a4eadd2
 ---
 
@@ -50,6 +51,12 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 
 > ⚠️ Öz denetim (`ideas.critique`) düzeltilmiş spec'i `validate` ile yeniden kurar: üst alanlar (`voice_style`) ve sahne kareleri kaybolur.
 > Kod bunları geri koyar; sorgusu (`stock`) değişmeyen sahne aynı videoyu korur, değişen yeniden aranır. Kare listeleri denetçiye gönderilmez.
+
+> ⚠️ `keep_stock` yalnız sorgu sayar, bulunan görüntüyü değil. Denetçi sorguyu daraltınca arama boş dönüyor ve eldeki çekim atılıyordu
+> (22-24 Ara: 14 üretimin 6'sı 1-2 gerçek çekimle çıktı). `belgesel.keep_footage` aramadan sonra, yapay görselden önce çalışır ve gerçek çekim
+> en az sayının altındaysa önceki turun görüntüsünü geri koyar (geçmiş canlandırması hariç).
+
+> ⚠️ Düzeltme turu puanı düşürebilir (6 → 5). `video._render_blueprint` böyle bir turda önceki, daha yüksek puanlı sürüme döner; eşitlikte yeni sürüm kalır.
 
 > ⚠️ `engine.html` içinde sinema yardımcısının adı `CINE()`: `C` adı 3D kodda yerel değişken olarak kullanılıyor (gölgelenme hatası).
 
