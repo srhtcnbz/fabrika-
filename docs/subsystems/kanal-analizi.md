@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-23
+updated: 2026-12-24
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -14,7 +14,8 @@ sources:
   - code: tests/test_diger_kanal.py
   - code: tests/test_teknik.py
   - code: tests/test_gercek_cekim.py
-verified_at: a4eadd2
+  - code: tests/test_claude_tur.py
+verified_at: adcc099
 ---
 
 # Kanal analizi
@@ -305,6 +306,43 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
   21 Ara videoları 38-39 saatte 758 ve 220. 48 saatini dolduran 8 videonun 4'ü ölü (üçü Fabrika'dan önceki eski videolar). Kuyrukta 4 video "approved" bekliyor: yayın üretimin 2 gün gerisinde, ikiz video ve ölçüm de 2 gün gecikiyor.
 - Ölçülmeyen (bu turun sorusu): YPP'nin Shorts izlenme koşuluna uzaklık. `pace_line` yalnız aboneyi sayıyor. (unverified, elle) Türkçe kanal son 10 günde ~17.000 izlenme aldı, yani 90 günde ~150.000;
   koşulun güncel sayıları bu turda doğrulanmadı. Ölçüm kurulmadı.
+
+## 24 Ara ölçümü: senaryoyu yazan model sessizce değişiyordu
+
+`step=diag` + `step=report` + `step=perf_table` (24 Ara 09:50 TR). Abone 60 (dün 60), 7 günde +11; 48 saatini dolduran 42 videoda 900'ü geçen 8, 1500'ü geçen yok, ölü 7, medyan 262.
+
+| | video | medyan | 900+ | 100-700 | ölü (50 altı) | toplam izlenme | geçilmeyen (dağıtılanlar) |
+|---|---|---|---|---|---|---|---|
+| 14-20 Ara | 35 | 262 | 6 | 17 | 5 | 12.969 | %27,7 |
+| 21-23 Ara (22 Ara 38-45, 23 Ara 14-21 saatlik) | 13 | 87 | 0 | 4 | 5 | 2.676 | %25,5 (yalnız 21 Ara) |
+
+| gün | izlenmeler (yayın sırasıyla) | toplam | gerçek çekim |
+|---|---|---|---|
+| 21 Ara (62-69 saatlik) | 40, 66, 364, 141, 11 | 622 | ölçüm yok |
+| 22 Ara (38-45 saatlik) | 87, 39, 92, 583 | 801 | 3/6, 1/6, 2/6, 5/6 |
+| 23 Ara (14-21 saatlik) | 44, 823, 19, 367 | 1.253 | 2/6, 5/6, 2/6, 7/7 |
+
+- **Claude tur sınırı** (bu turun bulgusu): `ideas._claude_cli` düz istekleri `--max-turns 1` ile çağırıyor. Claude önce bir araç denerse tek tur biter, CLI "Reached max turns (1)" verir ve istek
+  `llm_gemini`'ye, orada da zincirin son halkası `gemini-flash-lite-latest`'e düşer. Üretim günlüklerinde: 17-21 Ara 36 üretimde 0, 22 Ara 1, 23 Ara 7 üretimin 3'ü (CLI 2.1.351-353 → 2.1.355 → 2.1.357; iş akışı her çalışmada en yeni CLI'yi kurar).
+  23 Ara'da iki Türkçe videonun senaryosunu (10:00 ve 11:00 UTC) ve bir İngilizce videonun öz denetimini flash-lite yaptı: 11:00'deki video soru kalıbı dışında "Antik Mısır'ın Kayıp Sırrı" başlığıyla çıktı (16 saatte 19 izlenme;
+  (unverified) 18:00 slotu zaten zayıf, neden ayrılamaz), İngilizce video görsellere 9/10 aldı (Claude'un o günkü puanları 3-7) ve kalite kontrolünde kanca metni 9 kelime diye başarısız oldu.
+  Bu turda tur sınırına takılan çağrı üç kat turla (1 → 3, görselli 4 → 12, web 20 → 60) bir kez daha Claude'a soruluyor, o da olmazsa Gemini (`ideas._turns`, `tests/test_claude_tur.py`).
+  Yerelde doğrulandı (CLI 2.1.358): araç gerektiren istek 1 turda aynı hatayı veriyor, 3 turda cevap dönüyor. Ölçüt: günlüklerde "Claude tur sınırına takıldı" satırından sonra "Gemini deneniyor" gelmemeli.
+- **Gerçek çekim** (22-23 Ara, 8 video, 14-45 saatlik): 5 ve üstü gerçek çekimli üç video 583, 823, 367; 3 ve altı beş video 87, 39, 92, 44, 19. (unverified, iki gün, sekiz video; üçünden ikisi 15:30 ve 20:00 slotunda.)
+  En az 4 kuralı 8 videonun 5'inde tutmadı: Pexels'te uyan aday yok ("stok video uygun değil": kibrit kutusu, spagetti kırma, kil mühür, ıslak kumda tek ayak izi).
+- 18:00 slotu günde 4 video düzeninde de zayıf: 22 Ara 92, 23 Ara 19. 48 saat+ 9 videoda medyan 56, 4 ölü; öteki slotların medyanı 262-443.
+- Açılış A/B testi (48 saat+): hızlı 7 video, medyan 126, geçilmeyen %30,8 / sakin 8 video, medyan 189, geçilmeyen %23,7. Yön dünküyle aynı (geçilmeyen oran hızlıda yüksek, izlenme değil); kol başına ~10 video bekleniyor.
+- 23 Ara üretimi: Türkçe 5 üretildi (spagetti videosu 4/10, bekliyor), 4 yayınlandı; dördünün de öz puanı 5 (önceki günler 5-7). İngilizce 2 üretildi (9 ve 6), 2 yayınlandı. Bütün çalışmalar başarılı.
+  Cloudflare 429 günün 2. videosunda (13:30 TR) geldi; o videoda yalnız 2 görsel Pollinations'tan üretildi (5/6 gerçek çekim), video 5/10 ile yayınlandı ve günün en çok izleneni oldu (823).
+  Kalite kapısı 5 Türkçe üretimin 2'sinde ilk fikri atıp yenisini istedi.
+- Rakip rekorları (23 Ara taraması, TR ilk 8): 2 hayvan (58-178 sn), 2 Türk tarihi (64-133 sn), 2 pratik "biliyor muydun" (20-28 sn), 1 "neden eğri" (45 sn), 1 dağ keçisi (64 sn); 5'i 58 saniyeden uzun. Bizim 23 Ara videoları: ıslak kum,
+  deniz tuzu, Tutankamon mezarı, havadaki toz; hepsi 29-33 sn, 1 tarih (Mısır), hayvan yok. Durum aynı: seriyi yayın planı belirliyor.
+- İngilizce kanal: 6 abone (dün 5). 23 Ara 18:01 "What if you sliced a giant tree in half?" 16 saatte 295, 20:01 "What if Earth lost its magnetic field?" 14 saatte 103. 22 Ara videoları 38-40 saatte 890 ve 9;
+  21 Ara videolarında geçilmeyen %45,5 (758 izlenme) ve %33,0 (220). Kuyrukta 4 video "approved" bekliyor (22 ve 23 Ara üretimi): yayın üretimin 2 gün gerisinde.
+- Ölçülmeyen (bu turun sorusu): senaryoyu, öz denetimi ve stok seçimini hangi modelin yaptığı kuyruk kaydına yazılmıyor; yalnız günlükten okunabiliyor (günlükler 90 gün sonra silinir). Ölçüm kurulmadı (bir turda tek geliştirme).
+
+> ⚠️ `claude -p --max-turns 1` yalnız Claude hiç araç kullanmazsa cevap verir. CLI sürümü iş akışında sabit değil (`npm install -g @anthropic-ai/claude-code`, her çalışmada en yeni): bir sürümde Claude araç denemeye başlarsa
+> hata "Reached max turns" olur ve istek sessizce Gemini'ye düşer, çalışma yine "success" biter. `ideas._claude_cli` içindeki yeniden denemeyi (`TURN_LIMIT`, `_turns`) kaldırma; günlükte "LLM: Claude olmadı" satırlarını her tur say.
 
 ## 21 Ara kararı: bir hafta günde 4 video
 
