@@ -24,7 +24,7 @@
     "frame": false,
     "post": {
       "grade": "cinema",
-      "vignette": 0.55,
+      "vignette": 0.35,
       "grain": 0.06
     },
     "d3": {
@@ -33,5 +33,5 @@
     },
     "cinema": true
   },
-  "img_style": "cinematic documentary film still, shot on ARRI Alexa with anamorphic lens, natural light, shallow depth of field, muted filmic color grade, subtle film grain, photorealistic, no text"
+  "img_style": "cinematic documentary film still, shot on ARRI Alexa with anamorphic lens, natural light, shallow depth of field, rich natural color, luminous highlights, subtle film grain, photorealistic, no text"
 }

@@ -191,3 +191,12 @@ def test_stock_excludes_rejected_video_and_bilgi_counts_as_rehook(monkeypatch):
 
 
 
+
+
+def test_sinema_parlaklik_ayari():
+    """25 Ara: marka dosyasındaki vinyet değişikliği ilk birleştirmede unutulmuştu; renk ayarı iki dosyada birlikte durur."""
+    import json, pathlib
+    kok = pathlib.Path(__file__).resolve().parent.parent
+    post = json.loads((kok / "brands" / "tema_belgesel.json").read_text(encoding="utf-8"))["theme"]["post"]
+    eng = (kok / "fabrika" / "engine.html").read_text(encoding="utf-8")
+    assert post["vignette"] <= .35 and "saturate(1.08) brightness(1.06)" in eng and "saturate(.88) brightness(.97)" not in eng
