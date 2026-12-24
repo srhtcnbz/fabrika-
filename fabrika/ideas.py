@@ -247,6 +247,8 @@ BU VİDEO SİNEMATİK BİR BELGESEL (9 Ara, kanal sahibinin isteği: "daha sinem
 - KONU SEÇİMİ: gerçek çekimi bol bulunan bir konu seç (okyanus ve dalgalar, fırtına ve şimşek, volkan, çöl, buzul, orman, gece göğü,
   şehir, insan eli ve yüz, mikroskop altı, hayvanların yaygın türleri). Stok arşivde bulunmayacak tek bir nadir tür, kişi, yer ya da olay
   üzerine kurulu konu SEÇME (9 Ara: "mavi balina" ve "Pando ormanı" hiç bulunamadı, sahneler yanlış balina ve sıradan ormanla doldu).
+  Uzay konusunda da çekimi OLAN şeylerle anlat: gece göğü, Ay, Dünya'nın uzaydan görünüşü, gün batımı, yeryüzündeki benzeri. Uzay yürüyüşü,
+  istasyonun içi, uzay aracı ve belirli bir görev stokta yok (24 Ara denemeleri: "astronaut spacewalk", "ISS interior" hiç bulunamadı).
 """
 
 
@@ -436,7 +438,8 @@ temsili görüntüden çıkarma. Kısa bir duraklama için cümle sınırı kull
 def _yaris():
     """24 Ara: tek konu yazıp geçmek yerine 8 açılış yarışır. Kanalın kaderi ilk saniyede belli oluyor (kaydırılmama oranı)."""
     return """
-AÇILIŞ YARIŞI: Sahneleri yazmadan önce 8 FARKLI konu ve açılış sorusu düşün. Her biri için kendine sor: parmağı kaydırmak üzere olan, konuyu
+AÇILIŞ YARIŞI: Sahneleri yazmadan önce 8 FARKLI konu ve açılış sorusu düşün: sekizi de ayrı nesne
+veya olay olsun, aynı konunun çeşitlemesi sayılmaz. En az 4 sahnesi sıradan stok videoyla gösterilemeyen konuyu baştan ele. Her biri için kendine sor: parmağı kaydırmak üzere olan, konuyu
 hiç merak etmeyen biri ilk karede ve ilk 1 saniyede durur mu? Varsa AÇILIŞ LİGİ'ndeki tutan örneklere yakın, kaydırılanlardan uzak olanı seç.
 Güçlü açılış: herkesin tanıdığı büyük veya somut bir şey, tek bakışta anlaşılan çarpıcı görüntü, cevabı tahmin edilemeyen ama hemen anlaşılan tek soru.
 Zayıf açılış: bilinmeyen terim, küçük teknik ayrıntı, "ilginç bilgi" havası, cevabı kimsenin merak etmediği soru, ilk karede görülemeyen konu.
@@ -448,7 +451,7 @@ def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None)
         LAST_FORMAT[0] = "belgesel"
         return "\n".join([f"Yalnız konu seçimi için kanal bilgisi (biçim talimatlarını yok say): {ch.get('niche', '')}", f"Tekrar etme: {history}",
                           _series_note(ch), _gundem_note(history), _theme_note(ch), _documentary_direction(), PERF[0],
-                          _extras(notes, best, scores), _cinema_rules(), _yaris(), belgesel.STORY, belgesel.stock_rule(),
+                          _extras(notes, best, scores), _stock_topics(), _cinema_rules(), _yaris(), belgesel.STORY, belgesel.stock_rule(),
                           f"Önceki taslağı düzelt: {err}" if err else ""])
     ex = EXAMPLE.read_text(encoding="utf-8")
     p = f"""Sen kısa dikey videolar için bir bilgi kanalının senaristisin: konuyu blueprint/çizim tarzında, ÇİZEREK ve hareketle anlatan videolar.

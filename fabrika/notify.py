@@ -1,5 +1,5 @@
 """Telegram bot: onay kuyruğu. Her video için ✅/❌ butonu gönderilir."""
-import os, json, requests
+import os, json, time, requests
 
 TOKEN = os.environ.get("TG_TOKEN", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -92,9 +92,18 @@ def send_for_review(item, video_path, auto=False, label=None):
     head = (label or ("🤖 Otomatik yayına gidiyor" if auto else "")) + (
         f"  ⭐ {sc}/10" + (f" (önceki {item['prev_score']}/10)" if item.get("prev_score") else "") if sc else "")
     cap = (head.strip() + "\n" if head.strip() else "") + f"[{item['channel']}] {item['title']}\n\n{item['caption']}\n{' '.join(item['hashtags'])}"[:1000]
-    with open(video_path, "rb") as f:
-        requests.post(f"{API}/sendVideo", data={"chat_id": chat(), "caption": cap, **({} if auto else {"reply_markup": json.dumps(kb)})},
-                      files={"video": f}, timeout=300).raise_for_status()
+    for k in range(3):                                    # 24 Ara: tek yükleme kesintisi bütün işi düşürüyordu
+        try:
+            with open(video_path, "rb") as f:
+                r = requests.post(f"{API}/sendVideo", data={"chat_id": chat(), "caption": cap, **({} if auto else {"reply_markup": json.dumps(kb)})},
+                                  files={"video": f}, timeout=300)
+            break
+        except requests.RequestException as e:
+            print("telegram sendVideo hata:", type(e).__name__, f"(deneme {k + 1}/3)", flush=True)
+            if k == 2:
+                raise
+            time.sleep(5 * (k + 1))
+    r.raise_for_status()
     extra = []
     if item.get("fallback"):
         extra.append("ℹ️ Sahne çizimi doğrulanamadı, basit şablon kullanıldı.")
