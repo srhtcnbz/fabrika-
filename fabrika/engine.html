@@ -719,7 +719,7 @@ function sIllus(sc, u, i) {
 // Merkezden sapma, geniş kaynaklarda bile ekranın güvenli payını geçmez.
 function cineCamera(sc, u, iw, ih) {
   const t = clamp(u / sc.dur), e = .58 * t + .42 * esin(t);
-  const a = sc.frames ? .22 : clamp(sc.dur / 5, .65, 1.15);
+  const a = sc.frames ? .22 : clamp(sc.dur / 5, .65, 1.15) * (sc.type === 'hook' ? 1.8 : 1);   // 25 Ara: açılıştaki yapay görsel duran fotoğraf gibi görünmesin
   const path = sc.cine_path;
   let zoom = .025 + .145 * e, x = .018 * (1 - 2 * e), y = .018 * e;
   if (path === 'reveal') { zoom = .17 - .145 * e; x = -.025 * (1 - e); y = 0 }
@@ -742,7 +742,7 @@ function cineShot(sc, u, alpha) {
     ctx.drawImage(im, ...cineCamera(sc, u, im.width, im.height));
     ctx.restore(); return true;
   }
-  const e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in', amp = sc.frames ? .04 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
+  const e = esin(clamp(u / sc.dur)), mv = sc.motion || 'zoom_in', amp = sc.frames ? .04 : sc.type === 'hook' ? .16 : .09, z = mv === 'zoom_out' ? 1 + amp * (1 - e) : 1 + amp * e;
   const s = Math.max(W / im.width, H / im.height) * (z + .02 + cineOpen(sc, u)), dw = im.width * s, dh = im.height * s, sx = (dw - W) / 2;
   const ox = mv === 'pan_left' ? sx * (1 - 2 * e) * .7 : mv === 'pan_right' ? -sx * (1 - 2 * e) * .7 : 0;
   ctx.save(); ctx.globalAlpha = alpha;
