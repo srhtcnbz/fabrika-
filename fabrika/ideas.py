@@ -238,7 +238,7 @@ def _series_note(ch):
 def _cinema_note():
     if not CINEMA[0]:
         return ""
-    return _stock_topics() + _cinema_rules()
+    return _stock_topics() + _cinema_rules() + "- " + belgesel.stock_rule() + "\n"      # 25 Ara: İngilizce kanalda yoktu, 7 sahnenin 1'i gerçek çıktı
 
 
 def _stock_topics():
@@ -600,6 +600,17 @@ def critique(spec, sheet_path, notes=None):
         return None, []
 
 
+def soru_baslik(title, scenes):
+    """25 Ara: başlık tek soru değilse açılış sorusunu başlık yap. "Antik Mısır'ın Kayıp Sırrı" 19 izlenmede kaldı (soru olmayan tek başlık);
+    İngilizcede "Is the sky really blue? Take away the air" kendi açılışından ("What if the sky turned black at noon?") zayıftı."""
+    title = str(title or "").strip()
+    say = str((scenes or [{}])[0].get("say") or "").strip()
+    if title.endswith("?") or not say.endswith("?") or len(say) > 70:
+        return title
+    print(f"başlık açılış sorusu yapıldı: {title} -> {say}")
+    return say
+
+
 def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
     err, last = None, None
     for attempt in range(2):
@@ -635,12 +646,15 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
             draft = specmod.validate({"scenes": idea.get("scenes"), "brand_id": theme_of(ch)})
             if _story_mode(ch):
                 issue = belgesel.issue(draft["scenes"], strict=attempt == 0)
-                if not issue and attempt == 0 and "?" not in str(idea.get("title", "")):      # 25 Ara: "Antik Mısır'ın Kayıp Sırrı" 19 izlenme
-                    issue = "Başlık soru değil. Videoyu koru, başlığı somut nesneyi adıyla söyleyen tek bir soru yap; sır, gizem, kayıp gibi boş sözler kullanma."
                 if issue:
                     err = issue + " Taslak: " + json.dumps(idea, ensure_ascii=False)[:6500]
                     print("belgesel senaryo kontrolü:", issue)
                     continue
+            elif CINEMA[0] and not HABER[0] and not FRAGMAN[0] and attempt == 0 and belgesel.stock_count(draft["scenes"]) < belgesel.min_stock():
+                err = (f"GERÇEK ÇEKİM AZ: {belgesel.stock_count(draft['scenes'])} sahnede stock var, en az {belgesel.min_stock()} olmalı. Aynı soruyu koru, "
+                       "ara sahneleri stokta bulunan gerçek çekimlerle anlat. Taslak: " + json.dumps(idea, ensure_ascii=False)[:6500])
+                print("gerçek çekim az:", belgesel.stock_count(draft["scenes"]))
+                continue
             if ch.get("fact_check", True):
                 with phase("fact_check"):
                     idea, fx = fact_check(idea, ch)
@@ -660,6 +674,8 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
                     idea["spec"]["visual_anchor"] = " ".join(anchor.split())[:180]
             idea.pop("scenes", None)
             idea["fallback"] = False
+            if CINEMA[0] and not HABER[0] and not FRAGMAN[0]:
+                idea["title"] = soru_baslik(idea.get("title"), idea["spec"]["scenes"])
             return _finish(idea)
         except specmod.SpecError as e:
             err = str(e)[:400]
