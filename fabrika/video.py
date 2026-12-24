@@ -116,6 +116,8 @@ def _illus_step(idea, spec, exclude_stock=None, onceki=None):
     brand = render_scenes.load_brand(spec.get("brand_id", "hat_atolyesi"))
     if illus.resolve(spec, illus.style_for(brand, resolve_look(spec, brand))):
         idea["ai_images"] = True
+    if standartlar.sinema(spec):
+        illus.kanca_sec(spec, illus.style_for(brand, resolve_look(spec, brand)), ideas._ask)
     if illus.missing(spec):                                # görsel hiçbir sağlayıcıdan çıkmadı (kota/sınır): fotoğraflı sahneyle devam, video günü kaçmasın
         print(f"görsel kotası bitti: {illus.to_photo_fallback(spec)} sahne Wikimedia fotoğrafına çevrildi")
         idea["gorsel_kota"] = True

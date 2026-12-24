@@ -70,6 +70,7 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > görüntüyü soluklaştırıyordu (deneme karelerinde orta alan 129 → 109). Yeni ayarda 125. Ölçmek için aynı kareyi motor öncesi ve sonrası karşılaştır.
 
 > ⚠️ İlk kare sorunun SONUCUNU göstermeli (`ideas._yaris`, `CRITIC_CINE` 4. madde). "Akdeniz kuruyabilir mi?" denemesi dolu denizle açılmıştı.
+> Açılış yapay görselse iki örnek üretilir, vaadi daha iyi gösteren seçilir (`illus.kanca_sec`; Cloudflare kotası bittiyse tek görsel).
 
 > ⚠️ Sahne sınırı metin uzunluğundan tahmin edilince cümle içi nefese düşebiliyor ("su | sızıyor"). Konuşma tanıma varsa sınır
 > `tts._cuts_from_words` ile gerçek kelime zamanından bulunur; tahmin (`_cuts_from_silence`) yalnız yedek.

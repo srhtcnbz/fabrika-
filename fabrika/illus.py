@@ -53,6 +53,43 @@ def resolve(spec, style, tries=3):
     return made
 
 
+KANCA_SEC = """{img} dosyasını Read aracıyla aç: yan yana iki görsel, solda 1, sağda 2. Kısa bir videonun İLK karesi olacak; üstüne şu soru yazılacak:
+"{soru}"
+Hangisi parmağı kaydırmak üzere olan birini durdurur? Ölçüt sırası: sorudaki olayın SONUCUNU açıkça gösteriyor mu; tek bakışta anlaşılıyor mu;
+bozuk yazı, fazla parmak, anlamsız nesne var mı; parlak ve net mi. Sadece JSON döndür: {{"secim": 1 ya da 2}}"""
+
+
+def kanca_sec(spec, style, ask):
+    """25 Ara: ilk kare videonun kaderini belirliyor ama tek denemede ne çıkarsa kullanılıyordu. Açılış görselinden ikinci bir örnek üretir,
+    yapay zekâ vaadi daha iyi göstereni seçer. Yalnız hızlı sağlayıcıda (video başına ~156 nöron); hata olursa ilk görsel kalır. Dönen: seçim ya da None."""
+    import json
+    sc = (spec.get("scenes") or [{}])[0]
+    ilk = os.path.join(DIR, os.path.basename(str(sc.get("bg_src") or "")))
+    if sc.get("type") != "hook" or sc.get("frames") or not os.path.basename(ilk).startswith("i_") or not os.path.isfile(ilk) or imggen.slow():
+        return None
+    ikinci = ilk[:-4] + "_2.jpg"
+    if os.path.isfile(ikinci):                                    # bu görsel için seçim yapıldı
+        return None
+    try:
+        from PIL import Image
+        imggen.generate(belgesel.visual_prompt(spec, sc), ikinci, style=style)
+        a, b = (Image.open(p).convert("RGB").resize((540, 960)) for p in (ilk, ikinci))
+        yan = Image.new("RGB", (1100, 960), "white")
+        yan.paste(a, (0, 0)); yan.paste(b, (560, 0))
+        yol = os.path.abspath("_kanca_aday.jpg")                  # çalışma klasöründe: Claude Read izni
+        yan.save(yol, quality=85)
+        raw = ask(KANCA_SEC.format(img=yol, soru=sc.get("say") or " ".join(sc.get("lines") or [])), image=yol)
+        sec = 2 if int(json.loads(raw[raw.index("{"): raw.rindex("}") + 1])["secim"]) == 2 else 1
+        if sec == 2:                                              # dosyalar yer değiştirir: önbellek ve bg_src aynı kalır
+            ara = ikinci + ".tmp"
+            os.replace(ilk, ara); os.replace(ikinci, ilk); os.replace(ara, ikinci)
+        print(f"açılış görseli: 2 adaydan {sec}. seçildi")
+        return sec
+    except Exception as e:
+        print(f"açılış görseli seçimi atlandı ({type(e).__name__}: {str(e)[:100]})")
+        return None
+
+
 def fill_ends(spec):
     """Kapanışta ne 3D ne görsel varsa (dişli ikonu kalırdı) videonun son illüstrasyonunu arka plan yap; kanca için de aynısı ilk illüstrasyonla.
     30 Kas izleyici eleştirisi: 'son 4 saniye jenerik ikon, izleyici döngüden önce çıkar'."""
