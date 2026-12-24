@@ -64,3 +64,15 @@ def test_other_error_is_not_retried(monkeypatch):
     monkeypatch.setattr(llm_gemini, "ask", lambda p, image=None, web=False: "gemini")
     assert ideas._ask("a") == "gemini"
     assert len(cmds) == 1
+
+
+def test_duz_istek_aracsiz(monkeypatch):
+    cmds = _setup(monkeypatch, [OK, OK, OK])
+    ideas._ask("senaryo yaz"); ideas._ask("puanla", image="/tmp/k.jpg"); ideas._ask("doğrula", web=True)
+    assert [c[c.index("--tools") + 1] if "--tools" in c else None for c in cmds] == ["", "Read", None]
+
+
+def test_ingilizce_konu_tekrari():
+    h = ["What if all of Earth's ice melted?"]
+    assert not ideas._duplicate_of("What if Earth lost its atmosphere for just five seconds?", h)
+    assert ideas._duplicate_of("What if the magnetic field vanished?", ["What if Earth lost its magnetic field?"])
