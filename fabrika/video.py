@@ -89,15 +89,20 @@ def ai_clip_fallback(spec):
     return done
 
 
+def kaynak_yaz(idea, spec):
+    """Açıklamadaki çekim kaynakları yalnız SON hâlde ekranda olan çekimler (25 Ara: her düzeltme turu, artık kullanılmayan çekimlerin
+    kaynağını da ekliyordu)."""
+    kaynak = list(dict.fromkeys(sc["_credit"] for sc in spec.get("scenes", []) if sc.get("frames") and sc.get("_credit")))
+    if kaynak:
+        idea["stock_credits"] = kaynak
+        idea["caption"] = (str(idea.get("caption") or "").strip() + "\n\n" + " · ".join(kaynak)).strip()
+
+
 def _illus_step(idea, spec, exclude_stock=None, onceki=None):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
     from . import stock, ideas, belgesel, standartlar
     belgesel.prepare_visuals(spec)
-    credits = stock.resolve(spec, ideas._ask, exclude=exclude_stock)
-    if credits:
-        idea["stock_credits"] = credits
-        cap = str(idea.get("caption", ""))
-        idea["caption"] = (cap + "\n\n" + " · ".join(credits)).strip() if credits[0] not in cap else cap
+    stock.resolve(spec, ideas._ask, exclude=exclude_stock)
     if onceki and standartlar.sinema(spec):
         geri = belgesel.keep_footage(spec, onceki)
         if geri:
@@ -177,6 +182,7 @@ def _render_blueprint(ch, idea):
             raise
         except Exception as e:
             print(f"öz denetim yapılamadı ({type(e).__name__})")
+    kaynak_yaz(idea, spec)
     from . import ikiz
     idea["tarif"] = ikiz.tarif(idea, spec)                    # öteki dildeki ikizi için: süre uzatma ve çekim bölmeden önceki son hâl
     with phase("tts"):

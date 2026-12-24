@@ -434,7 +434,7 @@ def resolve(spec, ask=None, exclude=None):
             got = None
         if not got:
             continue
-        sc["frames"], sc["fps_v"] = got[0], FPS
+        sc["frames"], sc["fps_v"], sc["_credit"] = got[0], FPS, got[1]
         vid = str(cands[k][0].get("id") or "")
         if vid:
             sc["_stock_id"] = vid

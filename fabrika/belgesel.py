@@ -102,7 +102,7 @@ def keep_footage(spec, prev):
             break
         if str(b["_stock_id"]) in used:
             continue
-        for k in ("frames", "fps_v", "_stock_id", "stock"):
+        for k in ("frames", "fps_v", "_stock_id", "_credit", "stock"):
             if b.get(k) is not None:
                 a[k] = b[k]
         a["src" if a["type"] == "illus" else "bg_src"] = b["frames"][0]

@@ -580,7 +580,7 @@ def critique(spec, sheet_path, notes=None):
     """Kareleri Claude'a gösterir; düzeltilmiş spec (ya da None) ve düzeltme listesini döndürür."""
     try:
         nt = ("Kanal sahibinin notları (bunlara aykırı olanı da düzelt):\n- " + "\n- ".join(notes[-10:])) if notes else ""
-        view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f", "_stock_id")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
+        view = [{k: v for k, v in sc.items() if k not in ("frames", "fps_v", "t0f", "_stock_id", "_credit")} for sc in spec["scenes"]]   # yüzlerce kare yolu denetçiye gitmesin
         prompt = CRITIC_CINE if standartlar.sinema(spec) else CRITIC
         if spec.get("story_locked") and belgesel.enabled():
             nt += ("\nYalnız görselleri düzelt. Sahne sırasını, süreleri ve doğrulanmış anlatımı değiştirme."
@@ -619,7 +619,7 @@ def critique(spec, sheet_path, notes=None):
             if o and sc.get("type") == o.get("type"):
                 sc["frames"], sc["fps_v"] = o["frames"], o.get("fps_v", 30)
                 if o.get("_stock_id"):
-                    sc["_stock_id"] = o["_stock_id"]
+                    sc["_stock_id"], sc["_credit"] = o["_stock_id"], o.get("_credit")
                 sc["src" if sc["type"] == "illus" else "bg_src"] = o["frames"][0]
         return fixed, [str(f)[:120] for f in res.get("fixes", [])][:6]
     except Exception as e:
