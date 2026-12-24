@@ -63,12 +63,15 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > ⚠️ Düzeltme turu puanı düşürebilir (6 → 5). `video._render_blueprint` böyle bir turda önceki, daha yüksek puanlı sürüme döner; eşitlikte yeni sürüm kalır.
 
 > ⚠️ Senaryodaki `dur` konuşmadan uzunsa sahne sessiz bekler. Sinemada `tts._assemble` sahneyi konuşma bitişi + `NEFES` ile sınırlar (hook 0,6 sn,
-> orta 1 sn, en az 2,4 sn; son sahne hariç). Konuşma bitişi önce ses sessizliğinden, yoksa kelime zamanından bulunur.
+> orta 1 sn, en az 2,4 sn; son sahne hariç). Konuşma bitişi ses sessizliğinden bulunur; ölçülemezse ses kesilmez.
 
 > ⚠️ Renk ayarı parlaklığı orijinal çekimin altına düşürmesin: 25 Ara'ya kadar `saturate(.88) brightness(.97)`, 0,55 vinyet ve koyu üst geçiş
 > görüntüyü soluklaştırıyordu (deneme karelerinde orta alan 129 → 109). Yeni ayarda 125. Ölçmek için aynı kareyi motor öncesi ve sonrası karşılaştır.
 
 > ⚠️ İlk kare sorunun SONUCUNU göstermeli (`ideas._yaris`, `CRITIC_CINE` 4. madde). "Akdeniz kuruyabilir mi?" denemesi dolu denizle açılmıştı.
+
+> ⚠️ Sahne sınırı metin uzunluğundan tahmin edilince cümle içi nefese düşebiliyor ("su | sızıyor"). Konuşma tanıma varsa sınır
+> `tts._cuts_from_words` ile gerçek kelime zamanından bulunur; tahmin (`_cuts_from_silence`) yalnız yedek.
 
 > ⚠️ `engine.html` içinde sinema yardımcısının adı `CINE()`: `C` adı 3D kodda yerel değişken olarak kullanılıyor (gölgelenme hatası).
 

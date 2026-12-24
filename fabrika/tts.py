@@ -204,6 +204,24 @@ def _cuts_from_silence(texts, path, total):
     return cuts
 
 
+def _cuts_from_words(texts, wt, sil):
+    """25 Ara: sahne sınırı, duyulan son kelime ile sonraki sahnenin ilk kelimesi arasındaki sessizliğin ortası. Metin oranından tahmin,
+    cümle içindeki bir nefesi sınır sanıp "su | sızıyor" diye böldü; son kelime ve altyazısı sonraki sahneye kaydı. Tutarsızsa None."""
+    live = [i for i, t in enumerate(texts) if t]
+    if not wt or len(wt) != sum(len(texts[i].split()) for i in live):
+        return None
+    cuts, k, prev = {}, 0, 0.0
+    for i in live[:-1]:
+        k += len(texts[i].split())
+        son, ilk = wt[k - 1][1], wt[k][0]
+        ara = [(min(y, ilk + .3) - max(x, son - .3), (x + y) / 2) for x, y in sil if min(y, ilk + .3) > max(x, son - .3)]
+        t = max(ara)[1] if ara else (son + ilk) / 2
+        if t < prev + .4:
+            return None
+        cuts[i] = prev = t
+    return cuts
+
+
 def cut_fallback_enabled(env=None):
     v = (os.environ.get("FABRIKA_TTS_CUT_FALLBACK", "") if env is None else env or "").strip().lower()
     return v not in ("0", "off", "false", "hayir", "eski")
@@ -291,13 +309,12 @@ NEFES = {"hook": 0.6}      # sinema: konuşma bittikten sonra sahnede kalan sess
 NEFES_ORTA, SAHNE_MIN = 1.0, 2.4
 
 
-def _speech_end(a, b, wt):
-    """Sahnenin [a, b] ses dilimindeki konuşmanın bittiği an: b'yi içeren sessizliğin başı, yoksa son kelimenin sonu."""
+def _speech_end(a, b):
+    """Sahnenin [a, b] ses dilimindeki konuşmanın bittiği an: b'yi içeren sessizliğin başı, yoksa b."""
     for x, y in _SIL[0]:
         if a < x <= b <= y + .05:
             return x
-    ends = [y for x, y, _ in wt or [] if a <= (x + y) / 2 < b]
-    return min(b, max(ends)) if ends else b
+    return b                                     # sessizlik ölçülemedi: konuşmayı kesme riskine girme
 
 
 def _assemble(spec, texts, full, cuts, d, wt=None):
@@ -313,7 +330,7 @@ def _assemble(spec, texts, full, cuts, d, wt=None):
             need = (b - a) + (TAIL if i == live[-1] else 0)
             dur = max(sc["dur"], need + 0.15)
             if sinema and i != live[-1]:             # 24 Ara: soru 2,4 sn'de bitip ekran 4,7'ye kadar sessiz duruyordu; izleyici tam orada kaydırıyor
-                dur = min(dur, max(SAHNE_MIN, _speech_end(a, b, wt) - a + NEFES.get(sc.get("type"), NEFES_ORTA)))
+                dur = min(dur, max(SAHNE_MIN, _speech_end(a, b) - a + NEFES.get(sc.get("type"), NEFES_ORTA)))
             _ffmpeg("-ss", f"{a:.3f}", "-to", f"{min(b, a + dur):.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
                     "-ar", "44100", "-ac", "1", wav)
             if wt:                                   # kelime altyazısı: sahne saniyesine çevrilmiş zamanlar
@@ -377,7 +394,8 @@ def synth(spec, voice=None):
             heard = _whisper_words(full)
             wt = (_align(words, heard) if heard else None) or _proportional(words, total)
             print(f"altyazı: {'konuşma tanıma' if heard else 'orantılı'} zamanlama, {len(wt)} kelime")
-            return _assemble(spec, texts, full, _cuts_from_silence(texts, full, total), d, wt)
+            cuts = _cuts_from_words(texts, wt, _SIL[0]) if heard else None
+            return _assemble(spec, texts, full, cuts or _cuts_from_silence(texts, full, total), d, wt)
         except Exception as e:
             print(f"Gemini seslendirme olmadı ({type(e).__name__}: {str(e)[:200]}), edge-tts deneniyor")
     try:
@@ -386,6 +404,7 @@ def synth(spec, voice=None):
         LAST_VOICE[0] = voice or VOICE
         print(f"seslendirme: Edge / {LAST_VOICE[0]}")
         cuts = _edge_full(texts, full, voice or VOICE, wt)
+        _SIL[0] = _silences(full)                    # yarıda kalan Gemini sesinin sessizlikleri kalmasın
         return _assemble(spec, texts, full, cuts, d, wt)
     except Exception as e:
         LAST_VOICE[0] = None

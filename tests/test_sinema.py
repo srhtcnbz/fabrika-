@@ -156,7 +156,7 @@ def test_cinema_critic_no_mascot_and_top_scrim(monkeypatch):
     eng = (pathlib.Path(__file__).resolve().parent.parent / "fabrika" / "engine.html").read_text(encoding="utf-8")
     assert "if (S.mascot === false || CINE()) return;" in eng
     assert "ctx.createLinearGradient(0, 0, 0, H * .28)" in eng
-    assert "ctx.strokeText(t, 540, BAR + 90, 940)" in eng
+    assert "let sz = 46; ctx.font = disp(sz)" in eng and "ctx.fillText(t, 540, BAR + 90, 940)" in eng
     assert "if (sc.caption && !dup) cineTag(" in eng
 
     seen = []

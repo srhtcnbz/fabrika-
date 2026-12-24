@@ -26,9 +26,18 @@ def test_sinemada_olu_hava_kesilir(tmp_path):
     assert all(w[1] <= s["dur"] for s in sc for w in s["words"])
 
 
-def test_sessizlik_olculemezse_kelimeden(tmp_path):
+def test_sessizlik_olculemezse_konusma_kesilmez(tmp_path):
     sc, _ = _kos(tmp_path, "tema_belgesel", [])
-    assert sc[0]["dur"] == 2.6
+    assert sc[0]["dur"] == 3.0                              # kesim 2,4 + 0,6: sesin hiçbir parçası atılmaz
+
+
+def test_sinir_kelimeden_cumle_ici_nefese_degil():
+    wt = [(0, .5, "Tünellere"), (.6, 1, "durmadan"), (1.1, 1.3, "su"), (1.8, 2.3, "sızıyor."), (3.1, 3.6, "Pompalar"), (3.7, 4, "susarsa.")]
+    sil = [(1.35, 1.75), (2.35, 3.05)]                      # ilki cümle içi nefes
+    cuts = tts._cuts_from_words(["Tünellere durmadan su sızıyor.", "Pompalar susarsa."], wt, sil)
+    assert abs(cuts[0] - 2.7) < 1e-6
+    assert abs(tts._cuts_from_words(["Tünellere durmadan su sızıyor.", "Pompalar susarsa."], wt, [])[0] - 2.7) < 1e-6
+    assert tts._cuts_from_words(["tek", "iki"], wt, sil) is None
 
 
 def test_diger_temalar_degismez(tmp_path):

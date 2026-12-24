@@ -32,7 +32,7 @@ def test_cinema_heading_uppercase_follows_video_language():
     body = eng[start:eng.index("\nfunction ", start + 1)]
     assert "toLocaleUpperCase('tr')" not in body
     js = ("let S = null; const drawn = []; const plain = s => String(s).replace(/\\*/g, ''); const eo = x => x, seg = () => 1, disp = () => '', BAR = 0, P = {white: '#fff'};"
-          "const ctx = new Proxy({}, {get: (t, k) => k === 'fillText' ? (s => drawn.push(s)) : (k in t ? t[k] : () => {}), set: (t, k, v) => (t[k] = v, true)});"
+          "const ctx = new Proxy({}, {get: (t, k) => k === 'fillText' ? (s => drawn.push(s)) : k === 'measureText' ? (() => ({width: 1})) : (k in t ? t[k] : () => {}), set: (t, k, v) => (t[k] = v, true)});"
           + up + "\n" + body +
           "\nconst out = {}; for (const [lang, text] of [['en', 'Antarctica rises'], ['tr', 'ışık izi'], [null, 'kesit']]) {"
           " S = lang ? {lang} : null; drawn.length = 0; cineTag([text], 1, 5); out[lang || 'yok'] = drawn[0]; } console.log(JSON.stringify(out));")
