@@ -2,7 +2,7 @@
 title: İkiz video: aynı video iki dilde
 type: subsystem
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-25
 sources:
   - code: fabrika/ikiz.py
   - code: fabrika/main.py
@@ -10,7 +10,7 @@ sources:
   - code: fabrika/belgesel.py
   - code: channels.yaml
   - code: tests/test_ikiz.py
-verified_at: 252cc3c
+verified_at: 8fe7026
 ---
 
 # İkiz video

@@ -2,12 +2,12 @@
 title: Seslendirme ve ses karışımı
 type: subsystem
 created: 2026-11-21
-updated: 2026-11-27
+updated: 2026-12-25
 sources:
   - code: fabrika/tts.py
   - code: fabrika/music.py
   - code: fabrika/ideas.py
-verified_at: 76c3cdf
+verified_at: 8fe7026
 ---
 
 # Seslendirme ve ses karışımı
@@ -20,7 +20,8 @@ Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır.
 1. Sahnelerin `say` metinleri `clean` ile okunuşa çevrilir (km → kilometre, % → yüzde, M.Ö. → milattan önce…).
 2. Tüm anlatım **tek parça** seslendirilir; edge-tts kelime zaman damgaları (`WordBoundary`) toplanır.
 3. Kelimeler sahnelere metindeki kelime sayısına göre paylaştırılır; ses, iki sahnenin konuşması arasındaki
-   sessizliğin ortasından kesilir. Görüntü konuşmadan uzunsa yalnız sahne sonuna sessizlik eklenir.
+   sessizliğin ortasından kesilir. Görüntü konuşmadan uzunsa yalnız sahne sonuna sessizlik eklenir;
+   sinema markasında bu sessizlik sınırlıdır (`NEFES`: açılışta 0,6 sn, orta sahnelerde 1 sn; [[sinema-belgesel]]).
 4. Ses zinciri: highpass, 150 Hz sıcaklık, 3,2 kHz netlik, kompresör, limiter.
 5. `fabrika/music.py` `mix`: her iz ölçülüp hedefe çekilir — ses -16 LUFS (HPF 80 Hz, kompresör 4:1, 3,2 kHz netlik), müzik 18 dB, efekt 15 dB altında; müzik konuşurken ayrıca kısılır. Konuşma/arka plan farkı `ses_farki_db` olarak kuyruğa yazılır (hedef ≥ 12 dB). Son karışım iki geçişli loudnorm ile standarda çekilir.
 
@@ -36,6 +37,7 @@ Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır.
 
 > ⚠️ Gemini TTS kelime zaman damgası vermez. Sahne sınırları, metin uzunluğuna göre beklenen zamana en yakın
 > cümle arası sessizlikten (`silencedetect`, ≥0,16 sn) seçilir (`_cuts_from_silence`). 0,15 sn'lik kelime araları sınır sayılmaz.
+> 25 Ara'dan beri bu yalnız yedek: konuşma tanıma çalıştıysa sınır `_cuts_from_words` ile bulunur (iki sahnenin komşu kelimeleri arasındaki en uzun sessizlik).
 
 > ⚠️ Gemini TTS modelleri sık isim değiştiriyor (2.5 → 3.1 → 3.8). `FABRIKA_TTS_MODEL` değişkeniyle yeni model öne eklenebilir;
 > 3.8 modellerinin istek biçimi (`voiceConfig.voice`, `speech_metadata`) farklı ve ücretsiz katmanı belirsiz.
@@ -45,7 +47,8 @@ Gemini olmazsa edge-tts (ücretsiz Microsoft sesleri, anahtar yok) kullanılır.
 Gemini yolunda seslendirme ücretsiz `faster-whisper` (model `FABRIKA_ASR_MODEL`, varsayılan `base`) ile dinlenir; duyulan kelimelerin
 zamanları metindeki kelimelere `difflib` ile eşlenir (`_align`), eşleşmeyenler komşulardan aradeğerlenir. Whisper yoksa kelimeler
 harf sayısına göre konuşma süresine yayılır (`_proportional`). edge-tts yolunda zamanlar doğrudan `WordBoundary`'den gelir.
-Sonuç her sahnede `words` alanına yazılır (`_assemble`).
+Sonuç her sahnede `words` alanına yazılır (`_assemble`). Kelime, metindeki sırasıyla kendi sahnesine gider; aradeğerle bulunan zamanı
+sahnenin dışına taşarsa içeri çekilir (25 Ara: "bağı | zayıfladı" diye son kelime sonraki sahnede çıkıyordu).
 
 > ⚠️ Ekranda Whisper'ın duyduğu değil, senaryodaki yazım gösterilir; Whisper yalnızca zamanlama içindir (Türkçe tanıma hataları altyazıya sızmaz).
 
