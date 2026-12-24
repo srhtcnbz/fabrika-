@@ -690,6 +690,13 @@ def slot_open(ch, q, it, now=None):
     return done < due
 
 
+def yayin_sirasi(q):
+    """25 Ara: önce güncel yöntemle üretilenler (analytics.NESIL), eskiler yedek. İngilizce kanalda eski yöntemin 1/8 ve 2/7 gerçek çekimli
+    videoları sırada bekliyordu; günde 2 üretilip 2 yayınlandığı için yeni videolar hep 2 gün geç çıkardı."""
+    from . import analytics
+    return sorted(q, key=lambda it: it.get("nesil") != analytics.NESIL and not it.get("vitrin"))
+
+
 def publish():
     """Onaylı ve saati gelmiş videoları yayınla. Platform başına ilerler; kimlik bilgisi eksik platform atlanır.
     En az bir platformda yayınlandıysa ve kalanların kimlik bilgisi hiç yoksa video 'published' olur ve depodan silinir
@@ -707,7 +714,7 @@ def publish():
             it["status"] = "approved"
             print(f"alt sınırı geçiyor, yayına alındı: {it['title'][:50]} ({it['score']}/10)")
     plats = (("youtube", publish_yt, "YT_REFRESH_"), ("tiktok", publish_tt, "TT_REFRESH_"))
-    for it in q:
+    for it in yayin_sirasi(q):
         ch = chans[it["channel"]]
         ph = ch.get("publish_hours") or []                # boş liste = onaylanınca hemen yayınla
         if it["status"] != "approved" or (ph and hour < min(ph)):
