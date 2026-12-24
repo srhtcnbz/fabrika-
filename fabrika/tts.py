@@ -287,7 +287,22 @@ def _proportional(script_words, total):
 _SIL = [[]]
 
 
+NEFES = {"hook": 0.6}      # sinema: konuşma bittikten sonra sahnede kalan sessizlik (sn); hook'ta kısa, ortada bir nefes
+NEFES_ORTA, SAHNE_MIN = 1.0, 2.4
+
+
+def _speech_end(a, b, wt):
+    """Sahnenin [a, b] ses dilimindeki konuşmanın bittiği an: b'yi içeren sessizliğin başı, yoksa son kelimenin sonu."""
+    for x, y in _SIL[0]:
+        if a < x <= b <= y + .05:
+            return x
+    ends = [y for x, y, _ in wt or [] if a <= (x + y) / 2 < b]
+    return min(b, max(ends)) if ends else b
+
+
 def _assemble(spec, texts, full, cuts, d, wt=None):
+    from . import standartlar
+    sinema = standartlar.sinema(spec)
     total = _duration(full)
     live = [i for i, t in enumerate(texts) if t]
     parts, new_durs, prev = [], [], 0.0
@@ -297,7 +312,9 @@ def _assemble(spec, texts, full, cuts, d, wt=None):
             a, b = prev, cuts.get(i, total)
             need = (b - a) + (TAIL if i == live[-1] else 0)
             dur = max(sc["dur"], need + 0.15)
-            _ffmpeg("-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
+            if sinema and i != live[-1]:             # 24 Ara: soru 2,4 sn'de bitip ekran 4,7'ye kadar sessiz duruyordu; izleyici tam orada kaydırıyor
+                dur = min(dur, max(SAHNE_MIN, _speech_end(a, b, wt) - a + NEFES.get(sc.get("type"), NEFES_ORTA)))
+            _ffmpeg("-ss", f"{a:.3f}", "-to", f"{min(b, a + dur):.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
                     "-ar", "44100", "-ac", "1", wav)
             if wt:                                   # kelime altyazısı: sahne saniyesine çevrilmiş zamanlar
                 sc["words"] = [[round(x - a, 3), round(min(y - a, dur), 3), w] for x, y, w in wt if a <= (x + y) / 2 < b]

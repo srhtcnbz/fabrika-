@@ -18,6 +18,8 @@ sources:
   - code: fabrika/video.py
   - code: tests/test_acilis_testi.py
   - code: tests/test_cekim_koru.py
+  - code: tests/test_olu_hava.py
+  - code: fabrika/tts.py
 verified_at: a4eadd2
 ---
 
@@ -57,6 +59,9 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > en az sayının altındaysa önceki turun görüntüsünü geri koyar (geçmiş canlandırması hariç).
 
 > ⚠️ Düzeltme turu puanı düşürebilir (6 → 5). `video._render_blueprint` böyle bir turda önceki, daha yüksek puanlı sürüme döner; eşitlikte yeni sürüm kalır.
+
+> ⚠️ Senaryodaki `dur` konuşmadan uzunsa sahne sessiz bekler. Sinemada `tts._assemble` sahneyi konuşma bitişi + `NEFES` ile sınırlar (hook 0,6 sn,
+> orta 1 sn, en az 2,4 sn; son sahne hariç). Konuşma bitişi önce ses sessizliğinden, yoksa kelime zamanından bulunur.
 
 > ⚠️ `engine.html` içinde sinema yardımcısının adı `CINE()`: `C` adı 3D kodda yerel değişken olarak kullanılıyor (gölgelenme hatası).
 
