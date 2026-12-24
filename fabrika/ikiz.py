@@ -20,6 +20,9 @@ ATLA_SERI = {"Gökyüzü Takvimi", "Yapay Zekâ Gündemi"}    # tarihe bağlı i
 GECICI = ("frames", "fps_v", "t0f", "src", "bg_src", "words", "shot", "_stock_id")
 
 
+MIN_YAS_S = 12       # 24 Ara: 24 saatti; ölçüm günde bir sabah yapıldığı için dünün eşiği geçmiş videosu (18 saatte 823) bir gün daha bekliyordu
+
+
 def tarif(idea, spec):
     """Seslendirmeden ÖNCEKİ son senaryo: çekim bölme ve süre uzatma uygulanmamış, stok sorgusu yerine seçilmiş çekimin kimliği."""
     scenes = []
@@ -72,7 +75,7 @@ def sec(meta, q, today, source, target, primary):
             continue
         it = next((i for i in q if i["id"] == k["id"]), None)
         p = perf.get(((it or {}).get("results") or {}).get("youtube")) or {}
-        if p.get("age_h", 0) >= 24 and p.get("views", 0) > sinir:
+        if p.get("age_h", 0) >= MIN_YAS_S and p.get("views", 0) > sinir:
             out.append((p["views"], k["day"], k))
     return max(out, key=lambda x: x[:2])[2] if out else None
 

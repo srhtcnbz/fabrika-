@@ -22,7 +22,7 @@ kendi dilinde yayınlar. Kaynak kanal `channels.yaml` içindeki `ikiz: <kanal>` 
 1. Her kanal kendi yazdığı videonun tarifini saklar: `ikiz.tarif` seslendirmeden önceki son senaryoyu alır, stok sorgusunu seçilmiş
    çekimin kimliğiyle (`pexels:<id>` / `pixabay:<id>`) değiştirir; `ikiz.sakla` `meta["ikiz"]` deposuna koyar (kanal başına 60, 21 gün).
    İkizin ikizi yapılmaz; düşük puanlı, haber, fragman ve tarihe bağlı (Gökyüzü Takvimi) videolar saklanmaz.
-2. Yarı yarıya: günün 2. ve 4. üretimi ikiz sırasıdır (`ikiz.sirasi`). `ikiz.sec` kaynak kanalda 24 saatini doldurmuş ve ALAN kanalın
+2. Yarı yarıya: günün 2. ve 4. üretimi ikiz sırasıdır (`ikiz.sirasi`). `ikiz.sec` kaynak kanalda 12 saatini doldurmuş (`MIN_YAS_S`; 24 Ara'ya kadar 24) ve ALAN kanalın
    medyanını (son 10 gün, 48 saat+; en az 100) geçmiş videolardan en çok izleneni seçer. Yoksa sıra kanalın kendi videosuna kalır.
    Böylece iyi giden kanal kendiliğinden ötekini besler.
 3. `ikiz.cevir` yalnız metin alanlarını çevirir; çekim, süre ve hareket koddan kopyalanır. Çeviri bozuksa, uygun video yoksa ya da LLM cevap
