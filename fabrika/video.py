@@ -131,7 +131,7 @@ def _render_blueprint(ch, idea):
     _photos_step(ch, idea, spec)                              # öz denetim fotoğrafları da görsün: önce indir
     if ch["video"].get("self_review", True) and not idea.get("fallback") and not idea.get("ikiz"):     # ikiz video Türkçede denetlendi, çekimleri değişmesin; öz denetim: kareleri gör, düzelt
         try:
-            rounds = int(ch["video"].get("review_rounds", 3))     # düzelt -> yeniden bak -> yeniden puanla (puan DÜZELTİLMİŞ hâle verilsin)
+            rounds = int(ch["video"].get("review_rounds", 2))     # puanla -> düzelt -> yeniden puanla. 25 Ara: 8 üçüncü puanın 0'ı ikinciyi geçti, her tur 3-5 görsel kotası yiyor
             rejected_stock = set()
             en_iyi = None                                         # (puan, spec, zayıf yönler): düzeltme puanı düşürürse bu sürüme dönülür
             for tur in range(rounds):
@@ -148,7 +148,7 @@ def _render_blueprint(ch, idea):
                         idea["spec"] = spec
                         break
                     en_iyi = (idea["score"], copy.deepcopy(spec), idea.get("weak"))
-                if not fixed:
+                if not fixed or tur == rounds - 1:                # son turda düzeltme yok: yayınlanan sürüm her zaman puanlanan sürümdür
                     break
                 if review_stall.slow_enabled() and review_stall.skip_fix(idea.get("score_turlar"), fixed, imggen.slow()):
                     print(f"öz denetim: puan yükselmedi, {review_stall.pending_images(fixed)} yeni görsel yavaş sağlayıcıda üretilecekti; düzeltme atlandı")
@@ -163,8 +163,6 @@ def _render_blueprint(ch, idea):
                 _illus_step(idea, spec, exclude_stock=rejected_stock, onceki=onceki)   # denetçi yeni illüstrasyon/stok istediyse reddedilenleri atlayarak üret
                 _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
                 print(f"öz denetim düzeltti (tur {tur + 1}):", fixes)
-                if tur == rounds - 1 and ideas.LAST_SCORE:    # son turun düzeltmesi puanlanmadı: son puan düzeltme öncesine ait
-                    idea["score_not"] = "son düzeltme puanlanmadı"
                 if tur < rounds - 1 and review_stall.enabled() and review_stall.stalled(idea.get("score_turlar")):
                     print("öz denetim: puan yükselmedi, kalan turlar atlandı")     # [5,5,5] gibi boşa turlar süre/LLM yer
                     if ideas.LAST_SCORE:
