@@ -6,7 +6,7 @@ from fabrika import ideas
 def test_baslik():
     s = [{"say": "What if the sky turned black at noon?"}]
     assert ideas.soru_baslik("Is the sky blue? Take away the air", s) == s[0]["say"]
-    assert ideas.soru_baslik("Ya buz batsaydı?", s) == "Ya buz batsaydı?"
+    assert ideas.soru_baslik("Ya Cebelitarık Boğazı Kapansaydı?", [{"say": "Akdeniz kurusa geriye ne kalır?"}]) == "Akdeniz kurusa geriye ne kalır?"
     assert ideas.soru_baslik("Başlık", [{"say": "Soru değil."}]) == "Başlık"
     assert ideas.soru_baslik("Başlık", [{"say": "a" * 80 + "?"}]) == "Başlık"
 

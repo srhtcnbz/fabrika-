@@ -43,3 +43,16 @@ def test_sinir_kelimeden_cumle_ici_nefese_degil():
 def test_diger_temalar_degismez(tmp_path):
     sc, _ = _kos(tmp_path, "hat_atolyesi", [(2.0, 2.9), (6.0, 7.0)])
     assert sc[0]["dur"] == 4 and sc[1]["dur"] == 5
+
+
+def test_yanlis_duyulan_kelime_sahnesinde_kalir(tmp_path):
+    """25 Ara: "...okyanusla bağı | zayıfladı": tahmini zaman sınırı aşınca kelime sonraki sahnede görünüyordu."""
+    spec = {"brand_id": "tema_belgesel", "scenes": [dict(type="hook", dur=4, say="a b"), dict(type="outro", dur=4, say="c d")]}
+    tts._SIL[0] = [(2.0, 3.0)]
+    wt = [(0.1, 1, "bağı"), (2.4, 3.1, "zayıfladı."), (3.1, 4, "Dipte"), (4, 5, "tuz")]       # ikinci kelimenin zamanı aradeğer
+    cuts = tts._cuts_from_words(["bağı zayıfladı.", "Dipte tuz"], wt, tts._SIL[0]) or {0: 2.5}
+    tts._assemble(spec, ["bağı zayıfladı.", "Dipte tuz"], _wav(tmp_path), {0: 2.5}, str(tmp_path), wt)
+    k = [[w[2] for w in s["words"]] for s in spec["scenes"]]
+    assert k == [["bağı", "zayıfladı."], ["Dipte", "tuz"]]
+    s0 = spec["scenes"][0]
+    assert s0["words"][1][0] <= 2.0 and s0["words"][1][1] <= s0["dur"] and 2.0 < cuts[0] < 3.1

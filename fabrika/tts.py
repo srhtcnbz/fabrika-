@@ -214,7 +214,9 @@ def _cuts_from_words(texts, wt, sil):
     for i in live[:-1]:
         k += len(texts[i].split())
         son, ilk = wt[k - 1][1], wt[k][0]
-        ara = [(min(y, ilk + .3) - max(x, son - .3), (x + y) / 2) for x, y in sil if min(y, ilk + .3) > max(x, son - .3)]
+        # yanlış duyulan kelimenin zamanı aradeğerdir: iki komşu kelimeyi de kapsayan pencerede EN UZUN sessizlik cümle arasıdır
+        sol, sag = wt[max(0, k - 2)][1], wt[min(len(wt) - 1, k + 1)][0]
+        ara = [(y - x, (x + y) / 2) for x, y in sil if x >= sol - .1 and y <= sag + .1]
         t = max(ara)[1] if ara else (son + ilk) / 2
         if t < prev + .4:
             return None
@@ -320,6 +322,8 @@ def _speech_end(a, b):
 def _assemble(spec, texts, full, cuts, d, wt=None):
     from . import standartlar
     sinema = standartlar.sinema(spec)
+    say = [len(t.split()) for t in texts]
+    sirali = bool(wt) and len(wt) == sum(say)     # altyazı kelimesi metindeki sırasıyla sahnesine gider: zamanı kaysa da komşu sahnede çıkmaz
     total = _duration(full)
     live = [i for i, t in enumerate(texts) if t]
     parts, new_durs, prev = [], [], 0.0
@@ -334,7 +338,11 @@ def _assemble(spec, texts, full, cuts, d, wt=None):
             _ffmpeg("-ss", f"{a:.3f}", "-to", f"{min(b, a + dur):.3f}", "-i", full, "-af", f"apad=whole_dur={dur:.3f}", "-t", f"{dur:.3f}",
                     "-ar", "44100", "-ac", "1", wav)
             if wt:                                   # kelime altyazısı: sahne saniyesine çevrilmiş zamanlar
-                sc["words"] = [[round(x - a, 3), round(min(y - a, dur), 3), w] for x, y, w in wt if a <= (x + y) / 2 < b]
+                k0 = sum(say[:i])
+                kel = wt[k0:k0 + say[i]] if sirali else [t for t in wt if a <= (t[0] + t[1]) / 2 < b]
+                son = max(.2, _speech_end(a, b) - a)
+                bas = [min(max(0.0, x - a), son - .1) for x, _, _ in kel]
+                sc["words"] = [[round(s, 3), round(min(max(y - a, s + .1), dur), 3), w] for s, (_, y, w) in zip(bas, kel)]
             prev = b
         else:
             dur = sc["dur"]
