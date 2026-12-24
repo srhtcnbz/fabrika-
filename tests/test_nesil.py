@@ -19,3 +19,9 @@ def test_gruplar():
 def test_kuyruga_yazilir():
     src = inspect.getsource(main.generate)
     assert src.index('item["nesil"], item["hook_real"]') < src.index("q.append(item)")
+
+
+def test_yayinda_yeni_yontem_once():
+    q = [dict(id="eski"), dict(id="v", vitrin=True), dict(id="yeni1", nesil=A.NESIL), dict(id="yeni2", nesil=A.NESIL)]
+    assert [i["id"] for i in main.yayin_sirasi(q)] == ["v", "yeni1", "yeni2", "eski"]
+    assert q[0]["id"] == "eski" and "in yayin_sirasi(q)" in inspect.getsource(main.publish)

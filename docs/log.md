@@ -85,3 +85,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-25] Yöntem kıyası (`analytics.nesil_groups`, kuyrukta `nesil` / `hook_real`, `tests/test_nesil.py`): 25 Ara gecesinin değişiklikleri izleyicide işe yaradı mı, rapor kendisi gösterir; İngilizce kanal için de. Sayfa: `subsystems/kanal-analizi`.
 - [2026-12-25] Konu havuzu (`ideas.HAVUZ`, `havuz_guncelle`, `meta["havuz"]`, `tests/test_konu_havuzu.py`): yarışta 65+ alıp yapılmayan açılışlar kanal başına 15 soruya kadar birikir ve sonraki yarışa girer. Sayfa: `subsystems/kanal-analizi`.
 - [2026-12-25] Açıklamadaki çekim kaynakları yalnız son hâlde ekranda olan çekimler (`video.kaynak_yaz`, sahnede `_credit`); eskiden her düzeltme turunun kaynakları birikiyordu. `tests/test_cekim_koru.py`.
+- [2026-12-25] Yayın sırası: önce güncel yöntemin videoları (`main.yayin_sirasi`), eski yöntemle üretilip bekleyenler yedek kalır. `tests/test_nesil.py`. Sayfa: `calisma-akisi`.
