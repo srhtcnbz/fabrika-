@@ -12,20 +12,34 @@ EXAMPLE = Path(__file__).with_name("ornek_senaryo.json")   # öz denetimden 7/10
 CLAUDE_DEAD = [False]   # 11 Ara: oturum hatası alınırsa bu çalışmada Claude bir daha denenmez, doğrudan Gemini
 
 
+TURN_LIMIT = "Reached max turns"   # 22-23 Ara: CLI 2.1.355+ ile Claude bazen önce bir araç deniyor, tek tur bitiyor, senaryoyu en zayıf Gemini yazıyordu
+
+
+def _turns(image=None, web=False, retry=False):
+    """Claude'a verilen tur sayısı. Tur sınırına takılınca üç katıyla bir kez daha denenir (düz istek 1 -> 3)."""
+    n = 20 if web else 4 if image else 1
+    return n * 3 if retry else n
+
+
 def _claude_cli(prompt, image=None, web=False):
     from . import claude_creds
     claude_creds.apply_env()                                   # 12 Ara: telefondan yenilenen anahtar depoda
-    cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", "20" if web else "4" if image else "1"]
-    if image:
-        cmd += ["--allowedTools", "Read"]
-    if web:
-        cmd += ["--allowedTools", "WebSearch,WebFetch"]
-    if os.environ.get("FABRIKA_MODEL"):
-        cmd += ["--model", os.environ["FABRIKA_MODEL"]]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600 if web else 300)
-    if r.returncode != 0:
-        raise RuntimeError(f"claude CLI hata ({r.returncode}): {(r.stderr or r.stdout or '')[:500]}")   # 10 Ara: hata metni stdout'taydı, günlük boş kalıyordu
-    return r.stdout
+    for retry in (False, True):
+        cmd = ["claude", "-p", prompt, "--output-format", "text", "--max-turns", str(_turns(image, web, retry))]
+        if image:
+            cmd += ["--allowedTools", "Read"]
+        if web:
+            cmd += ["--allowedTools", "WebSearch,WebFetch"]
+        if os.environ.get("FABRIKA_MODEL"):
+            cmd += ["--model", os.environ["FABRIKA_MODEL"]]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600 if web else 300)
+        if r.returncode == 0:
+            return r.stdout
+        err = (r.stderr or r.stdout or "")[:500]               # 10 Ara: hata metni stdout'taydı, günlük boş kalıyordu
+        if retry or TURN_LIMIT not in err:
+            break
+        print(f"LLM: Claude tur sınırına takıldı ({_turns(image, web)}), {_turns(image, web, True)} turla yeniden deneniyor")
+    raise RuntimeError(f"claude CLI hata ({r.returncode}): {err}")
 
 
 def _ask(prompt, image=None, web=False):
