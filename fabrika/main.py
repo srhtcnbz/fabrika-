@@ -227,6 +227,7 @@ def generate():
             fg = analytics.footage(item)                       # 22 Ara: gerçek çekim sahnesi sayısı; spec yayından sonra kuyruktan silinir, sayı kalsın
             if fg:
                 item["real"], item["shots"] = fg
+                item["nesil"], item["hook_real"] = analytics.NESIL, bool((item.get("spec") or {}).get("scenes", [{}])[0].get("frames"))
                 print(f"gerçek çekim: {fg[0]}/{fg[1]} sahne")
             if haber:                                          # işlenen duyuru bir daha seçilmesin
                 item["haber"] = idea.get("haber")
@@ -630,6 +631,8 @@ def perf_table():
             print("PERF_DIGER|" + "|".join(str(x) for x in (cid, vid, str(it.get("published_at", ""))[:16], round(p.get("age_h", 0)), p.get("views", ""),
                                                            p.get("avg_pct", ""), p.get("engaged_pct", ""), it.get("score", ""), p.get("format", ""), p.get("title", ""), _fg(p))))
         print("PERF_DIGER_OZET", cid, "| abone:", o.get("subs"), "| veri:", o.get("at"), "|", analytics.distribution_line(o.get("perf")))
+        for line in analytics.breakdown_lines(o.get("perf")):
+            print("PERF_DIGER_KIYAS", cid, line)
         for line in analytics.tech_lines(o.get("perf")):
             print("PERF_DIGER_TEKNIK", cid, line)
     print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")

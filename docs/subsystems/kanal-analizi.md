@@ -368,3 +368,12 @@ Yazar buna bakarak 8 aday açılış yazar ve birinciyi videoya çevirir (`ideas
 
 > ⚠️ İngilizce kanala 24 Ara'ya kadar hiç izleyici verisi verilmiyordu (`PERF` yalnız ana kanalda doluydu). Artık `meta["perf_other"]`'dan
 > kendi verisini görür; ligi 10 videoya ulaşana kadar Türkçe kanalın ligi "kardeş kanal" olarak eklenir.
+
+## Yöntem kıyası: 25 Ara öncesi ve sonrası
+
+24-25 Ara gecesi üretim yöntemi birlikte değişti: 8 adaylı açılış yarışı, ilk karede sorunun sonucu, sessiz bekleme kesildi, bulunan gerçek
+çekim korunuyor (en az 4), yatay 4K stok, parlak renk, tek düzeltme turu. Kuyruk kaydı `nesil` ve `hook_real` taşır; `analytics.nesil_groups`
+raporda ve `perf_table`'da (`🆕 Yöntem 25ara`) önceki ve yeni videoları ayrı gösterir. İlk anlamlı sonuç ~29-30 Ara (her grupta en az 3 video, 48 saat+).
+
+> ⚠️ Değişiklikler birlikte yapıldı: kıyas "paket işe yaradı mı" sorusunu yanıtlar, hangisinin yaradığını değil. Tek ayrım açılış karesi
+> (gerçek çekim ya da yapay görsel) ve süren hızlı/sakin açılış testi.
