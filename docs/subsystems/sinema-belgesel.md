@@ -61,6 +61,7 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 > en az sayının altındaysa önceki turun görüntüsünü geri koyar (geçmiş canlandırması hariç).
 
 > ⚠️ Düzeltme turu puanı düşürebilir (6 → 5). `video._render_blueprint` böyle bir turda önceki, daha yüksek puanlı sürüme döner; eşitlikte yeni sürüm kalır.
+> 25 Ara'dan beri tek düzeltme turu var (puanla, düzelt, yeniden puanla): 8 üçüncü puanın hiçbiri ikinciyi geçmemişti.
 
 > ⚠️ Senaryodaki `dur` konuşmadan uzunsa sahne sessiz bekler. Sinemada `tts._assemble` sahneyi konuşma bitişi + `NEFES` ile sınırlar (hook 0,6 sn,
 > orta 1 sn, en az 2,4 sn; son sahne hariç). Konuşma bitişi ses sessizliğinden bulunur; ölçülemezse ses kesilmez.

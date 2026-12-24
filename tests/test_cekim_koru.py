@@ -67,7 +67,7 @@ def _kos(monkeypatch, puanlar):
     monkeypatch.setattr(tts, "synth", lambda *a: (_ for _ in ()).throw(Dur()))
     idea = {"title": "t", "spec": _spec([0, 1, 2, 3])}
     with pytest.raises(Dur):
-        video._render_blueprint({"video": {"voice": True, "review_rounds": 3}}, idea)
+        video._render_blueprint({"video": {"voice": True, "review_rounds": 2}}, idea)
     return idea
 
 
@@ -80,3 +80,8 @@ def test_puan_dusurse_onceki_surum(monkeypatch):
     idea = _kos(monkeypatch, [6, 5])
     assert idea["score"] == 6 and idea["weak"] == ["z6"]
     assert idea["spec"]["scenes"][0]["stock"] == "q0"
+
+
+def test_son_tur_duzeltmesi_uygulanmaz(monkeypatch):
+    idea = _kos(monkeypatch, [5, 6])                          # üçüncü puan istenirse StopIteration ile düşer
+    assert idea["score"] == 6 and idea["spec"]["scenes"][4]["stock"] == "tur5"
