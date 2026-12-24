@@ -359,3 +359,12 @@ Dayanak: 12-20 Ara'da 50 izlenmenin altında kalan videoların hepsi, sonraki y�
 - 14 Ara'da günün ilk videosundan itibaren Cloudflare görsel üretimi 429 verdi ("daily free allocation of 10,000 neurons"); bütün yapay zekâ görselleri
   Pollinations'tan geldi, öz puanlar 4-7'ye düştü, 5 Türkçe videonun 3'ünde kalite kapısı yeni fikir istedi. 12-13 Ara günlüklerinde bu hata yok. Neden bilinmiyor.
 - `diag` test mesajı `TG_CHAT_ID` secret'ı boş olduğu için hep "chat_id is empty" der; gerçek bildirimler `notify.chat()` ile depodaki sohbete gider (yanlış alarm).
+
+## Yazara verilen izleyici verisi (24 Ara)
+
+`analytics.learn_block(meta, kanal, ana)`: `prompt_block` (3 iyi / 3 kötü) + `acilis_ligi` (izlenip geçilmeyen orana göre 8 tutan / 8 kaydırılan açılış).
+Yazar buna bakarak 8 aday açılış yazar ve birinciyi videoya çevirir (`ideas._yaris`, logda "açılış yarışı:").
+Ölçü: 35 dağıtılan Türkçe videoda izlenme ile kaydırılmama oranı Spearman +0,41; ortalama izlenme yüzdesi -0,03 (küçük örnek).
+
+> ⚠️ İngilizce kanala 24 Ara'ya kadar hiç izleyici verisi verilmiyordu (`PERF` yalnız ana kanalda doluydu). Artık `meta["perf_other"]`'dan
+> kendi verisini görür; ligi 10 videoya ulaşana kadar Türkçe kanalın ligi "kardeş kanal" olarak eklenir.
