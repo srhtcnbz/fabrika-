@@ -85,3 +85,14 @@ def test_puan_dusurse_onceki_surum(monkeypatch):
 def test_son_tur_duzeltmesi_uygulanmaz(monkeypatch):
     idea = _kos(monkeypatch, [5, 6])                          # üçüncü puan istenirse StopIteration ile düşer
     assert idea["score"] == 6 and idea["spec"]["scenes"][4]["stock"] == "tur5"
+
+
+def test_kaynak_yalniz_son_hal():
+    s = _spec([0, 1])
+    s["scenes"][0]["_credit"], s["scenes"][1]["_credit"], s["scenes"][2]["_credit"] = "Video: A / Pexels", "Video: A / Pexels", "Video: ESKİ / Pexels"
+    idea = {"caption": "Açıklama."}
+    video.kaynak_yaz(idea, s)
+    assert idea["caption"] == "Açıklama.\n\nVideo: A / Pexels" and idea["stock_credits"] == ["Video: A / Pexels"]
+    bos = {"caption": "Açıklama."}
+    video.kaynak_yaz(bos, _spec([]))
+    assert bos == {"caption": "Açıklama."}

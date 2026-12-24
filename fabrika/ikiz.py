@@ -17,7 +17,7 @@ MIN_IZLENME = 100     # alan kanalın medyanı çok düşükse bile bundan az iz
 METIN = ("lines", "sub", "say", "caption", "text", "title", "items", "big", "bilgi")
 ATLA_SERI = {"Gökyüzü Takvimi", "Yapay Zekâ Gündemi"}    # tarihe bağlı içerik: ertesi güne taşınmaz
 # render sırasında eklenen alanlar: kareler çalışmadan çalışmaya kaybolur, yeniden indirilir
-GECICI = ("frames", "fps_v", "t0f", "src", "bg_src", "words", "shot", "_stock_id")
+GECICI = ("frames", "fps_v", "t0f", "src", "bg_src", "words", "shot", "_stock_id", "_credit")
 
 
 MIN_YAS_S = 12       # 24 Ara: 24 saatti; ölçüm günde bir sabah yapıldığı için dünün eşiği geçmiş videosu (18 saatte 823) bir gün daha bekliyordu
