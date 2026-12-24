@@ -1,6 +1,6 @@
 """AI video sağlayıcısı: değiştirilebilir adaptör. Varsayılan: fal.ai (REST).
 Başka sağlayıcıya geçmek için sadece _provider_generate fonksiyonunu değiştir."""
-import os, subprocess, tempfile, requests
+import copy, os, subprocess, tempfile, requests
 import imageio_ffmpeg                      # pip ile gelen hazır ffmpeg (apt gerekmez)
 
 FAL_KEY = os.environ.get("FAL_KEY")
@@ -89,15 +89,19 @@ def ai_clip_fallback(spec):
     return done
 
 
-def _illus_step(idea, spec, exclude_stock=None):
+def _illus_step(idea, spec, exclude_stock=None, onceki=None):
     """illus sahnelerinin yapay zekâ görsellerini üret. Görseli çıkmayan sahne kalırsa BrokenVideo (yarım video yayınlanmaz)."""
-    from . import stock, ideas, belgesel
+    from . import stock, ideas, belgesel, standartlar
     belgesel.prepare_visuals(spec)
     credits = stock.resolve(spec, ideas._ask, exclude=exclude_stock)
     if credits:
         idea["stock_credits"] = credits
         cap = str(idea.get("caption", ""))
         idea["caption"] = (cap + "\n\n" + " · ".join(credits)).strip() if credits[0] not in cap else cap
+    if onceki and standartlar.sinema(spec):
+        geri = belgesel.keep_footage(spec, onceki)
+        if geri:
+            print(f"gerçek çekim korundu: {geri} sahnede önceki turun görüntüsü geri kondu")
     if ai_clip_fallback(spec):
         idea["ai_clips"] = True
     if not any(sc.get("type") == "illus" for sc in spec.get("scenes", [])):
@@ -129,6 +133,7 @@ def _render_blueprint(ch, idea):
         try:
             rounds = int(ch["video"].get("review_rounds", 3))     # düzelt -> yeniden bak -> yeniden puanla (puan DÜZELTİLMİŞ hâle verilsin)
             rejected_stock = set()
+            en_iyi = None                                         # (puan, spec, zayıf yönler): düzeltme puanı düşürürse bu sürüme dönülür
             for tur in range(rounds):
                 sheet = render_scenes.contact_sheet(spec, os.path.abspath("_onizleme.jpg"))   # çalışma klasöründe: Claude Read izni
                 ideas.LAST_SCORE = None
@@ -137,6 +142,12 @@ def _render_blueprint(ch, idea):
                 if ideas.LAST_SCORE:
                     idea.update(ideas.LAST_SCORE)
                     idea.setdefault("score_turlar", []).append(idea["score"])
+                    if en_iyi and idea["score"] < en_iyi[0]:      # 24 Ara: 6 -> 5 düşen sürüm yayınlanıyordu
+                        print(f"öz denetim: düzeltme puanı düşürdü ({en_iyi[0]} -> {idea['score']}), önceki sürüme dönüldü")
+                        idea["score"], spec, idea["weak"] = en_iyi
+                        idea["spec"] = spec
+                        break
+                    en_iyi = (idea["score"], copy.deepcopy(spec), idea.get("weak"))
                 if not fixed:
                     break
                 if review_stall.slow_enabled() and review_stall.skip_fix(idea.get("score_turlar"), fixed, imggen.slow()):
@@ -146,9 +157,10 @@ def _render_blueprint(ch, idea):
                 for sc in spec.get("scenes", []):
                     if sc.get("_stock_id") and sc["_stock_id"] not in kept:
                         rejected_stock.add(sc["_stock_id"])
-                spec = idea["spec"] = fixed
+                onceki, spec = spec, fixed
+                idea["spec"] = fixed
                 idea["fixes"] = (idea.get("fixes") or []) + fixes
-                _illus_step(idea, spec, exclude_stock=rejected_stock)   # denetçi yeni illüstrasyon/stok istediyse reddedilenleri atlayarak üret
+                _illus_step(idea, spec, exclude_stock=rejected_stock, onceki=onceki)   # denetçi yeni illüstrasyon/stok istediyse reddedilenleri atlayarak üret
                 _photos_step(ch, idea, spec)                  # eleştiri sahneleri değiştirdiyse yeni aramaları da al, kaynakları güncelle
                 print(f"öz denetim düzeltti (tur {tur + 1}):", fixes)
                 if tur == rounds - 1 and ideas.LAST_SCORE:    # son turun düzeltmesi puanlanmadı: son puan düzeltme öncesine ait

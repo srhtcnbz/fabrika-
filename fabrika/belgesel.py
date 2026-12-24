@@ -84,6 +84,33 @@ def keep_stock(new_scenes, old_scenes):
     return restored
 
 
+def keep_footage(spec, prev):
+    """24 Ara: denetçi stok sorgusunu daraltınca uygun çekim bulunamıyor, eldeki gerçek çekim atılıp yapay görsele dönülüyordu
+    (4 çekimle başlayan video 2/6 yayınlandı). keep_stock yalnız SORGUYU sayar; bu, bulunan GÖRÜNTÜYÜ sayar: en az sayının altındaysa
+    önceki turun çekimini geri koyar. Önce denetçinin hâlâ gerçek çekim istediği (stock'u duran) sahneler. Dönen: geri konan sayı."""
+    new, old = spec.get("scenes") or [], (prev or {}).get("scenes") or []
+    if len(new) != len(old):
+        return 0
+    n, used = min_stock(), {str(s.get("_stock_id")) for s in new if s.get("frames") and s.get("_stock_id")}
+    lost = [(a, b) for a, b in zip(new, old)
+            if b.get("frames") and b.get("_stock_id") and not a.get("frames") and not a.get("gecmis") and a.get("type") == b.get("type")
+            and a.get("say") == b.get("say")]
+    lost.sort(key=lambda ab: not ab[0].get("stock"))
+    back = 0
+    for a, b in lost:
+        if sum(1 for s in new if s.get("frames")) >= n:
+            break
+        if str(b["_stock_id"]) in used:
+            continue
+        for k in ("frames", "fps_v", "_stock_id", "stock"):
+            if b.get(k) is not None:
+                a[k] = b[k]
+        a["src" if a["type"] == "illus" else "bg_src"] = b["frames"][0]
+        used.add(str(b["_stock_id"]))
+        back += 1
+    return back
+
+
 def prepare_visuals(spec):
     """Denetimden sonra da aynı kamera rotasını ve dönem kurallarını uygula."""
     if not spec.get("story_locked"):
