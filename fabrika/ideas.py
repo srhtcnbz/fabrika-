@@ -442,6 +442,10 @@ AÇILIŞ YARIŞI: Sahneleri yazmadan önce 8 FARKLI konu ve açılış sorusu d�
 veya olay olsun, aynı konunun çeşitlemesi sayılmaz. En az 4 sahnesi sıradan stok videoyla gösterilemeyen konuyu baştan ele. Her biri için kendine sor: parmağı kaydırmak üzere olan, konuyu
 hiç merak etmeyen biri ilk karede ve ilk 1 saniyede durur mu? Varsa AÇILIŞ LİGİ'ndeki tutan örneklere yakın, kaydırılanlardan uzak olanı seç.
 Güçlü açılış: herkesin tanıdığı büyük veya somut bir şey, tek bakışta anlaşılan çarpıcı görüntü, cevabı tahmin edilemeyen ama hemen anlaşılan tek soru.
+İLK KARE VAADİ GÖSTERSİN: sorudaki olay olmuş, sonuç ortada olsun; izleyici sesi duymadan "bu ne?" desin. "Akdeniz kuruyabilir mi?" için dolu
+deniz değil çatlamış tuz tabanında yatan gemi; "derin saydam olsaydı?" için sıradan el değil içi görünen el. Varsayım sorusunda hook sahnesine
+stock koyma, sonucu gösteren güçlü bir prompt yaz (parlak ışık, tek büyük nesne); gerçek olayda en çarpıcı ânın yakın planını iste.
+Hemen sonraki sahne de açılışın sözünü tutsun, sıradan bir görüntüye dönme.
 Zayıf açılış: bilinmeyen terim, küçük teknik ayrıntı, "ilginç bilgi" havası, cevabı kimsenin merak etmediği soru, ilk karede görülemeyen konu.
 8 adayı JSON'da "adaylar" alanına güçlüden zayıfa yaz: [{"soru":"...","ilk_kare":"3-6 kelime","tutar":0-100}]. Videoyu 1. aday için yaz."""
 
@@ -529,7 +533,8 @@ Kontrol et:
 2) KADRAJ, IŞIK VE RENK: görseller sinematik, net, filigransız/yazısız ve birbiriyle uyumlu mu?
 3) TİPOGRAFİ VE TEKRAR: üst başlık (caption) ve alt bilgi şeridi (bilgi) rahat okunuyor mu, aynı bilgiyi gereksiz tekrar ediyor mu,
    kesilen/taşan yazı var mı?
-4) ANLATI AKIŞI VE KANCA: ilk kare merak uyandırıyor mu, sahne sıralaması belgesel gibi akıyor mu?
+4) ANLATI AKIŞI VE KANCA: ilk kare, sorudaki olayın SONUCUNU gösteriyor mu (kuruyan deniz sorusunda dolu deniz olmaz; göstermiyorsa hook'un
+   prompt'unu sonucu gösterecek biçimde yeniden yaz), merak uyandırıyor mu, sahne sıralaması belgesel gibi akıyor mu?
 {notes}
 Videoyu 1-10 arası PUANLA (10 = BBC Earth / National Geographic Shorts kalitesi; her sahne anlatıyı net gösteriyor, kadraj güçlü,
 tipografi temiz ve tekrarsız, akış kusursuz ise 8-10 ver; alakasız stok veya okunmayan yazı varsa sert kır).

@@ -16,7 +16,7 @@ STORY = """Türkçe kısa sinema belgeseli yaz. Kendi başına ilginç, doğrula
 Konu insan, doğa, bilim veya kültür olabilir.
 İlk üç saniye için üç kısa soru düşün, yalnız en güçlü olanı yaz. 4-6 kelime hedefle.
 İlk iki kelimede somut nesneyi veya eylemi adlandır. Örneğin "Ahtapotun üç kalbi neden var?"
-İlk karenin prompt alanında aynı nesneyi hareket halinde yakın planda göster. Genel manzarayla başlama.
+İlk karenin prompt alanında aynı nesneyi olayın sonucu görünür hâlde, yakın ve parlak ışıkta göster. Genel manzarayla başlama.
 Ekran yazısı soruyu kısaltsın. Finalde görüntüyle açıklayabileceğin, doğrulanabilir bir soru seç.
 Örneğin bir nakıştaki iki çiçek önce tek tek anlam kazanır, birlikteyse açılıştaki soruyu yanıtlar.
 Bu örneği kopyalama. Kendi konunda iki kısa ipucu ver. Ortada izleyicinin varsayımını değiştiren
