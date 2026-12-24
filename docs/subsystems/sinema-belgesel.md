@@ -19,6 +19,7 @@ sources:
   - code: tests/test_acilis_testi.py
   - code: tests/test_cekim_koru.py
   - code: tests/test_olu_hava.py
+  - code: tests/test_yatay_stok.py
   - code: fabrika/tts.py
 verified_at: a4eadd2
 ---
@@ -35,6 +36,7 @@ Serhat'ın isteği (8-9 Ara): "daha sinematik, daha belgesel film gibi". Belgese
 2. Senarist her hook/illus/outro sahnesine `"stock": "2-4 İngilizce kelime"` yazar; `prompt` yine verilir (yedek).
 3. `stock.resolve(spec, ideas._ask)`: sahne başına Pexels'ten 4 dikey aday → numaralı ızgara (`_stok_aday.jpg`) → yapay zekâ anlatıyı gösteren adayı seçer
    (0 = hiçbiri). Hiçbiri uymazsa seçici daha genel bir arama önerir (`yeni`), bir kez daha aranır; yine uymazsa sahne görsele döner. Seçilen klipten 720x1280, 30 fps kareler çıkarılır (`_photos/v_<hash>/`), açıklamaya Pexels kaynak satırı eklenir.
+   24 Ara'dan beri dikey adayların yanına en çok 3 **yatay** aday eklenir (`stock._file_yatay`, en az 1440 satır, ortadan 9:16 kırpılır; `FABRIKA_STOCK_YATAY=0` kapatır). Seçici ızgarası adayları videodaki kadrajla gösterir.
 4. Motor kareleri `window.prep(t)` ile çizimden hemen önce tek tek yükler (en fazla 8 bellekte).
 5. Kalite kapısı sinema modunda hareket kurallarını yalnız uyarı sayar; sahne tavanı 8 sn ([[kalite-standartlari]]).
 
