@@ -437,6 +437,31 @@ temsili görüntüden çıkarma. Kısa bir duraklama için cümle sınırı kull
             + OUTLIER[0] + "\nRakip verisi sonu.\n" + guidance)
 
 
+HAVUZ = [[]]          # bu kanalın önceki yarışlarda güçlü çıkıp yapılmamış açılışları (main meta["havuz"]'dan doldurur)
+ADAYLAR = [[]]        # son yarışın adayları: [{"soru", "ilk_kare", "tutar"}]
+HAVUZ_TOHUM = {"tr": ["İnsanlar yok olsa metroya ne olur?", "Akdeniz bir gün kuruyabilir mi?", "Ya Sahra yemyeşil olsaydı?",
+                      "Dünya'nın Satürn gibi halkası olsaydı?", "Ya deniz bir anda çekilseydi?"],
+               "en": ["What if the sky turned black at noon?", "What if raindrops never slowed down?", "What if Earth had a second Moon?",
+                      "What if the ocean suddenly started boiling?"]}      # 24-25 Ara denemelerinde en yüksek puanlılar
+
+
+def havuz_guncelle(eski, adaylar, history, en_az=65, tavan=15):
+    """Yarışın kaybeden güçlü adaylarını havuza ekler; yapılmış konuları düşürür. Dönen: yeni sorular önde, en çok `tavan` soru."""
+    out = []
+    puan = lambda a: int(a["tutar"]) if str(a.get("tutar", "")).isdigit() else 0
+    for s in [str(a.get("soru", "")).strip() for a in sorted(adaylar or [], key=puan, reverse=True) if puan(a) >= en_az] + list(eski or []):
+        if 10 <= len(s) <= 90 and not _duplicate_of(s, list(history or []) + out) and s not in out and s not in (history or []):
+            out.append(s)
+    return out[:tavan]
+
+
+def _havuz_note():
+    if not HAVUZ[0]:
+        return ""
+    return ("\nHAVUZ (önceki yarışlarda güçlü çıkmış, henüz yapılmamış açılışlar; seriye ve kurallara uyanları 8 adaya katabilirsin, en fazla 3'ü): "
+            + " | ".join(HAVUZ[0][:12]))
+
+
 def _yaris():
     """24 Ara: tek konu yazıp geçmek yerine 8 açılış yarışır. Kanalın kaderi ilk saniyede belli oluyor (kaydırılmama oranı)."""
     return """
@@ -449,7 +474,7 @@ deniz değil çatlamış tuz tabanında yatan gemi; "derin saydam olsaydı?" iç
 stock koyma, sonucu gösteren güçlü bir prompt yaz (parlak ışık, tek büyük nesne); gerçek olayda en çarpıcı ânın yakın planını iste.
 Hemen sonraki sahne de açılışın sözünü tutsun, sıradan bir görüntüye dönme.
 Zayıf açılış: bilinmeyen terim, küçük teknik ayrıntı, "ilginç bilgi" havası, cevabı kimsenin merak etmediği soru, ilk karede görülemeyen konu.
-8 adayı JSON'da "adaylar" alanına güçlüden zayıfa yaz: [{"soru":"...","ilk_kare":"3-6 kelime","tutar":0-100}]. Videoyu 1. aday için yaz."""
+8 adayı JSON'da "adaylar" alanına güçlüden zayıfa yaz: [{"soru":"...","ilk_kare":"3-6 kelime","tutar":0-100}]. Videoyu 1. aday için yaz.""" + _havuz_note()
 
 
 def _blueprint_prompt(ch, history, err=None, notes=None, best=None, scores=None):
@@ -627,6 +652,7 @@ def _blueprint_idea(ch, history, notes=None, best=None, scores=None):
         last = idea
         ad = [a for a in (idea.pop("adaylar", None) or []) if isinstance(a, dict)]
         if ad:
+            ADAYLAR[0] = ad
             print("açılış yarışı: " + " | ".join(f"{a.get('tutar', '?')} {str(a.get('soru', ''))[:60]}" for a in ad[:8]))
         dup = _duplicate_of(str(idea.get("title", "")), history)
         if dup and attempt == 0 and not FRAGMAN[0] and not HABER[0]:   # fragmanın konusu sabit                                  # aynı konu tekrar etmesin (28 Kas: 'en büyük şelale' ikinci kez çıktı)

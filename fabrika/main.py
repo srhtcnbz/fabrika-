@@ -111,6 +111,9 @@ def generate():
             busy[0] = True
             notes = meta.get("notes", []) if ch["id"] == primary else []
             ideas.PERF[0] = analytics.learn_block(meta, ch["id"], primary)
+            basliklar = [i["title"] for i in q if i["channel"] == ch["id"]] + (meta.get("channel_titles", []) if ch["id"] == primary else [])
+            ideas.HAVUZ[0] = ideas.havuz_guncelle((meta.get("havuz") or {}).get(ch["id"], ideas.HAVUZ_TOHUM.get(ch.get("language", "tr"), [])), [], basliklar)
+            ideas.ADAYLAR[0] = []
             ideas.GUNDEM[0] = meta.get("gundem", []) if ch["id"] == primary and not ch.get("editorial_cycle") else []
             from . import fragman, spec as specmod
             fr = None if ch.get("editorial_cycle") else fragman.pick(ch, q, today)
@@ -241,6 +244,9 @@ def generate():
             item["low"] = low                                 # düşük puanlı (yayınlanmayan) video günlük kotadan sayılmaz: made_today
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
+            if ideas.ADAYLAR[0]:                               # 25 Ara: kaybeden güçlü açılışlar sonraki yarışa
+                meta.setdefault("havuz", {})[ch["id"]] = ideas.havuz_guncelle(ideas.HAVUZ[0], ideas.ADAYLAR[0], basliklar + [item["title"]])
+                storage.save_meta(meta)
             if ikiz.sakla(meta, item, idea.get("tarif")):
                 storage.save_meta(meta)
             with phase("notify"):

@@ -363,7 +363,7 @@ Dayanak: 12-20 Ara'da 50 izlenmenin altında kalan videoların hepsi, sonraki y�
 ## Yazara verilen izleyici verisi (24 Ara)
 
 `analytics.learn_block(meta, kanal, ana)`: `prompt_block` (3 iyi / 3 kötü) + `acilis_ligi` (izlenip geçilmeyen orana göre 8 tutan / 8 kaydırılan açılış).
-Yazar buna bakarak 8 aday açılış yazar ve birinciyi videoya çevirir (`ideas._yaris`, logda "açılış yarışı:").
+Yazar buna bakarak 8 aday açılış yazar ve birinciyi videoya çevirir (`ideas._yaris`, logda "açılış yarışı:"). 65 ve üstü alan kaybeden adaylar `meta["havuz"]`'da birikir (kanal başına 15), sonraki yarışa en çok 3'ü girer.
 Ölçü: 35 dağıtılan Türkçe videoda izlenme ile kaydırılmama oranı Spearman +0,41; ortalama izlenme yüzdesi -0,03 (küçük örnek).
 
 > ⚠️ İngilizce kanala 24 Ara'ya kadar hiç izleyici verisi verilmiyordu (`PERF` yalnız ana kanalda doluydu). Artık `meta["perf_other"]`'dan
