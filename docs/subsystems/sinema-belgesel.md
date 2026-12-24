@@ -2,7 +2,7 @@
 title: Sinematik belgesel modu ve stok video (Pexels)
 type: subsystem
 created: 2026-12-09
-updated: 2026-12-24
+updated: 2026-12-25
 sources:
   - code: fabrika/stock.py
   - code: brands/tema_belgesel.json
@@ -64,6 +64,11 @@ plakasız beyaz altyazı (söylenmemiş kelimeler soluk), kutusuz harf aralıkl�
 
 > ⚠️ Senaryodaki `dur` konuşmadan uzunsa sahne sessiz bekler. Sinemada `tts._assemble` sahneyi konuşma bitişi + `NEFES` ile sınırlar (hook 0,6 sn,
 > orta 1 sn, en az 2,4 sn; son sahne hariç). Konuşma bitişi önce ses sessizliğinden, yoksa kelime zamanından bulunur.
+
+> ⚠️ Renk ayarı parlaklığı orijinal çekimin altına düşürmesin: 25 Ara'ya kadar `saturate(.88) brightness(.97)`, 0,55 vinyet ve koyu üst geçiş
+> görüntüyü soluklaştırıyordu (deneme karelerinde orta alan 129 → 109). Yeni ayarda 125. Ölçmek için aynı kareyi motor öncesi ve sonrası karşılaştır.
+
+> ⚠️ İlk kare sorunun SONUCUNU göstermeli (`ideas._yaris`, `CRITIC_CINE` 4. madde). "Akdeniz kuruyabilir mi?" denemesi dolu denizle açılmıştı.
 
 > ⚠️ `engine.html` içinde sinema yardımcısının adı `CINE()`: `C` adı 3D kodda yerel değişken olarak kullanılıyor (gölgelenme hatası).
 
