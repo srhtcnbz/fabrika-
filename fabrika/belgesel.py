@@ -93,7 +93,7 @@ def keep_footage(spec, prev):
         return 0
     n, used = min_stock(), {str(s.get("_stock_id")) for s in new if s.get("frames") and s.get("_stock_id")}
     lost = [(a, b) for a, b in zip(new, old)
-            if b.get("frames") and b.get("_stock_id") and not a.get("frames") and not a.get("gecmis") and a.get("type") == b.get("type")
+            if b.get("frames") and b.get("_stock_id") and not a.get("frames") and (not a.get("gecmis") or b.get("gecmis")) and a.get("type") == b.get("type")
             and a.get("say") == b.get("say")]
     lost.sort(key=lambda ab: not ab[0].get("stock"))
     back = 0

@@ -89,3 +89,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-25] Açılıştaki yapay görselde kamera yaklaşması 1,8 kat (`engine.html` `cineCamera`, `cineShot`). Sayfa: `subsystems/sinema-belgesel`.
 - [2026-12-25] Altyazı kelimesi metindeki sırasıyla sahnesine bağlanır, sahne sınırı en uzun sessizlik (`tts._cuts_from_words`, `_assemble`); başlık yarışı kazanan açılış sorusu (`ideas.soru_baslik`). `tests/test_olu_hava.py`, `tests/test_soru_baslik.py`.
 - [2026-12-25] Belge eşitleme: seslendirme, ikiz-video, calisma-akisi.
+- [2026-12-25] Geçmiş sahnesi için seçilmiş çekim de korunur (`belgesel.keep_footage`); eski film görünümü yalnız insanlık tarihine (`ideas._cinema_rules`). `tests/test_cekim_koru.py`. Sayfa: `subsystems/sinema-belgesel`.

@@ -266,7 +266,8 @@ def _cinema_rules():
 - DÖNEME GÖTÜR (10 Ara, Serhat: "video beni o eski anlatılan zamana götürmeli"): spec'e üst düzey "muzik" alanı ekle:
   "dogu" (Türk, Tatar, Osmanlı, Orta Asya, Orta Doğu), "antik" (Yunan, Roma, Mısır, Mezopotamya), "bati" (Orta Çağ Avrupa),
   "doga" (doğa, hayvan, okyanus, uzay), "modern" (bilim, teknoloji, günümüz). Geçmişte olan bir şeyi anlatan sahnelere "gecmis": true
-  ekle (eski film görünümüyle oynatılır); bugünü anlatan sahnelere ekleme. "stock" sorgusunu da döneme uygun seç (kale, at, kervan, el yazması).
+  ekle (eski film görünümüyle oynatılır); bugünü anlatan sahnelere ekleme. "gecmis" yalnız İNSANLIK tarihi içindir: milyonlarca yıl önceki yeryüzü,
+  dinozor çağı, varsayım ve doğa sahnesi "gecmis" değildir (25 Ara: 7 sahnenin 5'i sepya çıktı). "stock" sorgusunu da döneme uygun seç (kale, at, kervan, el yazması).
 - TOPLAM 42-48 KELİME: belgesel sesi yavaş (saniyede ~1,5 kelime); hedef 28-32 sn (32 sn'yi aşma).
 - caption'lar kısa bölüm başlığı gibi (2-4 kelime); "ritim": "sakin".
 - BİLGİ KARTI ("bilgi"): 2-3 kritik sahneye "bilgi" alanı ekle (en fazla 40 karakter; rakam, yıl ya da yer adı, ör. "65.000 km · Atlas Okyanusu", "MS 1552 · Kazan"). Ekranda belgesel tarzı ince bilgi şeridi olarak görünür. Aynı sahnede "caption" ve "bilgi" AYNI metni tekrar etmesin ("bilgi" varsa "caption" ya hiç olmasın ya da sadece kısa yer/bölüm adı olsun).
