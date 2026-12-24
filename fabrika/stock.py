@@ -51,6 +51,17 @@ def _cands_n():
         return 6
 
 
+YATAY_MIN_H = 1440      # yatay çekimin ortası dikeye kırpılır: 2160 satırda tam çözünürlük, 1440'ta hafif büyütme; 1080 yumuşak kalır
+
+
+def _yatay_n():
+    """Dikey adayların yanına eklenen yatay (4K/2K, ortadan kırpılan) aday sayısı (varsayılan 3, kapatma: FABRIKA_STOCK_YATAY=0)."""
+    try:
+        return max(0, min(6, int(os.environ.get("FABRIKA_STOCK_YATAY", "3"))))
+    except ValueError:
+        return 3
+
+
 def available():
     return bool(KEY or PIXABAY_KEY)
 
@@ -73,8 +84,15 @@ def _file(v):
     return best
 
 
-def candidates(videos, need, n=None, exclude=None):
-    """Sahne süresine yeten, dikey dosyası olan ilk n video: [(video, dosya), ...] (alaka sırası korunur)."""
+def _file_yatay(v):
+    """24 Ara: yatay videonun 2160 satıra en yakın dosyası (en az YATAY_MIN_H). Dikeyde bulunmayan uzay, doğa, bilim çekimleri için."""
+    fs = [f for f in v.get("video_files") or [] if f.get("file_type") == "video/mp4"
+          and int(f.get("width") or 0) > int(f.get("height") or 0) >= YATAY_MIN_H]
+    return min(fs, key=lambda f: abs(int(f["height"]) - 2160), default=None)
+
+
+def candidates(videos, need, n=None, exclude=None, sec=None):
+    """Sahne süresine yeten, dikey (sec=_file_yatay ise yatay) dosyası olan ilk n video: [(video, dosya), ...] (alaka sırası korunur)."""
     n = _cands_n() if n is None else n
     ban = {str(x) for x in (exclude or ()) if x}
     out = []
@@ -82,7 +100,7 @@ def candidates(videos, need, n=None, exclude=None):
         vid = str(v.get("id") or "")
         if vid and vid in ban:
             continue
-        f = _file(v) if float(v.get("duration") or 0) >= need else None
+        f = (sec or _file)(v) if float(v.get("duration") or 0) >= need else None
         if f:
             out.append((v, f))
         if len(out) >= n:
@@ -137,20 +155,20 @@ def by_id(vid, need, src="pexels"):
         r = requests.get(PIXABAY_API, timeout=60, params={"key": PIXABAY_KEY, "id": vid})
         r.raise_for_status()
         hits = [_pixabay_norm(h) for h in (r.json().get("hits") or [])]
-        return candidates(hits, 0, 1)
+        return candidates(hits, 0, 1) or candidates(hits, 0, 1, sec=_file_yatay)
     r = requests.get(f"https://api.pexels.com/videos/videos/{vid}", headers={"Authorization": KEY}, timeout=60)
     r.raise_for_status()
-    return candidates([r.json()], 0, 1)
+    return candidates([r.json()], 0, 1) or candidates([r.json()], 0, 1, sec=_file_yatay)     # ikiz videonun çekimi yatay olabilir
 
 
-def _search_pexels(query, need, n, exclude=None):
+def _search_pexels(query, need, n, exclude=None, yatay=False):
     r = requests.get(API, headers={"Authorization": KEY}, timeout=60,
-                     params={"query": query, "orientation": "portrait", "size": "medium", "per_page": 20})
+                     params={"query": query, "orientation": "landscape" if yatay else "portrait", "size": "large" if yatay else "medium", "per_page": 20})
     r.raise_for_status()
-    return candidates(r.json().get("videos"), need, n, exclude=exclude)
+    return candidates(r.json().get("videos"), need, n, exclude=exclude, sec=_file_yatay if yatay else None)
 
 
-def search_pixabay(query, need, n=None, exclude=None):
+def search_pixabay(query, need, n=None, exclude=None, yatay=False):
     """Pixabay Video API araması (PIXABAY_KEY gerekir)."""
     if not PIXABAY_KEY:
         return []
@@ -159,10 +177,29 @@ def search_pixabay(query, need, n=None, exclude=None):
                      params={"key": PIXABAY_KEY, "q": query, "safesearch": "true", "per_page": 20})
     r.raise_for_status()
     hits = [_pixabay_norm(h) for h in (r.json().get("hits") or [])]
-    return candidates(hits, need, n, exclude=exclude)
+    return candidates(hits, need, n, exclude=exclude, sec=_file_yatay if yatay else None)
 
 
 def search(query, need, n=None, exclude=None):
+    """Önce dikey adaylar, sonra birkaç yatay 4K aday (dikey arşiv dar: 24 Ara'da "astronaut spacewalk earth" hiç bulunamadı)."""
+    out = _search_dikey(query, need, n, exclude)
+    m = _yatay_n() if n is None or n > 1 or not out else 0
+    if not m or query.startswith(("pexels:", "pixabay:")):
+        return out
+    ids = {str(v.get("id")) for v, _ in out}
+    px, pb = [], []
+    for ad, var, fn in (("pexels", KEY, _search_pexels), ("pixabay", PIXABAY_KEY, search_pixabay)):
+        if var:
+            try:
+                got = fn(query, need, m, exclude=exclude, yatay=True)
+                px, pb = (got, pb) if ad == "pexels" else (px, got)
+            except Exception as e:
+                print(f"yatay stok aranamadı ({ad}, {query}): {type(e).__name__}")
+    sira = [x for i in range(m) for x in px[i:i + 1] + pb[i:i + 1]]
+    return out + [x for x in sira if str(x[0].get("id")) not in ids][:m]
+
+
+def _search_dikey(query, need, n=None, exclude=None):
     n = _cands_n() if n is None else n
     kw = {"exclude": exclude} if exclude else {}
     if query.startswith("pexels:"):
@@ -216,7 +253,7 @@ Sadece JSON döndür: {{"secim": [her sahne için aday numarası 1-{n} ya da 0, 
 
 def _sheet(rows, path, tw=240, th=427):
     """rows: [[resim yolu, ...], ...] -> numaralı ızgara (satır = sahne)."""
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageOps
     cols = max(len(r) for r in rows)
     sheet = Image.new("RGB", (cols * tw, len(rows) * (th + 30)), (20, 20, 20))
     d = ImageDraw.Draw(sheet)
@@ -225,8 +262,7 @@ def _sheet(rows, path, tw=240, th=427):
             x, y = c * tw, r * (th + 30)
             try:
                 im = Image.open(img).convert("RGB")
-                im = im.resize((tw, int(im.height * tw / im.width))) if im.width else im
-                sheet.paste(im.crop((0, max(0, (im.height - th) // 2), tw, max(0, (im.height - th) // 2) + th)), (x, y + 30))
+                sheet.paste(ImageOps.fit(im, (tw, th)), (x, y + 30))      # videodaki gibi ortadan 9:16 kırp: yatay adayın gerçek kadrajı görünsün
             except Exception:
                 pass
             d.text((x + 8, y + 8), f"S{r + 1}-{c + 1}", fill=(255, 220, 120))
