@@ -51,3 +51,8 @@ def test_real_camera_paths():
       }
     }
     """], check=True)
+
+
+def test_kanca_gorseli_daha_belirgin_yaklasir():
+    html = (Path(__file__).parents[1] / "fabrika/engine.html").read_text(encoding="utf-8")
+    assert "(sc.type === 'hook' ? 1.8 : 1)" in html and "sc.type === 'hook' ? .16 : .09" in html

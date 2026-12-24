@@ -94,6 +94,7 @@ gerçek çekim de olsa yapay zekâ görseli de olsa video neredeyse duran bir ka
   (kanalın kuyruktaki video sayısının tekliği; günde 5 video olduğu için her yayın saati iki kola da düşer). Kol kuyruk kaydına `acilis` diye yazılır.
 - `hizli` kolda `belgesel.apply_opening` render'dan hemen önce ilk sahneye `acilis: "hizli"` yazar; motor (`cineOpen`) ilk çekimi %22 yakından başlatıp
   0,7 sn'de çekimin kendi sakin yoluna oturtur. Yazı yerinde durur. Yerel ölçüm (aynı kareler, 10 fps YDIF): ilk yarım saniye 1,2 → 7,2-5,6; ilk saniye ortalaması 1,2 → 3,1; 0,7 sn'den sonrası birebir aynı.
+- 25 Ara: iki kolda da açılıştaki yapay görselin yaklaşması 1,8 kat (yerel ölçüm: ilk saniye 2,35 → 2,99; en büyük kare farkı 3,4, zıplama yok). Test geçerli kalır, taban ikisinde de aynı değişti.
 - Sonuç: günlük raporda ve `step=perf_table` çıktısında "🎬 Açılış testi (48 saat+)" satırı (`analytics.opening`; kol başına en az 3 doymuş video), `PERF` satırlarının son sütunu `açılış`.
   Bakılacak ölçü geçilmeyen oran ve 900'ü geçen video sayısı. Kol başına ~10 video (yaklaşık 6 gün) dolmadan karar verme. Bitirmek: `acilis_test: false` (hepsi sakin).
 
