@@ -96,3 +96,10 @@ def test_kaynak_yalniz_son_hal():
     bos = {"caption": "Açıklama."}
     video.kaynak_yaz(bos, _spec([]))
     assert bos == {"caption": "Açıklama."}
+
+
+def test_gecmis_sahnenin_kendi_cekimi_geri_gelir(monkeypatch):
+    monkeypatch.delenv("FABRIKA_MIN_STOCK", raising=False)
+    old, new = _spec([1]), _spec([])
+    old["scenes"][1]["gecmis"] = new["scenes"][1]["gecmis"] = True      # çekim zaten geçmiş sahnesi için seçilmişti
+    assert belgesel.keep_footage(new, old) == 1 and _real(new) == [1]
