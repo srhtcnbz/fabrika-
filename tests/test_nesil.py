@@ -25,3 +25,12 @@ def test_yayinda_yeni_yontem_once():
     q = [dict(id="eski"), dict(id="v", vitrin=True), dict(id="yeni1", nesil=A.NESIL), dict(id="yeni2", nesil=A.NESIL)]
     assert [i["id"] for i in main.yayin_sirasi(q)] == ["v", "yeni1", "yeni2", "eski"]
     assert q[0]["id"] == "eski" and "in yayin_sirasi(q)" in inspect.getsource(main.publish)
+
+
+def test_dusuk_puanli_konu_bir_kez_daha_denenir():
+    q = [dict(channel="a", title="Metro", low=True, status="pending"), dict(channel="a", title="Buz", status="published"), dict(channel="b", title="X")]
+    assert main.yapilan_basliklar(q, "a") == ["Buz"]
+    q.append(dict(channel="a", title="Metro", low=True, status="pending"))
+    assert main.yapilan_basliklar(q, "a") == ["Metro", "Buz", "Metro"]
+    q[-1] = dict(channel="a", title="Metro", status="published")
+    assert "Metro" in main.yapilan_basliklar(q, "a")

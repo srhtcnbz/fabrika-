@@ -111,7 +111,7 @@ def generate():
             busy[0] = True
             notes = meta.get("notes", []) if ch["id"] == primary else []
             ideas.PERF[0] = analytics.learn_block(meta, ch["id"], primary)
-            basliklar = [i["title"] for i in q if i["channel"] == ch["id"]] + (meta.get("channel_titles", []) if ch["id"] == primary else [])
+            basliklar = yapilan_basliklar(q, ch["id"]) + (meta.get("channel_titles", []) if ch["id"] == primary else [])
             ideas.HAVUZ[0] = ideas.havuz_guncelle((meta.get("havuz") or {}).get(ch["id"], ideas.HAVUZ_TOHUM.get(ch.get("language", "tr"), [])), [], basliklar)
             ideas.ADAYLAR[0] = []
             ideas.GUNDEM[0] = meta.get("gundem", []) if ch["id"] == primary and not ch.get("editorial_cycle") else []
@@ -163,7 +163,7 @@ def generate():
             with phase("idea"):
                 ideas.RECENT_FMT[0] = next((i.get("format") for i in reversed(q) if i["channel"] == ch["id"] and i.get("format") not in (None, "", "ikiz")), None)   # ikiz bir anlatım kalıbı değil: dönüşüm kaldığı yerden sürer
                 ideas.RECENT[0] = [i["title"] for i in q if i["channel"] == ch["id"]][-6:]      # başlık kalıbı çeşitliliği için son başlıklar (sırayla)
-                idea = twin or ideas.make_idea(ch, history=([i["title"] for i in q if i["channel"] == ch["id"]] + (meta.get("channel_titles", []) if ch["id"] == primary else []))[-80:],
+                idea = twin or ideas.make_idea(ch, history=(yapilan_basliklar(q, ch["id"]) + (meta.get("channel_titles", []) if ch["id"] == primary else []))[-80:],
                                        notes=notes, best=meta.get("best"), scores=meta.get("scores"))
             haber = ideas.HABER[0]
             if haber:
@@ -245,7 +245,7 @@ def generate():
             q.append(item)
             storage.save_queue(q)                              # önce kaydet, sonra bildir
             if ideas.ADAYLAR[0]:                               # 25 Ara: kaybeden güçlü açılışlar sonraki yarışa
-                meta.setdefault("havuz", {})[ch["id"]] = ideas.havuz_guncelle(ideas.HAVUZ[0], ideas.ADAYLAR[0], basliklar + [item["title"]])
+                meta.setdefault("havuz", {})[ch["id"]] = ideas.havuz_guncelle(ideas.HAVUZ[0], ideas.ADAYLAR[0], basliklar + ([] if low and item["title"] in ideas.HAVUZ[0] else [item["title"]]))
                 storage.save_meta(meta)
             if ikiz.sakla(meta, item, idea.get("tarif")):
                 storage.save_meta(meta)
@@ -690,6 +690,14 @@ def slot_open(ch, q, it, now=None):
     done = sum(1 for o in q if o.get("channel") == ch["id"] and not o.get("vitrin") and o is not it
                and str(o.get("published_at", ""))[:10] == today)
     return done < due
+
+
+def yapilan_basliklar(q, kanal):
+    """Tekrarı önlenecek başlıklar. 25 Ara: düşük puanla yayınlanmayan konu bir kez daha denenebilir; "İnsanlar yok olsa metroya ne olur?" yarışı
+    88 ile kazandı ama görsel kotası bittiği için kötü görsellerle 4 aldı. İkinci kez de düşük kalırsa konu kapanır."""
+    b = [i for i in q if i["channel"] == kanal]
+    dusuk = [i["title"] for i in b if i.get("low") and i.get("status") != "published"]
+    return [i["title"] for i in b if not (i["title"] in dusuk and dusuk.count(i["title"]) == 1 and i.get("low"))]
 
 
 def yayin_sirasi(q):
