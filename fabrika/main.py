@@ -630,6 +630,7 @@ def perf_table():
         print("PERF_KIYAS", line)
     for line in analytics.tech_lines(meta.get("perf")):                                                      # 21 Ara: ölü videoların YouTube tarafındaki teknik durumu
         print("PERF_TEKNIK", line)
+    print("PERF_YPP", analytics.ypp_line(hist[max(hist)] if hist else None, meta.get("ypp")) or "veri yok (günlük rapor henüz 90 günlük izlenmeyi toplamadı)")   # 25 Ara
     for cid, o in sorted((meta.get("perf_other") or {}).items()):                                            # 20 Ara: öteki kanallar (PromptLab Facts)
         print("PERF_DIGER|kanal|id|yayın(TR)|yaş_s|izlenme|ort%|takılan%|öz_puan|kalıp|başlık|gerçek")
         for vid, p in sorted((o.get("perf") or {}).items(), key=lambda kv: kv[1].get("age_h", 0)):
@@ -641,6 +642,7 @@ def perf_table():
             print("PERF_DIGER_KIYAS", cid, line)
         for line in analytics.tech_lines(o.get("perf")):
             print("PERF_DIGER_TEKNIK", cid, line)
+        print("PERF_DIGER_YPP", cid, analytics.ypp_line(o.get("subs"), o.get("ypp")) or "veri yok")
     print("KUYRUK|gün|durum|öz_puan|düşük|seri|kalıp|haber|başlık")
     for it in q[-14:]:
         print("KUYRUK|" + "|".join(str(x) for x in (it.get("day"), it.get("status"), it.get("score"), it.get("low", ""), it.get("series"), it.get("format"),
