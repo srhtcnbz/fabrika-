@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-24
+updated: 2026-12-25
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -15,7 +15,8 @@ sources:
   - code: tests/test_teknik.py
   - code: tests/test_gercek_cekim.py
   - code: tests/test_claude_tur.py
-verified_at: adcc099
+  - code: tests/test_ypp.py
+verified_at: b65dc07
 ---
 
 # Kanal analizi
@@ -38,7 +39,7 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
 - `collect_others` / `other_lines` (20 Ara): ana kanal dışındaki, YouTube hesabı tanımlı kanallar (şu an `promptlab_en` → `facts_yt`) aynı `collect` ile
   ölçülür ve `meta["perf_other"][kanal]` altına yazılır (`perf`, `subs`, `subs_hist`, `at`). Günlük raporda "🌍 promptlab_en" satırları (abone, video sayısı,
   toplam izlenme, dağıtım özeti, en çok izlenen 3 video), `step=perf_table` çıktısında `PERF_DIGER` ve `PERF_DIGER_OZET` satırları.
-  Senariste henüz verilmez (`ideas.PERF` yalnız ana kanal); İngilizce kanalda 48 saatini dolduran video birikince bağlanabilir.
+  24 Ara'dan beri senariste de verilir (aşağıda "Yazara verilen izleyici verisi").
 
 - `tech` / `tech_lines` (21 Ara): `collect` her videoya süreyi (`dur`, sn) ve YouTube'un kendi bildirdiği işaretleri (`tech`: yükleme işlenmedi/reddedildi,
   herkese açık değil, çocuklara özel, bölge engeli, yaş kısıtı, SD) yazar; `videos.list` bunun için `contentDetails` parçasını da ister (kota aynı, 1 birim).
@@ -49,6 +50,16 @@ Amaç kanalın büyümesi (YPP eşiği: abone + nitelikli Shorts izlenmesi). Bu 
   `main.generate` sayıyı üretim anında kuyruk kaydına `real` / `shots` diye yazar ve günlüğe `gerçek çekim: k/n sahne` basar; `collect` bunu videoya taşır.
   Günlük raporda ve `PERF_KIYAS`'ta "🎥 Gerçek çekim (48 saat+, belgesel)" satırı (hiç yok / 1-2 sahne / 3+ sahne; tek grup da yazılır), `perf_table`'da `PERF` ve `PERF_DIGER` satırlarının `gerçek` sütunu (ör. `0/6`).
   Ölçüm 22 Ara üretimiyle başlar; önceki videolarda sütun boştur. Neden kuruldu: [[sinema-belgesel]].
+
+- `views90` / `ypp_line` (25 Ara): Analytics API'den kanalın son 90 gündeki toplam ve nitelikli (`engagedViews`) izlenmesi; `meta["ypp"]` ve
+  `meta["perf_other"][kanal]["ypp"]` altına yazılır. Günlük raporda ve `step=perf_table` çıktısında "💰 YPP" satırı (`PERF_YPP`, `PERF_DIGER_YPP`): abone / 1.000 ve
+  izlenme / 10 milyon (reklam geliri), ayrıca ara basamak (500 abone + 3 milyon; üyelik ve Süper Teşekkür açar, reklam payı vermez). `tests/test_ypp.py`.
+  Eşikler 25 Ara'da YouTube Yardım sayfalarından doğrulandı (ext: support.google.com/youtube/answer/72851 ve 13429240). (unverified) YouTube'un "nitelikli Shorts izlenmesi"
+  sayımı `engagedViews` ile birebir aynı olmayabilir; Studio'daki "Kazanç" sekmesi kesin sayıyı gösterir.
+
+> ⚠️ `views90` kanal toplamını sorar (video boyutu yok): kanala uzun video yüklenirse sayı Shorts dışı izlenmeyi de içerir ve YPP'nin Shorts koşulu için
+> yanlış olur; o zaman sorguya `creatorContentType==shorts` süzgeci gerekir. `collect` dönüşünü (perf, subs) değiştirme: `collect_others` ve testler bu ikiliye bağlı,
+> yeni kanal düzeyi ölçüm ayrı işlev olarak eklenir.
 
 > ⚠️ `review()` yayınlanan ya da reddedilen videonun `spec`'ini kuyruktan siler ("kuyruğu şişirme", `main.py` review sonu). Yayınlanmış bir video hakkında
 > `it["spec"]`'ten bir şey ölçmeye çalışma: #103 gerçek çekimi oradan saydı, birleştirdikten sonraki `perf_table`'da sütun bütün videolarda boş geldi (#104 düzeltti).
@@ -340,6 +351,44 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - İngilizce kanal: 6 abone (dün 5). 23 Ara 18:01 "What if you sliced a giant tree in half?" 16 saatte 295, 20:01 "What if Earth lost its magnetic field?" 14 saatte 103. 22 Ara videoları 38-40 saatte 890 ve 9;
   21 Ara videolarında geçilmeyen %45,5 (758 izlenme) ve %33,0 (220). Kuyrukta 4 video "approved" bekliyor (22 ve 23 Ara üretimi): yayın üretimin 2 gün gerisinde.
 - Ölçülmeyen (bu turun sorusu): senaryoyu, öz denetimi ve stok seçimini hangi modelin yaptığı kuyruk kaydına yazılmıyor; yalnız günlükten okunabiliyor (günlükler 90 gün sonra silinir). Ölçüm kurulmadı (bir turda tek geliştirme).
+
+## 25 Ara ölçümü: Türkçe kanal geriliyor, İngilizce kanal video başına öne geçti, YPP'ye uzaklık ilk kez ölçüldü
+
+`step=diag` + `step=report` + `step=perf_table` (25 Ara 09:50 TR). Abone 60 (dün 60), 7 günde +9; 48 saatini dolduran 42 videoda 900'ü geçen 6, 1500'ü geçen yok, ölü 8, medyan 189.
+
+| | video | medyan | 900+ | ölü (50 altı) | toplam izlenme | geçilmeyen (dağıtılanlar) |
+|---|---|---|---|---|---|---|
+| 15-21 Ara | 35 | 196 | 5 | 6 | 11.604 | %28,2 |
+| 22-24 Ara (23 Ara 38-44, 24 Ara 14-20 saatlik) | 12 | 77 | 0 | 3 | 2.581 | %20,6 (yalnız 22 Ara, 3 video) |
+
+| gün | izlenmeler (yayın sırasıyla) | toplam | gerçek çekim |
+|---|---|---|---|
+| 22 Ara (62-69 saatlik) | 87, 39, 95, 609 | 830 | 3/6, 1/6, 2/6, 5/6 |
+| 23 Ara (38-44 saatlik) | 55, 823, 43, 560 | 1.481 | 2/6, 5/6, 2/6, 7/7 |
+| 24 Ara (14-20 saatlik) | 129, 11, 66, 64 | 270 | 4/7, 4/7, 4/7, 2/6 |
+
+- **YPP'ye uzaklık** (bu turda kurulan ölçüm): Türkçe kanal son 90 günde 28.184 nitelikli izlenme (10 milyonun %0,28'i; ara basamağın %0,94'ü), 60 abone. İngilizce kanal 963 nitelikli izlenme, 7 abone.
+  Reklam geliri eşiği günde ~111.000 nitelikli izlenme ister; kanalın en iyi günleri (13-16 Ara) günde 2.000-2.700 ham izlenmeydi. Bugünkü biçim ve hızla Shorts reklam geliri ulaşılabilir uzaklıkta değil; karar Serhat'ın.
+- **İngilizce kanal video başına öne geçti**: 22-24 Ara'nın 6 İngilizce videosu 1.011, 9, 303, 110, 356, 245 (medyan 274); aynı günlerin 12 Türkçe videosunda medyan 77, 900'ü geçen yok. İngilizce kanal 7, Türkçe kanal 60 abone.
+  (unverified, küçük örnek; İngilizce kanal günde 2, Türkçe 4 video yüklüyor.)
+- **Gerçek çekim** (22-24 Ara, 12 video): 4 ve üstü gerçek çekimli altı video 11, 66, 129, 560, 609, 823; 4'ün altındaki altı video 39, 43, 55, 64, 87, 95. 500'ü geçen üç videonun üçü de 5+ çekimli; ama 24 Ara'nın 4/7 çekimli üç videosu 14-20 saatte 11-129. (unverified, küçük örnek.)
+- **18:00 slotu**: 48 saat+ 9 videoda medyan 56, 4 ölü, geçilmeyen %16,7; öteki slotların medyanı 262-364. 22, 23, 24 Ara'nın 18:00 videoları 95, 43, 66. Slot saatleri Serhat'ın kararı.
+- **Açılış A/B testi** (48 saat+): hızlı 9 video, medyan 126, 900+ yok, 1 ölü, geçilmeyen %29,1 / sakin 10 video, medyan 95, 1 tanesi 900+, 3 ölü, geçilmeyen %22,0. Kol başına ~10 video doldu: geçilmeyen oran hızlı kolda 7 puan yüksek
+  (23 ve 24 Ara'da da aynı yön), izlenme farkı yok. Karar ("hepsi hızlı" ya da teste devam) Serhat'a soruldu; 25 Ara'da taban iki kolda da değişti ([[sinema-belgesel]]).
+- **Kalite kapısı bir gün boyunca yanlış hedefle çalıştı**: 24 Ara'nın 5 Türkçe üretiminin 4'ünde ilk fikir "5/10 < hedef 8/10" diye atıldı (puanlar 5, 5, 4, 6). Hedef `meta["scores"]`'un son 5 kaydının en iyisinin 1 altı (`main.generate`) ve bu liste
+  kanallar arasında ortak: 23 Ara'da flash-lite'ın İngilizce videoya verdiği 9/10 listedeydi. Her atılan fikir yeni senaryo, stok araması ve görsel demek; günün 3. üretiminde Cloudflare 429 geldi, video 3-4 puan alıp yayınlanmadı ("Ateşteki odun neden çıtırdar?", bekliyor).
+  (unverified) 429'un atılan fikirlerden kaynaklandığı ölçülmedi. Düzeltilmedi (bir turda tek geliştirme): hedef kanal başına hesaplanmalı ya da tek bir aykırı puan onu belirlememeli.
+- 24 Ara üretimi: Türkçe 5 üretildi, 4 yayınlandı (öz puan 5, 6, 5, 5); İngilizce 2 üretildi (6, 5), 2 yayınlandı (18:01 "What if ocean salt covered all the land?" 16 saatte 356, 20:01 "What if a cloud fell on you?" 14 saatte 245).
+  Gündüz üretim günlüklerinde "LLM: Claude olmadı" satırı yok. İki Türkçe videoda render sonrası kalite kontrolü "kanca metni 3 kelime (hedef 4-8)" diye BAŞARISIZ dedi; kontrol uyarı kipinde (`video.quality_gate: warn`), "Ağaçkakan neden sersemlemiyor?" yayınlandı.
+- 24 Ara akşamı (22:52-02:11 TR) 10 `preview` denemesi çalıştı: biri Telegram'a video yüklerken zaman aşımıyla düştü, biri iptal edildi, Cloudflare görsel kotası bitikti (günlüğüne bakılan 8 denemenin 8'inde 429), 00:40 TR denemesinde senaryo
+  bir kez flash-lite'a düştü (3 turla da "Reached max turns"; #124 00:53 TR'de araçları kapattı, sonraki denemelerde görülmedi). Yeni yöntemin (nesil `25ara`) ilk üretim günü 25 Ara; ölçülecek veri yok.
+- Rakip rekorları (24 Ara taraması, TR ilk 8): 5 pratik "ilginç bilgi" (28-76 sn: "Arabayla takla atarsan kemeri hemen çözme", "Köprüye neden 1000 delik açtı?"), 2 Türk tarihi (64 ve 133 sn), 1 vahşi doğa (58 sn); 6'sı 52 saniye ve üstü.
+  Bizim 24 Ara videoları: çatıdaki uzay taşı, Güneş yok olsa, yapraklar, ağaçkakan; hepsi 31-33 sn, tarih yok. Global ilk 8: 3 dünya rekoru / spor, 2 savaş tarihi, 1 vücut ("What happens to a pimple you don't pop?", 27 sn), 1 deney; bizim İngilizce videoların hepsi "What if".
+  Durum aynı: seriyi yayın planı belirliyor.
+- İngilizce kanal: 7 abone (dün 6). Kuyrukta 4 video "approved" bekliyor (23 ve 24 Ara üretimi); Türkçe kanalda 2 düşük puanlı video (4/10; 23 ve 24 Ara) onay bekliyor, 3 gün dolunca silinir.
+
+> ⚠️ `meta["scores"]` kanallar arasında ortak: kalite kapısının hedefi (`main.generate`, `quality_bar`) öteki kanalın tek bir yüksek puanıyla yükselir ve o puan son 5 kayıttan çıkana kadar
+> Türkçe kanalın her ilk fikri atılır (24 Ara: 5 üretimin 4'ü). Günlükte "kalite kapısı: N/10 < hedef M/10" satırında M, kanalın kendi son puanlarından 2+ yüksekse neden budur.
 
 > ⚠️ `claude -p --max-turns 1` yalnız Claude hiç araç kullanmazsa cevap verir. CLI sürümü iş akışında sabit değil (`npm install -g @anthropic-ai/claude-code`, her çalışmada en yeni): bir sürümde Claude araç denemeye başlarsa
 > hata "Reached max turns" olur ve istek sessizce Gemini'ye düşer, çalışma yine "success" biter. `ideas._claude_cli` içindeki yeniden denemeyi (`TURN_LIMIT`, `_turns`) kaldırma; günlükte "LLM: Claude olmadı" satırlarını her tur say.

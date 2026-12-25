@@ -91,3 +91,4 @@ Append-only. Newest entries at the bottom.
 - [2026-12-25] Belge eşitleme: seslendirme, ikiz-video, calisma-akisi.
 - [2026-12-25] Geçmiş sahnesi için seçilmiş çekim de korunur (`belgesel.keep_footage`); eski film görünümü yalnız insanlık tarihine (`ideas._cinema_rules`). `tests/test_cekim_koru.py`. Sayfa: `subsystems/sinema-belgesel`.
 - [2026-12-25] Açılış görseli iki adaydan seçilir (`illus.kanca_sec`, yalnız Cloudflare varken, `tests/test_kanca_sec.py`). Sayfa: `subsystems/sinema-belgesel`.
+- [2026-12-25] YPP'ye uzaklık ölçümü (`analytics.views90`, `ypp_line`, `meta["ypp"]`, `tests/test_ypp.py`): son 90 günün nitelikli izlenmesi ve abone, reklam geliri eşiğine göre; raporda ve `perf_table`'da "💰 YPP". 25 Ara ölçümü eklendi. Sayfa: `subsystems/kanal-analizi`.

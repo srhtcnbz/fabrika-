@@ -353,6 +353,50 @@ def pace_line(hist, targets=(500, 1000)):
     return f"📈 Abone hızı: {span} günde {now - ref[1]:+d} ({rate:.1f}/gün), şimdi {now}{eta}"
 
 
+def views90(account="demiryolu_yt", today=None, service=None):
+    """25 Ara: YPP'nin Shorts koşulu son 90 günün izlenmesine bakar; bunu hiç ölçmüyorduk (`pace_line` yalnız abone).
+    Kanalın son 90 gündeki toplam izlenmesi ve varsa nitelikli (izlenip geçilmeyen, `engagedViews`) izlenmesi: {"views", "engaged"}.
+    Analytics API yoksa ya da veri gelmezse None; raporu durdurmaz. Kanallarda yalnız Shorts var, o yüzden kanal toplamı kullanılır."""
+    if service is None:
+        from googleapiclient.discovery import build
+        service = build("youtubeAnalytics", "v2", credentials=_creds(account), cache_discovery=False)
+    end = today or dt.date.today()
+    for metrics in ("views,engagedViews", "views"):
+        try:
+            rep = service.reports().query(ids="channel==MINE", startDate=(end - dt.timedelta(days=90)).isoformat(), endDate=end.isoformat(),
+                                          metrics=metrics).execute()
+        except Exception as e:
+            print(f"90 günlük izlenme sorgusu olmadı ({metrics}): {getattr(e, 'reason', '') or str(e)[-200:]}")
+            continue
+        rows = rep.get("rows") or []
+        if not rows:
+            return None
+        d = dict(zip([c["name"] for c in rep["columnHeaders"]], rows[0]))
+        return {"views": int(d.get("views") or 0), "engaged": int(d["engagedViews"]) if d.get("engagedViews") is not None else None}
+    return None
+
+
+YPP_REKLAM = (1000, 10_000_000)      # reklam geliri: 1.000 abone + son 90 günde 10 milyon nitelikli Shorts izlenmesi (YouTube Yardım 72851, 25 Ara'da doğrulandı)
+YPP_ARA = (500, 3_000_000)           # ara basamak (üyelik, Süper Teşekkür; reklam payı YOK): 500 abone + 3 milyon (YouTube Yardım 13429240)
+
+
+def _binlik(n):
+    return f"{n:,}".replace(",", ".")
+
+
+def ypp_line(subs, v90):
+    """YPP'ye uzaklık satırı. Eşik nitelikli izlenmeyle ölçülür; `engaged` yoksa ham izlenme yazılır ve öyle adlandırılır."""
+    if not v90 or subs is None:
+        return ""
+    nitelikli = v90.get("engaged") is not None
+    n = v90["engaged"] if nitelikli else v90.get("views")
+    if n is None:
+        return ""
+    pct = lambda hedef: f"{100 * n / hedef:.2f}".rstrip("0").rstrip(".") or "0"
+    return (f"💰 YPP (reklam geliri): abone {subs}/{_binlik(YPP_REKLAM[0])}, son 90 günde {_binlik(n)} {'nitelikli' if nitelikli else 'ham'} izlenme / 10 milyon"
+            f" (%{pct(YPP_REKLAM[1])}; günde ~{_binlik(round(n / 90))}, gereken ~111.000). Ara basamak (500 abone + 3 milyon, reklam yok): %{pct(YPP_ARA[1])}")
+
+
 def other_channels(chans=None):
     """Ana (ilk) kanal dışındaki, YouTube hesabı tanımlı kanallar: [(kanal kimliği, hesap)]."""
     if chans is None:
@@ -366,7 +410,7 @@ def other_channels(chans=None):
     return out
 
 
-def collect_others(meta, today, chans=None, fetch=None):
+def collect_others(meta, today, chans=None, fetch=None, fetch90=None):
     """20 Ara: ana kanal dışındaki kanalların (PromptLab Facts) izlenme ve abone verisi meta["perf_other"][kanal] altına yazılır.
     14 Ara'dan beri İngilizce kanal hiç ölçülmüyordu; 19 Ara'da otomatik yayın açıldı. Bir kanalın hatası ötekileri ve ana raporu durdurmaz.
     Yayınlanmış videosu olmayan kanalın eski kaydına dokunulmaz. Dönen: verisi yenilenen kanal kimlikleri."""
@@ -385,6 +429,13 @@ def collect_others(meta, today, chans=None, fetch=None):
         hist = o.get("subs_hist") or {}
         hist[today] = subs
         o.update(perf=perf, subs=subs, at=today, subs_hist=dict(sorted(hist.items())[-60:]))
+        f90 = fetch90 or (views90 if fetch is None else None)          # testte sahte `fetch` verilince gerçek API'ye gidilmez
+        try:
+            v90 = f90(acct) if f90 else None
+            if v90:
+                o["ypp"] = dict(v90, at=today)
+        except Exception as e:
+            print(f"{cid}: 90 günlük izlenme alınamadı ({type(e).__name__}: {str(e)[:120]})")
         done.append(cid)
     return done
 
@@ -400,6 +451,9 @@ def other_lines(meta, top=3):
         dist = distribution_line(perf)
         if dist:
             out.append("   " + dist)
+        yl = ypp_line(o.get("subs"), o.get("ypp"))
+        if yl:
+            out.append("   " + yl)
         for p in sorted(perf.values(), key=lambda p: -p.get("views", 0))[:top]:
             out.append(f"   • {p.get('views', 0)} izl. ({p.get('age_h', 0)} sa)"
                        + (f", geçilmeyen %{p['engaged_pct']}" if p.get("engaged_pct") else "") + f" - {p.get('title', '')[:45]}")
@@ -505,6 +559,12 @@ def run(force=False):
     hist = meta.setdefault("subs_hist", {})
     hist[today] = subs
     meta["subs_hist"] = dict(sorted(hist.items())[-60:])
+    try:                                                # 25 Ara: YPP'nin Shorts koşuluna uzaklık (son 90 günün izlenmesi)
+        v90 = views90()
+        if v90:
+            meta["ypp"] = dict(v90, at=today)
+    except Exception as e:
+        print(f"90 günlük izlenme atlandı ({type(e).__name__}: {str(e)[:160]})")
     try:                                                # öteki kanallar (PromptLab Facts): yalnız ölçüm, ana raporu durdurmaz
         collect_others(meta, today)
     except Exception as e:
@@ -527,6 +587,9 @@ def run(force=False):
     pace = pace_line(meta["subs_hist"])
     if pace:
         lines.append(pace)
+    yl = ypp_line(subs, meta.get("ypp"))
+    if yl:
+        lines.append(yl)
     leaders = subscriber_leaders(perf)
     if leaders:
         lines[0:0] = ["🌱 Abone kazanım oranı (en az 24 saat ve 1000 izlenme, Analytics):", *leaders, ""]
