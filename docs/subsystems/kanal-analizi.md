@@ -16,7 +16,7 @@ sources:
   - code: tests/test_gercek_cekim.py
   - code: tests/test_claude_tur.py
   - code: tests/test_ypp.py
-verified_at: adcc099
+verified_at: b65dc07
 ---
 
 # Kanal analizi
