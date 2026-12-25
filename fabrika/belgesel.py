@@ -54,7 +54,7 @@ def stock_rule():
     if not n:
         return ("Konuyu stok bolluğu değil hikâye belirlesin. "
                 "stock yalnızca gerçekten uygun görüntü bulunabilirse eklenir.")
-    return (f"GERÇEK ÇEKİM: planların en az {n}'üne (tercihen 4-6) \"stock\" ekle: Pexels'te dikey bulunabilecek gerçek hareketli bir çekimi "
+    return (f"GERÇEK ÇEKİM: planların en az {n}'üne, tercihen 5-6'sına \"stock\" ekle (aramada genelde 1-2'si bulunamaz): Pexels'te dikey bulunabilecek gerçek hareketli bir çekimi "
             "anlatan 2-4 somut İngilizce kelime (nesne, doğa, insan, mekân). Konuyu, gerçek çekimle gösterilebilecek planları olan bir hikâyeden seç. "
             "Yalnız geçmişin canlandırması ve hiç çekilemeyen anlar (yerin içi, atom, uzay olayı) stock'suz kalsın.")
 
