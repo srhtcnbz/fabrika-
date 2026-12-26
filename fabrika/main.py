@@ -267,7 +267,7 @@ def _ikiz_idea(ch, meta, q, today, made):
             print(f"ikiz: {ch['ikiz']} kanalında {ikiz.esik(meta, ch['id'], primary):.0f} izlenmeyi geçen yeni video yok, kanal kendi videosunu üretiyor")
             return None
         try:
-            idea = ikiz.cevir(k, ideas._ask, ch.get("language", "tr"))
+            idea = ikiz.cevir(k, ideas._ask, ch.get("language", "tr"), mevcut=ikiz.basliklar(meta, q, ch["id"], primary))
         except Exception as e:
             print(f"ikiz atlandı ({type(e).__name__}: {str(e)[:160]})")
             return None

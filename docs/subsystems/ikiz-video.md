@@ -2,7 +2,7 @@
 title: İkiz video: aynı video iki dilde
 type: subsystem
 created: 2026-12-22
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - code: fabrika/ikiz.py
   - code: fabrika/main.py
@@ -10,7 +10,7 @@ sources:
   - code: fabrika/belgesel.py
   - code: channels.yaml
   - code: tests/test_ikiz.py
-verified_at: 8fe7026
+verified_at: 87dfe26
 ---
 
 # İkiz video
@@ -27,7 +27,14 @@ kendi dilinde yayınlar. Kaynak kanal `channels.yaml` içindeki `ikiz: <kanal>` 
    Böylece iyi giden kanal kendiliğinden ötekini besler.
 3. `ikiz.cevir` yalnız metin alanlarını çevirir; çekim, süre ve hareket koddan kopyalanır. Çeviri bozuksa, uygun video yoksa ya da LLM cevap
    vermezse kanal kendi videosunu üretir. Tek kültüre özgü içeriği çevirmen `skip` ile atlatır.
+   26 Ara'dan beri çevirmen alan kanalın başlıklarını da görür (`ikiz.basliklar`: kuyruk + ölçülen videolar, son 40) ve aynı soruyu yanıtlayan
+   videoyu `skip` ile atlar; çevrilen başlık ayrıca `ideas._duplicate_of` ile denetlenir. Atlanan kayıt kullanılmış sayılır, sıradaki adaya bakılır (en çok 3).
 4. İkizde öz denetim çalışmaz (kaynağı denetlendi); puan kaynaktan gelir. `perf_table`'da kalıp sütunu `ikiz` yazar.
+
+> ⚠️ İki kanal aynı izleyici verisinden beslenir (kardeş kanal ligi, [[kanal-analizi]]) ve aynı konuyu kendi başına da yazar: İngilizce kanal 24 Ara'da
+> "What if ocean salt covered all the land?" yayınladı (40 saatte 360), 25 Ara'da Türkçedeki tuz videosunun ikizi "What if all the ocean's salt were spread over land?"
+> aynı kanala çıktı (14 saatte 1 izlenme). `ikiz.cevir`'e `mevcut` verilmezse bu denetim çalışmaz; `_ikiz_idea` dışında bir yerden çağırırsan başlıkları sen ver.
+> (unverified) 1 izlenmenin nedeni tekrar mı, 20:00 slotu mu ayrılamaz; o slotta 9 ve 5 izlenmeli tekrarsız videolar da var.
 
 > ⚠️ Yayınlanan videonun `spec`'i kuyruktan silinir ve videonun kendisi depodan kalkar: 22 Ara öncesi videoların tarifi yok, ikizlenemez.
 

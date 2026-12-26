@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-25
+updated: 2026-12-26
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -392,6 +392,41 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 
 > ⚠️ `claude -p --max-turns 1` yalnız Claude hiç araç kullanmazsa cevap verir. CLI sürümü iş akışında sabit değil (`npm install -g @anthropic-ai/claude-code`, her çalışmada en yeni): bir sürümde Claude araç denemeye başlarsa
 > hata "Reached max turns" olur ve istek sessizce Gemini'ye düşer, çalışma yine "success" biter. `ideas._claude_cli` içindeki yeniden denemeyi (`TURN_LIMIT`, `_turns`) kaldırma; günlükte "LLM: Claude olmadı" satırlarını her tur say.
+
+## 26 Ara ölçümü: yeni yöntemin ilk günü iyi başladı, ikiz video aynı konuyu aynı kanala ikinci kez çıkardı
+
+`step=diag` + `step=report` + `step=perf_table` (26 Ara 09:50 TR). Abone 62 (dün 60), 7 günde +10; 48 saatini dolduran 42 videoda 900'ü geçen 6, 1500'ü geçen yok, ölü 8, medyan 189.
+
+| gün | izlenmeler (yayın sırasıyla) | toplam | gerçek çekim |
+|---|---|---|---|
+| 23 Ara (62-68 saatlik) | 58, 991, 48, 602 | 1.699 | 2/6, 5/6, 2/6, 7/7 |
+| 24 Ara (38-44 saatlik) | 190, 24, 91, 199 | 504 | 4/7, 4/7, 4/7, 2/6 |
+| 25 Ara (14-20 saatlik; yöntem `25ara`) | 1.506, 32, 335, 422 | 2.295 | 4/7, 3/7, 3/7, 4/7 |
+
+- **Yeni yöntemin ilk günü** (25 Ara): dört video 14-20 saatte 2.295 izlenme; aynı yaşta 24 Ara 270, 23 Ara 1.253 idi. "Venedik'in altındaki odun neden çürümüyor?" 20 saatte 1.506: 14 Ara'dan beri 1.500'ü geçen ilk video
+  (Tarihin Gizemleri, hızlı açılış, 4/7 gerçek çekim, 30 sn). (unverified) Tek gün, dört video; `🆕 Yöntem 25ara` satırı her grupta 3 video 48 saatini doldurunca (~28 Ara) çıkacak.
+  Aynı günün 15:30 videosu "Deniz aniden çekilseydi ne yapardın?" 18 saatte 32: kalite kontrolü "kanca metni 3 kelime" diye BAŞARISIZ demişti (uyarı kipi), düzeltme turu puanı 6 → 5 düşürdüğü için ilk sürüm yayınlandı.
+- **Son 3 gün / önceki hafta** (Türkçe): 23-25 Ara 12 video, medyan 195, 900+ 2, ölü 3 (toplam 4.498; 25 Ara henüz 14-20 saatlik) / 16-22 Ara 34 video, medyan 153, 900+ 3, ölü 7 (toplam 9.802).
+  48 saatini dolduranlarda ölü oranı arttı: 21-23 Ara 13 videonun 4'ü (%31), 14-20 Ara 29 videonun 4'ü (%14). Ölüler: 21 Ara 40 ve 11, 22 Ara 39 (1/6 gerçek çekim), 23 Ara 48 (2/6).
+- **Gerçek çekim satırı ilk kez doldu** (48 saat+, 8 video): 1-2 sahne 4 video, medyan 58, 2 ölü / 3+ sahne 4 video, medyan 609, 1 tanesi 900+, ölü yok; geçilmeyen oran aynı (%25,5 / %24,7). (unverified, 8 video.)
+- **Açılış A/B testi** (48 saat+): hızlı 10 video, medyan 141, 1 tanesi 900+, 1 ölü, geçilmeyen %28,9 / sakin 13 video, medyan 80, 1 tanesi 900+, 4 ölü, geçilmeyen %23,9. Yön dünküyle aynı; karar Serhat'ta.
+- **İkiz video aynı konuyu ikinci kez yayınladı** (bu turun bulgusu ve düzeltmesi): İngilizce kanal 24 Ara 18:01'de kendi yazdığı "What if ocean salt covered all the land?" videosunu yayınladı (40 saatte 360).
+  25 Ara'da ikiz sırası Türkçe kanalın "Denizin tuzu karaya serilseydi ne olurdu?" videosunu (991) seçti ve 20:01'de "What if all the ocean's salt were spread over land?" diye aynı kanala çıkardı: 14 saatte 1 izlenme.
+  `ikiz.sec` yalnız izlenmeye bakıyordu, alan kanalın o konuyu yapıp yapmadığına değil. İngilizce kanal günde 2 video yüklüyor; bir slot boşa gitti. Düzeltme ve tuzak [[ikiz-video]].
+  Aynı risk ters yönde de vardı: İngilizce "What if raindrops never slowed down?" (25 Ara, 16 saatte 125) Türkçe kanalın 19 Ara videosuyla ("Ya yağmur damlası hiç yavaşlamasaydı?") aynı konu.
+- 25 Ara üretimi: Türkçe 5 üretildi, 4 yayınlandı (öz puan 6, 6, 6, 6; yayın 13:41, 15:31, 18:01, 20:01). Günün ilk üretimi "İnsanlar yok olsa metroya ne olur?" (yarış puanı 88) Cloudflare 429 yüzünden
+  Pollinations görselleriyle 4/10 aldı, onay bekliyor; 429 yalnız o çalışmada (13:00 TR) görüldü, sonraki altı üretimde yok. İngilizce 2 üretildi, 2 yayınlandı (6 ve ikiz 5). Bütün çalışmalar başarılı,
+  "LLM: Claude olmadı" ve "kalite kapısı: N/10 < hedef" satırı yok, yedek senaryo yok.
+- Kuyruk: Türkçe kanalda 2 düşük puanlı video onay bekliyor ("Ateşteki odun neden çıtırdar?" 24 Ara, "İnsanlar yok olsa metroya ne olur?" 25 Ara; 3 gün dolunca silinir).
+  İngilizce kanalda eski yöntemle üretilmiş 2 video ("What if a forest burned to ash?", "What if your skin turned clear?"; 24 Ara) yedek olarak "approved" bekliyor.
+- Rakip rekorları (25 Ara taraması, TR ilk 8): 4 pratik "ilginç bilgi" (28-76 sn), 2 hayvan (58 ve 178 sn), 2 Türk tarihi (64 ve 133 sn); 6'sı 52 saniye ve üstü. Bizim 25 Ara videoları: Venedik'in kazıkları, denizin çekilmesi,
+  Ay'daki ayak izi, buz küpü; hepsi 27-30 sn. Günün en iyisi tarih videosuydu (Venedik). Global ilk 8: 2 vücut ("What happens to a pimple/boil you don't pop?", 27-29 sn), 3 dünya rekoru / spor, 1 hayvan, 1 savaş tarihi, 1 deney;
+  bizim İngilizce videoların ikisi de "What if". Durum aynı: seriyi yayın planı belirliyor.
+- İngilizce kanal: 7 abone (dün 7). 48 saat+ 14 videoda medyan 80, 5 ölü; 18:00 slotu medyan 313 (5 video), 20:00 slotu medyan 114 (6 video). Son 90 günde 1.178 nitelikli izlenme.
+- YPP: Türkçe kanal son 90 günde 28.558 nitelikli izlenme (10 milyonun %0,29'u), 62 abone; 500 aboneye bu hızla ~307 gün.
+- (unverified) Türkçe kanala henüz hiç ikiz girmedi: 25 Ara'nın iki ikiz sırasında da "promptlab_en kanalında 189 izlenmeyi geçen yeni video yok" yazdı. İngilizce kanalda 22 Ara'dan sonra üretilip 189'u geçen
+  video var mı, tarifi depoda mı, buradan görülemiyor (`meta["ikiz"]` şifreli depoda); bir sonraki tur `sec` için bir döküm satırı gerekebilir.
+- Ölçülmeyen (bu turun sorusu): ikiz videonun kaynağına göre nasıl gittiği raporda ayrı satır değil (yalnız `kalıp = ikiz` sütunu); bugün tek ikiz var, ölçüm kurulmadı (bir turda tek geliştirme).
 
 ## 21 Ara kararı: bir hafta günde 4 video
 
