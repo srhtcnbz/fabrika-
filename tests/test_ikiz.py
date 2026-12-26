@@ -162,3 +162,23 @@ def test_fact_card_stays_above_youtube_overlay():
     s = Path("fabrika/engine.html").read_text(encoding="utf-8")
     cap, up = int(re.search(r"const CAP_Y = (\d+)", s)[1]), int(re.search(r"y = CAP_Y - (\d+);", s)[1])
     assert cap - up + 68 < cap - 30 and cap + 30 < 1450          # y ~1450'den aşağısını YouTube kanal adı ve başlığı kapatır
+
+
+def test_twin_is_skipped_when_channel_already_has_the_topic(monkeypatch):
+    """25 Ara: İngilizce kanal 24 Ara'da "What if ocean salt covered all the land?" yayınlamıştı; ertesi gün Türkçedeki tuz videosunun ikizi
+    "What if all the ocean's salt were spread over land?" diye aynı kanala çıktı (14 saatte 1 izlenme)."""
+    from fabrika import ideas
+    monkeypatch.setattr(M.storage, "save_meta", lambda m: None)
+    en = {c["id"]: c for c in M.load_channels()}[EN]
+    meta, q = _depo({"a": (900, 40), "b": (800, 40)}, {"e1": (360, 40)}, e1={"title": "What if ocean salt covered all the land?"})
+    meta["perf_other"][EN]["perf"]["eski"] = {"title": "What if you fell into freezing water?", "views": 9, "age_h": 80}
+    assert ikiz.basliklar(meta, q, EN, TR) == ["What if ocean salt covered all the land?", "What if you fell into freezing water?"]
+    assert ikiz.basliklar({"channel_titles": ["Grokbot videosu"]}, q, TR, TR) == ["Video a", "Video b", "Grokbot videosu"]
+    tuz = dict(_ceviri(), title="What if all the ocean's salt were spread over land?")
+    sorulan, cevap = [], iter([json.dumps(tuz), json.dumps(_ceviri())])
+    monkeypatch.setattr(ideas, "_ask", lambda p: sorulan.append(p) or next(cevap))
+    idea = M._ikiz_idea(en, meta, q, BUGUN, 1)
+    assert idea["ikiz"] == "b" and idea["title"] == "How hot is lightning inside?"          # aynı konu atlandı, sıradaki ikiz yapıldı
+    assert [k["used"] for k in meta["ikiz"] if k["channel"] == TR] == [True, False]         # atlanan bir daha denenmez
+    assert "What if ocean salt covered all the land?" in sorulan[0] and "same topic" in sorulan[0]   # çevirmen de kanalın başlıklarını görür
+    assert "already published" not in ikiz.CEVIRI.format(dil="x", src="{}", mevcut="")      # başlık yoksa istem eskisi gibi

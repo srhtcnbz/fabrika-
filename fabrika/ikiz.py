@@ -97,7 +97,7 @@ Rules:
   "bilgi" (on-screen fact card): at most 40 characters. Keep *asterisks* around the
   emphasized words, if the original has them.
 - "title": a curiosity question, at most 55 characters, no "did you know", no hashtag. "description": 1-3 sentences. "hashtags": 4-6 tags in the target language.
-- If the text depends on one culture or on wordplay and makes no sense to a viewer of the target language, return {{"skip": "short reason"}} instead.
+- If the text depends on one culture or on wordplay and makes no sense to a viewer of the target language, return {{"skip": "short reason"}} instead.{mevcut}
 Original video:
 {src}
 Return only JSON: {{"title": "...", "description": "...", "hashtags": ["#..."], "claims": ["..."], "scenes": [{{...only the text keys...}}]}}"""
@@ -121,11 +121,29 @@ def birlestir(scenes, ceviri):
     return out
 
 
-def cevir(kayit, ask, lang="en"):
-    """Tarif -> hedef dilde üretime hazır fikir. Kültüre bağlı içerikte None; iki denemede de yapı bozuksa hata."""
+MEVCUT = """
+- This channel has already published the videos below. If the original answers the same question as one of them (same topic, even
+  with different wording), return {{"skip": "same topic: <that title>"}} instead.
+  {basliklar}"""
+
+
+def basliklar(meta, q, kanal, primary):
+    """Alan kanalın bildiğimiz bütün başlıkları: kuyruk (bekleyenler dahil) + YouTube'dan ölçülen videolar. İkiz bunlarla aynı konuysa yapılmaz."""
+    b = [i["title"] for i in q if i.get("channel") == kanal and i.get("title")]
+    b += [p["title"] for p in perf_of(meta, kanal, primary).values() if p.get("title")]
+    if kanal == primary:
+        b += meta.get("channel_titles") or []
+    return list(dict.fromkeys(b))
+
+
+def cevir(kayit, ask, lang="en", mevcut=None):
+    """Tarif -> hedef dilde üretime hazır fikir. Kültüre bağlı içerikte ya da konu alan kanalda (mevcut: başlıkları) zaten varsa None;
+    iki denemede de yapı bozuksa hata."""
+    from .ideas import _duplicate_of
     src = {"title": kayit["title"], "description": kayit.get("caption", ""), "claims": kayit.get("claims", []),
            "scenes": [{k: sc[k] for k in METIN if sc.get(k)} for sc in kayit["scenes"]]}
-    prompt = CEVIRI.format(dil=DIL[lang], src=json.dumps(src, ensure_ascii=False))
+    prompt = CEVIRI.format(dil=DIL[lang], src=json.dumps(src, ensure_ascii=False),
+                           mevcut=MEVCUT.format(basliklar=json.dumps(list(mevcut)[-40:], ensure_ascii=False)) if mevcut else "")
     err = None
     for _ in range(2):
         try:
@@ -140,6 +158,10 @@ def cevir(kayit, ask, lang="en"):
             title = str(res["title"]).strip()
             if not title:
                 raise ValueError("başlık boş")
+            dup = _duplicate_of(title, mevcut)
+            if dup:                                            # çevirmen fark etmese de: aynı konu bu kanalda bir kez daha yayınlanmasın
+                print(f"ikiz: bu konu kanalda zaten var, atlandı: {title} ~ {dup}")
+                return None
             sp.update(lang=lang, voice_style="belgesel", story_locked=True)      # story_locked: fotoğraf önerisi eklenmesin
             return {"title": title[:95], "caption": str(res.get("description", "")), "hashtags": [str(h) for h in res.get("hashtags", [])][:6],
                     "claims": res.get("claims") or [], "spec": sp, "fallback": False, "score": kayit.get("score"), "ikiz": kayit["id"]}
