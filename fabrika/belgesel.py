@@ -123,9 +123,13 @@ def prepare_visuals(spec):
 
 
 def opening_mode(ch, n, cin):
-    """Açılış A/B testi (19 Ara): kanalda acilis_test açıksa belgesel videolar sırayla 'hizli' / 'sakin' açılışla çıkar.
-    n = kanalın kuyruktaki video sayısı; günde 5 video olduğu için her yayın saati iki kola da düşer. Belgesel değilse None."""
-    if not cin or not ch.get("acilis_test"):
+    """Belgesel videonun açılışı: 'hizli' / 'sakin'. Kanalda `acilis` sabit bir kol veriyorsa hep o (27 Ara: Türkçe kanal 'hizli');
+    yoksa acilis_test açıkken videolar sırayla iki kola düşer (19 Ara A/B; n = kanalın kuyruktaki video sayısı). Belgesel değilse None."""
+    if not cin:
+        return None
+    if ch.get("acilis") in ("hizli", "sakin"):
+        return ch["acilis"]
+    if not ch.get("acilis_test"):
         return None
     return "hizli" if n % 2 == 0 else "sakin"
 

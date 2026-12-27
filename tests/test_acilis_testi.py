@@ -16,6 +16,21 @@ def test_arms_alternate_only_for_documentary_with_test_on():
     assert belgesel.opening_mode({"acilis_test": False}, 0, True) is None
 
 
+def test_fixed_arm_overrides_alternation():
+    ch = {"acilis": "hizli", "acilis_test": False}                         # 27 Ara: test bitti, Türkçe kanal hep hızlı
+    assert [belgesel.opening_mode(ch, n, True) for n in range(4)] == ["hizli"] * 4
+    assert belgesel.opening_mode({"acilis": "sakin", "acilis_test": True}, 0, True) == "sakin"   # sabit kol testten önce gelir
+    assert belgesel.opening_mode(ch, 0, False) is None                    # haber / fragman yine dışarıda
+    assert belgesel.opening_mode({"acilis": "baska", "acilis_test": True}, 1, True) == "sakin"   # tanınmayan değer yok sayılır
+
+
+def test_turkish_channel_is_fixed_fast_and_english_untouched():
+    from fabrika.main import load_channels
+    tr, en = load_channels()[0], [c for c in load_channels() if c["id"] == "promptlab_en"][0]
+    assert tr["id"] == "demiryolu_tr" and belgesel.opening_mode(tr, 1, True) == "hizli"
+    assert belgesel.opening_mode(en, 0, True) is None
+
+
 def test_flag_goes_only_to_first_shot_of_cinema_spec():
     spec = dict(brand_id="tema_belgesel", scenes=[dict(type="hook"), dict(type="illus", acilis="hizli"), dict(type="outro")])
     assert belgesel.apply_opening(spec, "hizli")

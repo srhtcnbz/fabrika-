@@ -2,7 +2,7 @@
 title: Sinematik belgesel modu ve stok video (Pexels)
 type: subsystem
 created: 2026-12-09
-updated: 2026-12-25
+updated: 2026-12-27
 sources:
   - code: fabrika/stock.py
   - code: brands/tema_belgesel.json
@@ -98,6 +98,17 @@ gerçek çekim de olsa yapay zekâ görseli de olsa video neredeyse duran bir ka
 - 25 Ara: iki kolda da açılıştaki yapay görselin yaklaşması 1,8 kat (yerel ölçüm: ilk saniye 2,35 → 2,99; en büyük kare farkı 3,4, zıplama yok). Test geçerli kalır, taban ikisinde de aynı değişti.
 - Sonuç: günlük raporda ve `step=perf_table` çıktısında "🎬 Açılış testi (48 saat+)" satırı (`analytics.opening`; kol başına en az 3 doymuş video), `PERF` satırlarının son sütunu `açılış`.
   Bakılacak ölçü geçilmeyen oran ve 900'ü geçen video sayısı. Kol başına ~10 video (yaklaşık 6 gün) dolmadan karar verme. Bitirmek: `acilis_test: false` (hepsi sakin).
+
+**27 Ara sonucu: Türkçe kanalda bütün belgesel videolar hızlı açılır** (`channels.yaml` `acilis: hizli`, `acilis_test: false`; `belgesel.opening_mode` sabit kolu testten önce okur, `tests/test_acilis_testi.py`).
+Dayanak (27 Ara 09:55 TR `perf_table`, 14-117 saatlik videolar): 22-26 Ara'da hızlı 9 video medyan 609, ölü yok, toplam 6.617 izlenme / sakin 11 video medyan 53, 5 ölü, toplam 1.824
+(Mann-Whitney p ≈ 0,004). Aynı yayın saatinin içinde de yön aynı: 15:30'da hızlı 991 / sakin 39, 35, 42, 23; 18:00'de hızlı 897, 859 / sakin 95, 48, 109; 13:00'te hızlı 87, 226, 2.507, 173 / sakin 59;
+yalnız 20:00'de fark yok (hızlı 609, 268 / sakin 601, 720, 53). 48 saat+ satırı: hızlı 12 video, medyan 226, 1 ölü, geçilmeyen %28,8 / sakin 15 video, medyan 80, 5 ölü, geçilmeyen %23,2.
+19-21 Ara'da (gerçek çekim kuralından önce, duran yapay görselle açılan videolar) kollar arasında fark yoktu (medyan 127 / 135). (unverified) Küçük örnek; sakin kolda 1-2 gerçek çekimli video daha çok (11'de 4, hızlıda 9'da 1),
+ama 3+ çekimli videolarda da fark sürüyor (hızlı 8 video medyan ~730, sakin 7 video medyan 53). Ölçüt: 27 Ara'dan sonraki videolarda ölü (50 altı) oranı; 22-26 Ara'da 20 videonun 5'i.
+İngilizce kanalda test hiç açılmadı, videoları sakin açılıyor; dokunulmadı.
+
+> ⚠️ 27 Ara'dan sonra sakin kolda yeni video yok: "🎬 Açılış testi" satırındaki sakin sayıları 19-26 Ara videolarıdır, yeni hızlı videolarla karşılaştırmak dönem farkını da ölçer.
+> Yeniden denemek için `acilis` satırını silip `acilis_test: true` yap; `acilis: sakin` yazmak da geçerli. `🆕 Yöntem 25ara` kıyasında 25-26 Ara videolarının yarısı sakin açılışlıdır.
 
 > ⚠️ `acilis` alanı sahneye render'dan hemen önce yazılır (`video._render_blueprint`). Öz denetim spec'i `validate` ile yeniden kurduğu için daha erken
 > yazılan sahne alanı kaybolur; yeniden denenen fikirde kol `main.generate` içindeki `ac` değişkeninden taşınır (yeni `idea` sözlüğü boş gelir).
