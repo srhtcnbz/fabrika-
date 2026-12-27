@@ -38,7 +38,8 @@ channels:
       - {name: "Sporun Bilimi", desc: "Sporun fiziği, rekorlar ve karşılaştırmalar: falso neden döner, en hızlı şut, maratonun sırrı. Maç görüntüsü, kulüp/lig logosu, gerçek sporcu yüzü YOK; anonim sporcu ve 3D canlandırma.", keys: ["futbol", "gol", "şut", "falso", "maraton", "basketbol", "smaç", "rekor", "sporcu", "olimpiyat", "koşu", "atlet", "top "]}
       - {name: "Gökyüzü Takvimi", desc: "Yaklaşan gök olayları: meteor yağmurları, süper Ay, gezegen buluşmaları.", keys: ["meteor", "süper ay", "tutulma", "bu gece", "gökyüzünde"]}
       - {name: "Yapay Zekâ Gündemi", desc: "Yapay zekâ şirketlerinin RESMÎ duyuruları: yeni model, ürün, özellik. Yalnız ai_haber.py seçer; kendiliğinden bu seriyi seçme.", keys: ["duyurdu", "yapay zekâ", "yapay zeka", "yeni modeli"]}
-    acilis_test: true            # 19 Ara A/B: belgesel videolar sırayla hızlı / sakin açılış (belgesel.opening_mode); sonuç raporda "🎬 Açılış testi". Kapatmak: false (hepsi sakin)
+    acilis: hizli                # 27 Ara: bütün belgesel videolar hızlı açılır (ilk 0,7 sn yakından; belgesel.opening_mode). 22-26 Ara'da hızlı 9 video medyan 609, ölü yok; sakin 11 video medyan 53, 5 ölü. Geri almak: bu satırı sil
+    acilis_test: false           # 19-26 Ara A/B (sırayla hızlı / sakin); `acilis` satırı silinip true yapılırsa test yeniden başlar. Sonuç raporda "🎬 Açılış testi"
     belgesel: {enabled: true, slots: all}   # 9 Ara (Serhat): önce günün 2. ve 4. videosu ([1, 3]), aynı akşam "tamamen belgesel tarzına geçelim" -> tüm videolar sinematik belgesel (gerçek Pexels çekimi); haber/fragman hariç
     ai_haber: {enabled: false}
     # Her 20 yeni Türkçe senaryoda 8 varsayım, 5 bilim, 3 uzay, 2 insan/doğa, 2 tarih.

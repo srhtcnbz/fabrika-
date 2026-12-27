@@ -2,7 +2,7 @@
 title: Kanal analizi ve izleyiciden öğrenme
 type: subsystem
 created: 2026-11-21
-updated: 2026-12-26
+updated: 2026-12-27
 sources:
   - code: fabrika/analytics.py
   - code: fabrika/main.py
@@ -427,6 +427,42 @@ Kapak kapatılınca ölü video azaldı; yerine 130-450 izlenmede duran bir küm
 - (unverified) Türkçe kanala henüz hiç ikiz girmedi: 25 Ara'nın iki ikiz sırasında da "promptlab_en kanalında 189 izlenmeyi geçen yeni video yok" yazdı. İngilizce kanalda 22 Ara'dan sonra üretilip 189'u geçen
   video var mı, tarifi depoda mı, buradan görülemiyor (`meta["ikiz"]` şifreli depoda); bir sonraki tur `sec` için bir döküm satırı gerekebilir.
 - Ölçülmeyen (bu turun sorusu): ikiz videonun kaynağına göre nasıl gittiği raporda ayrı satır değil (yalnız `kalıp = ikiz` sütunu); bugün tek ikiz var, ölçüm kurulmadı (bir turda tek geliştirme).
+
+## 27 Ara ölçümü: kanal rekoru (2.507), açılış testi sonuçlandı
+
+`step=diag` + `step=report` + `step=perf_table` (27 Ara 09:55 TR). Abone 62 (dün 62), 7 günde +7; 48 saatini dolduran 42 videoda 900'ü geçen 4, 1500'ü geçen yok, ölü 9, medyan 164.
+
+| gün | izlenmeler (yayın sırasıyla) | toplam | gerçek çekim | açılış |
+|---|---|---|---|---|
+| 24 Ara (62-68 saatlik) | 226, 35, 109, 268 | 638 | 4/7, 4/7, 4/7, 2/6 | hızlı, sakin, sakin, hızlı |
+| 25 Ara (38-44 saatlik; yöntem `25ara`) | 2.507, 42, 897, 720 | 4.166 | 4/7, 3/7, 3/7, 4/7 | hızlı, sakin, hızlı, sakin |
+| 26 Ara (14-21 saatlik) | 173, 23, 859, 53 | 1.108 | 4/6, 3/7, 5/7, 4/7 | hızlı, sakin, hızlı, sakin |
+
+- **Kanal rekoru**: "Venedik'in altındaki odun neden çürümüyor?" 44 saatte 2.507 (önceki en iyi 1.707; Tarihin Gizemleri, hızlı açılış). 25 Ara'nın dört videosu 4.166 izlenme: 13-16 Ara'nın günlük 2.000-2.700'ünün üstünde.
+- **Son 3 gün / önceki hafta** (Türkçe): 24-26 Ara 12 video, medyan 200, 900+ 1, ölü 3, toplam 5.912 / 17-23 Ara 33 video, medyan 95, 900+ 3, ölü 8, toplam 9.326. Ölü oranı aynı (%25 / %24): yeni yöntem iyi videoyu büyüttü, ölüyü azaltmadı.
+  25-26 Ara'nın iki ölüsü de 15:30 videosu ve ikisi de sakin açılışlı (42, 23).
+- **Açılış testi sonuçlandı** (bu turun bulgusu ve değişikliği): 22-26 Ara'da hızlı 9 video medyan 609, ölü yok / sakin 11 video medyan 53, 5 ölü. "Zayıf slot" diye izlenen 15:30 ve 18:00'in zayıf videoları sakin kolun videolarıydı
+  (kol sırayla dağıtıldığı ve günde 4 video üretildiği için 15:30 beş günün dördünde sakine düştü). Türkçe kanal artık hep hızlı açılıyor; sayılar, tuzak ve geri alma [[sinema-belgesel]].
+- **Yayın saati satırı bu yüzden yeniden okunmalı**: 18:00 slotunun 48 saat+ medyanı 56 (9 video, 4 ölü), ama 25 ve 26 Ara'nın hızlı açılışlı 18:00 videoları 897 ve 859. (unverified) Slot etkisi ile açılış etkisi 22-26 Ara verisinde iç içe.
+- **Gerçek çekim** (48 saat+): 1-2 sahne 5 video, medyan 59, 2 ölü / 3+ sahne 7 video, medyan 226, 1 tanesi 900+, 1 ölü.
+- 26 Ara üretimi: Türkçe 4 üretildi, 4 yayınlandı (öz puan 6, 5, 6, 6; yayın 13:13, 15:31, 18:01, 20:01); İngilizce 2 üretildi, 2 yayınlandı (5 ve ikiz 6). Bütün çalışmalar başarılı; Cloudflare 429, "LLM: Claude olmadı",
+  "kalite kapısı: N/10 < hedef" ve yedek senaryo yok. "Ya Akdeniz tamamen kurusaydı?" kalite kontrolünde yine "kanca metni 3 kelime (hedef 4-8)" diye BAŞARISIZ aldı (uyarı kipi, yayınlandı; 21 saatte 173).
+  Başlık açılış sorusuna çevrildiği için (`ideas.soru_baslik`) kısa "Ya ... -saydı?" soruları bu kuralı hep çiğner; (unverified) izlenmeye etkisi ölçülmedi, kural ya da yarış değiştirilmedi.
+- Kuyruk: Türkçe kanalda 1 düşük puanlı video onay bekliyor ("İnsanlar yok olsa metroya ne olur?", 25 Ara; 3 gün dolunca silinir); 26 Ara gecesi 1 eski bekleyen video silindi. İngilizce kanalda 1 eski yöntem videosu yedekte ("What if your skin turned clear?").
+- Rakip rekorları (26 Ara taraması, TR ilk 8): 2 hayvan (58 ve 178 sn), 4 pratik "ilginç bilgi" (28-76 sn), 2 Türk tarihi (64 ve 133 sn); 6'sı 52 saniye ve üstü. Bizim 26 Ara videoları: kuruyan Akdeniz, çatlak cam, Güneş tutulması,
+  yeşil Sahra; hepsi 29-35 sn, tarih ve hayvan yok. Global ilk 8: 2 vücut (27-29 sn), 3 dünya rekoru / spor, 1 hayvan, 1 savaş tarihi, 1 deney; bizim İngilizce videolar "What if Niagara..." ve ikiz. Durum aynı: seriyi yayın planı belirliyor;
+  kanalın rekoru ise bir tarih videosu (plan 20 videonun 2'sini tarihe veriyor; planı değiştirmek Serhat'ın kararı).
+- İngilizce kanal: 7 abone (dün 7). 26 Ara 18:01 "What if Niagara Falls suddenly ran dry?" 16 saatte 529, 20:01 ikiz "Why doesn't the wood under Venice rot?" 14 saatte 66. İki ikizin ikisi de 20:00'de çıktı (1 ve 66);
+  kendi yazdığı videolar aynı günlerde 18:00'de 167 ve 529. (unverified, 2 ikiz; 20:00 slotu İngilizce kanalda zaten zayıf: medyan 114, 18:00 361.) 48 saat+ 16 videoda medyan 114, 5 ölü. Son 90 günde 1.440 nitelikli izlenme.
+- YPP: Türkçe kanal son 90 günde 28.721 nitelikli izlenme (10 milyonun %0,29'u), 62 abone; 500 aboneye bu hızla ~438 gün (7 günde +7).
+- Ölçülmeyen (bu turun sorusu): izlenmenin aboneye dönüşümü. 22-26 Ara'da ~8.400 izlenmeye karşı 7 günde +7 abone (kabaca binde 1); hangi videonun abone getirdiği raporda yok (`collect` kazanılan aboneyi topluyor ama
+  `perf_table` yazmıyor). Ölçüm kurulmadı (bir turda tek geliştirme).
+
+> ⚠️ Açılış kolu sırayla dağıtılırken günlük video sayısı çiftse kol yayın saatine yapışır (22-26 Ara: 13:00 beş günün dördünde hızlı, 15:30 beş günün dördünde sakin). Sırayla dağıtılan yeni bir A/B kurarken kolu günün sırasına değil
+> rastgele ya da güne göre kaydırarak ver; yoksa "slot zayıf" ile "kol zayıf" ayrılamaz.
+
+> ⚠️ Müdür turunun çalıştığı bulut ortamında `google-auth` / `google-api-python-client` kurulu olmayabilir (27 Ara: ağ kapalı, pip yok); `fabrika.main`'i içe aktaran 10 test dosyası toplanamaz.
+> O gün testler, bu kitaplıkların yalnız içe aktarma adlarını taşıyan geçici bir taklit klasörü `PYTHONPATH`'e eklenerek çalıştırıldı (369 geçti). Depoda test iş akışı yok.
 
 ## 21 Ara kararı: bir hafta günde 4 video
 
